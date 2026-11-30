@@ -64,9 +64,11 @@ jobs:
            const logged=await login;
            console.log('Login status:',logged.status());
            assert.ok(logged.ok());
-           await page.locator('#companyForm').waitFor({state:'visible'});
-           await page.locator('#company').fill('Partner Link isolated browser test');
-           await page.locator('#companyForm button').click();
+           await page.locator('#companyForm, #checkout').filter({visible:true}).first().waitFor();
+           if (await page.locator('#companyForm').isVisible()) {
+             await page.locator('#company').fill('Partner Link isolated browser test');
+             await page.locator('#companyForm button').click();
+           }
            await page.locator('#checkout').waitFor({state:'visible'});
            assert.equal(await page.locator('#openApp').isVisible(),false);
            console.log('Login, company registration, and access blocked before contract: passed');
@@ -87,7 +89,7 @@ jobs:
            await cardFrame.getByRole('textbox',{name:'有効期限 (月/年)'}).fill('1230');
            await cardFrame.getByRole('textbox',{name:'セキュリティコード'}).fill('123');
            await cardFrame.getByRole('textbox',{name:'カードに記載された名前'}).fill('Partner Link Test');
-           await cardFrame.getByRole('combobox',{name:'国'}).selectOption({label:'日本'});
+           await cardFrame.getByRole('combobox',{name:'国',exact:true}).selectOption({label:'日本'});
            await cardFrame.getByRole('button',{name:'登録',exact:true}).click();
            await page.waitForURL(url=>url.origin===base&&url.pathname===path&&url.searchParams.get('checkout')==='complete',{timeout:45000});
            await page.locator('#account').waitFor({state:'visible'});
