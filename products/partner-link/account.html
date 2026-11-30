@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>会社登録・契約管理 | Partner Link</title>
+  <style>
+    :root{font-family:"BIZ UDPGothic",system-ui,sans-serif;color:#173346;background:#f2f6f8}
+    *{box-sizing:border-box}body{margin:0}main{max-width:640px;margin:auto;padding:28px 20px 60px}
+    header{margin-bottom:28px}h1{font-size:26px;line-height:1.4}h2{font-size:20px}
+    section{background:white;border:1px solid #d3dfe5;border-radius:16px;padding:24px;margin:18px 0}
+    label{display:block;margin:18px 0 8px}input{display:block;width:100%;padding:13px;border:1px solid #8c9fa9;border-radius:8px;font:inherit}
+    button,a.action{display:inline-block;min-height:44px;padding:12px 16px;border:1px solid #42677a;border-radius:8px;background:white;color:#173346;font:inherit;cursor:pointer;margin:8px 8px 0 0}
+    .primary{background:#146b60;color:white;border-color:#146b60}button:disabled{opacity:.5;cursor:wait}
+    p{line-height:1.8}a{color:#14536c}#notice{white-space:pre-wrap;overflow-wrap:anywhere}
+    [hidden]{display:none!important}
+  </style>
+  <script src="./account.js" type="module"></script>
+</head>
+<body>
+<main>
+  <header><a href="./">Partner Link</a><h1>会社登録・契約管理</h1></header>
+  <p><a href="/products/partner-link/legal">販売条件・利用規約・プライバシー</a></p>
+  <p id="notice" role="status" aria-live="polite">ログイン状態を確認しています。</p>
+  <section id="login" hidden>
+    <h2>ログイン</h2>
+    <form id="loginForm">
+      <label for="email">メールアドレス</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">パスワード</label>
+      <input id="password" type="password" autocomplete="current-password" required maxlength="128">
+      <button class="primary" type="submit">ログイン</button>
+      <button id="signup" type="button">新規アカウントを作成</button>
+    </form>
+    <p>新規作成のパスワードは12文字以上で設定してください。確認メールが届いた場合は、メール内のリンクから認証を完了してください。</p>
+  </section>
+  <section id="account" hidden>
+    <p id="identity"></p>
+    <form id="companyForm" hidden>
+      <label for="company">会社名</label>
+      <input id="company" maxlength="140" required autocomplete="organization">
+      <button class="primary" type="submit">会社を登録</button>
+    </form>
+    <div id="contract" hidden>
+      <h2>ご契約</h2>
+      <p>月額3,980円（税込）・初期費用無料。初回対象者は30日間無料です。対象者は無料期間終了後、対象外の方は申込時に初回請求し、以後は解約するまで毎月自動更新します。申込時にクレジットカードを登録します。</p>
+      <p>契約確認後にご利用いただけます。初回請求や次回更新を止めるには、無料期間または現在の請求期間が終わる前に「契約・支払情報を管理」から解約してください。<a href="/products/partner-link/legal#terms">解約・返金条件</a></p>
+      <p>契約の確認・解約予約・支払情報の更新は「契約・支払情報を管理」から行えます。</p>
+      <p>無料期間の終了時刻より前に解約を完了すると、初回の月額料金は請求されません。有料期間中に解約した場合は、支払い済みの期間の終了まで利用できます。お客様都合の途中解約による日割り返金は原則ありません。法令に基づく返金や、重複請求など当社の誤りによる返金はこの限りではありません。</p>
+      <button id="checkout" class="primary" type="button">申込内容を確認する</button>
+      <button id="portal" type="button">契約・支払情報を管理</button>
+    </div>
+    <p id="internal" hidden>登録済みの社内利用アカウントです。</p>
+    <p><a class="action" hidden href="/experiments/tobita-partner-schedule/app" id="openApp">手配ボードを開く</a></p>
+    <button id="refresh" type="button">利用状態を再確認</button>
+    <button id="logout" type="button">ログアウト</button>
+  </section>
+</main>
+<footer style="padding:0 16px;background:#fff;color:#17283c">
+  <div class="orx-product-footer" data-orxelia-product-footer style="box-sizing:border-box;width:100%;flex:0 0 100%;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;text-align:left">
+    <span style="display:flex;align-items:center;gap:8px;min-width:0;font-size:15px;font-weight:700;overflow-wrap:anywhere"><img src="/products/partner-link/partner-link-mark.svg" width="34" height="34" alt="" style="object-fit:contain;flex:none">Partner Link</span>
+    <span style="display:flex;align-items:center;gap:6px;flex:none;margin-inline-start:auto;font-size:13px;font-weight:400">by <img src="/assets/brand/orxelia-c-navy.png" width="84" alt="ORXELIA MANAGEMENT STUDIO" style="height:auto;display:block"></span>
+  </div>
+</footer>
+<noscript><p>会社登録・契約管理にはJavaScriptが必要です。</p></noscript>
+</body>
+</html>
