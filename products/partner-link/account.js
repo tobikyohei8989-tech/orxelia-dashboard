@@ -11,7 +11,13 @@ function checked(result) {
   return result.data;
 }
 async function refresh() {
-  const { session } = checked(await supabase.auth.getSession());
+  let session;
+  try {
+    ({ session } = checked(await supabase.auth.getSession()));
+  } catch (error) {
+    el("login").hidden = false;
+    throw error;
+  }
   el("login").hidden = Boolean(session);
   el("account").hidden = !session;
   for (const id of ["companyForm", "contract", "internal", "openApp"]) el(id).hidden = true;
@@ -70,4 +76,7 @@ for(const action of ["checkout","portal"]){
 }
 el("refresh").addEventListener("click",()=>act(async()=>{await refresh();notice("利用状態を更新しました。");},el("refresh")));
 el("logout").addEventListener("click",()=>act(async()=>{checked(await supabase.auth.signOut());await refresh();notice("ログアウトしました。");},el("logout")));
-act(refresh);
+act(async () => {
+  await refresh();
+  notice("");
+});
