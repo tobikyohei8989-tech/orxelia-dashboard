@@ -80,7 +80,25 @@ function isPartnerLinkImplemented(p){
 const salesChecklist=['商品ページ','価格・採算','契約条件','利用規約','プライバシーポリシー','特商法','解約・返金','商標・業法','需要・競合','機能テスト','対応端末・アクセシビリティ','Stripeテスト','Webhook検証','利用権限・RLS','顧客・売上管理','公開・復旧計画'];
 function salesPanelReadiness(p){const s=p?.brief?.sales_readiness||{};const held=p?.status==='on_hold'||String(p?.title||'').replace(/\s/g,'').toUpperCase()==='GENBAARC';const count=salesChecklist.filter((_,i)=>s.checks?.[i]?.passed===true&&typeof s.checks[i].evidence==='string'&&s.checks[i].evidence.trim()).length;return {held,count,total:salesChecklist.length,ready:false,reason:held?'販売保留中':'サーバー側承認ゲート未接続のため販売不可'};}
 const salesPanelEscape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function renderSalesReadiness(p){const r=salesPanelReadiness(p);return `<section aria-label="販売準備" style="font-size:16px;line-height:1.6"><h4>販売準備：${r.count}/${r.total}</h4><p>${salesPanelEscape(r.reason)}</p><details><summary style="min-height:44px">確認項目を見る</summary><ul>${salesChecklist.map((c,i)=>`<li>${salesPanelEscape(c)}：${p?.brief?.sales_readiness?.checks?.[i]?.passed===true&&String(p.brief.sales_readiness.checks[i].evidence||'').trim()?'証跡あり（未検証）':'未確認'}</li>`).join('')}</ul></details><button type="button" disabled style="min-height:48px">販売開始を承認する</button></section>`;}
+function renderSalesReadiness(p){
+  const r=salesPanelReadiness(p);
+  const checks=p.brief?.sales_readiness?.checks||[];
+  const editable=!r.held&&p.brief?.sales_launch?.stage!=="started";
+  return `<section aria-label="販売準備"><h4>販売準備：${r.count}/${r.total}</h4>
+    <p>${r.held?"販売保留中":"販売開始の記録には16項目の証跡と第2承認が必要です。"}</p>
+    <details><summary style="min-height:44px">確認項目と証跡</summary>
+    <form data-sales-evidence="${salesPanelEscape(p.id)}">
+      <fieldset ${editable?"":"disabled"}>
+      ${salesChecklist.map((label,i)=>`<div style="margin:12px 0">
+        <label><input type="checkbox" name="passed-${i}" ${checks[i]?.passed===true?"checked":""}> ${salesPanelEscape(label)}を確認済み</label>
+        <label style="display:block">証跡 <span class="sr-only">${salesPanelEscape(label)}</span>
+          <textarea name="evidence-${i}" maxlength="1000" rows="2" style="display:block;width:100%">${salesPanelEscape(checks[i]?.evidence)}</textarea>
+        </label></div>`).join("")}
+      </fieldset>
+      ${editable?'<button type="submit" style="min-height:48px">証跡を保存</button>':""}
+      <p role="status" data-sales-evidence-status></p>
+    </form></details></section>`;
+}
 function partnerLinkProductPanel(p){
   const release=p.brief.manual_implementation;
   return '<article class="partner-product business-progress" aria-label="Partner Link 手配ボード"><div class="partner-product-top"><span class="partner-product-label">開発したシステム</span><span class="partner-product-status">社内運用中</span></div><h3>Partner Link <small>（手配ボード）</small></h3><p>協力職人の空き確認から、仕事の打診・承諾・成立までを管理します。</p><div class="partner-product-links"><a class="partner-open" href="https://phenomenal-basbousa-1200eb.netlify.app/experiments/tobita-partner-schedule/app.html" target="_blank" rel="noopener noreferrer">手配ボードを開く ↗</a><a href="https://phenomenal-basbousa-1200eb.netlify.app/products/partner-link/" target="_blank" rel="noopener noreferrer">商品紹介・デモを見る ↗</a></div><p class="partner-product-note">手配ボードは登録済みアカウントでログインしてください。一般販売の条件・料金は準備中です。</p><details><summary>開発状況・残っている確認事項</summary><ul><li>実装済み：ログイン、空き日程、仕事の打診・承諾・辞退、成立日の詳細表示、会社名・ロゴ設定</li><li>通知：端末の対応状況・ホーム画面追加・通知許可が必要です</li><li>修正済み：成立スタンプの位置ずれ、氏名の表示サイズ</li><li>公開済み：商品紹介ページとサンプル操作デモ</li><li>現行仕様：空き日程・打診・承諾・成立に特化（人工集計なし）</li></ul><p>反映日：'+esc(release.recorded_on||'2026-11-09')+'。売上・契約数はこの記録から自動計上しません。</p><p>以前のAI処理状態は履歴として保持し、現在の社内運用とは分けています。</p></details>'+businessRemovalButton(null,p)+'</article>';
@@ -1741,6 +1759,32 @@ const sync = (() => {
       }
       render();
     }catch(error){alert("優先順位の保存に失敗しました。同期を再読み込みしてください。");console.error(error);render()}
+  });
+  document.addEventListener("submit",async event=>{
+    const form=event.target.closest("form[data-sales-evidence]");
+    if(!form)return;
+    event.preventDefault();
+    const item=orxeliaTrialProposals.find(p=>p.id===form.dataset.salesEvidence);
+    const message=form.querySelector("[data-sales-evidence-status]");
+    const button=form.querySelector('button[type="submit"]');
+    if(!item||!button||button.disabled)return;
+    if(!session?.user?.id){message.textContent="ログインして同期してください。";return}
+    const data=new FormData(form);
+    const checks=salesChecklist.map((_,i)=>({passed:data.has("passed-"+i),evidence:String(data.get("evidence-"+i)||"").trim()}));
+    if(checks.some(c=>c.passed&&!c.evidence)){message.textContent="確認済みにした項目の証跡を入力してください。";return}
+    button.disabled=true;
+    form.querySelector("fieldset").disabled=true;
+    try{
+      const readiness=await request("/rest/v1/rpc/orxelia_save_sales_readiness",{method:"POST",body:JSON.stringify({p_id:item.id,p_previous:item.brief?.sales_readiness??null,p_checks:checks})});
+      item.brief={...item.brief,sales_readiness:readiness};
+      form.closest("section").querySelector("h4").textContent="販売準備："+salesPanelReadiness(item).count+"/"+salesChecklist.length;
+      message.textContent="証跡を保存しました。";
+    }catch(error){
+      message.textContent=error.apiError?.message==="別の端末で更新されました。再読み込みしてください。" ? error.apiError.message : "証跡を保存できませんでした。";
+    }finally{
+      button.disabled=false;
+      form.querySelector("fieldset").disabled=false;
+    }
   });
   document.addEventListener("click",async event=>{
     const btn=event.target.closest("[data-proposal-action]");
