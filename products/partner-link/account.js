@@ -5,6 +5,7 @@ const supabase = createClient(
 );
 const el = id => document.getElementById(id);
 let busy = false;
+let companyRegisteredFor = null;
 const notice = message => { el("notice").textContent = message; };
 function checked(result) {
   if (result.error) throw result.error;
@@ -18,8 +19,9 @@ async function refresh() {
   if (!session) return;
   el("identity").textContent = session.user.email || "";
   const access = checked(await supabase.rpc("orxelia_partner_link_billing_status"));
-  el("companyForm").hidden = Boolean(access.registered);
-  el("contract").hidden = access.registered && !(access.managed && access.admin);
+  const registeredHere = companyRegisteredFor === session.user.id;
+  el("companyForm").hidden = Boolean(access.registered || registeredHere);
+  el("contract").hidden = !(registeredHere || (access.registered && access.managed && access.admin));
   el("internal").hidden = !(access.registered && !access.managed && access.allowed);
   el("openApp").hidden = !access.allowed;
   el("portal").hidden = !access.has_open_contract;
@@ -54,6 +56,8 @@ el("companyForm").addEventListener("submit",event=>{
     const name=el("company").value.trim();
     if(!name){notice("会社名を入力してください。");return;}
     checked(await supabase.rpc("orxelia_register_billing_customer",{p_name:name}));
+    const { session } = checked(await supabase.auth.getSession());
+    companyRegisteredFor = session?.user.id ?? null;
     notice("会社情報を登録しました。");
     await refresh();
   },event.submitter || el("companyForm").querySelector('button[type="submit"]'));
@@ -68,5 +72,5 @@ for(const action of ["checkout","portal"]){
   },button));
 }
 el("refresh").addEventListener("click",()=>act(async()=>{await refresh();notice("利用状態を更新しました。");},el("refresh")));
-el("logout").addEventListener("click",()=>act(async()=>{checked(await supabase.auth.signOut());await refresh();notice("ログアウトしました。");},el("logout")));
+el("logout").addEventListener("click",()=>act(async()=>{checked(await supabase.auth.signOut());companyRegisteredFor=null;await refresh();notice("ログアウトしました。");},el("logout")));
 act(refresh);
