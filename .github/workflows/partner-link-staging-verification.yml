@@ -90,7 +90,13 @@ jobs:
            await cardFrame.getByRole('textbox',{name:'セキュリティコード'}).fill('123');
            await cardFrame.getByRole('textbox',{name:'カードに記載された名前'}).fill('Partner Link Test');
            await cardFrame.getByRole('combobox',{name:'国',exact:true}).selectOption({label:'日本'});
-           await cardFrame.getByRole('button',{name:'登録',exact:true}).click();
+           const submit=await Promise.any(page.frames().map(async frame=>{
+             const target=frame.locator('button[type="submit"]').filter({visible:true}).last();
+             await target.waitFor({timeout:10000});
+             return target;
+           }));
+           await submit.click();
+           console.log('Sandbox card form submitted');
            await page.waitForURL(url=>url.origin===base&&url.pathname===path&&url.searchParams.get('checkout')==='complete',{timeout:45000});
            await page.locator('#account').waitFor({state:'visible'});
            for(let attempt=0;attempt<12&&!(await page.locator('#openApp').isVisible());attempt++){
