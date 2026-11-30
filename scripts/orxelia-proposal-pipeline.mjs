@@ -106,6 +106,10 @@ function rank(candidate) {
  const value = Number(candidate.priority_rank);
  return Number.isSafeInteger(value) && value > 0 ? value : 99;
 }
+function stagePriority(candidate) {
+ if (readyStages.has(candidate.status)) return 0;
+ return candidate.status === 'awaiting_final_approval' ? 2 : 1;
+}
 async function selectProposal() {
  const query = 'orxelia_proposals?select=id,status,design_status,updated_at,error_message,priority_rank:brief->>priority_rank,recommendation:sales_review->>recommendation,last_researched_at:sales_review->>last_researched_at&brief->>dashboard_deleted_at=is.null&status=in.(awaiting_selection,revision_requested,approved_for_development,prototype_revision_requested,sales_review_requested,awaiting_final_approval)&order=created_at.asc,id.asc';
  const now = Date.now();
@@ -115,8 +119,8 @@ async function selectProposal() {
   const candidates = await api(`${query}&limit=${pageSize}&offset=${offset}`);
   for (const candidate of candidates) {
    if (!isReady(candidate, now)) continue;
-   const tier = candidate.status === 'awaiting_final_approval' ? 1 : 0;
-   const bestTier = best?.status === 'awaiting_final_approval' ? 1 : 0;
+   const tier = stagePriority(candidate);
+   const bestTier = best ? stagePriority(best) : Infinity;
    if (!best || tier < bestTier || (tier === bestTier && rank(candidate) < rank(best))) best = candidate;
   }
   if (candidates.length < pageSize) break;
@@ -147,7 +151,10 @@ async function dailyPrototype() {
  const [queued] = await api(idFilter(id)+'&owner_id=eq.'+owner+'&status=eq.awaiting_selection&design_status=eq.pending&brief->>dashboard_deleted_at=is.null&select=*');
  return queued && isReady(queued,Date.now()) ? queued : undefined;
 }
-const proposal = await dailyPrototype() ?? await selectProposal();
+const pendingProposal = await selectProposal();
+const proposal = pendingProposal && readyStages.has(pendingProposal.status)
+ ? pendingProposal
+ : (await dailyPrototype()) ?? pendingProposal;
 if(!proposal){console.log('No proposal stage work pending');process.exit(0)}
 console.log('Processing proposal',proposal.id,'stage',proposal.status);
 try{
