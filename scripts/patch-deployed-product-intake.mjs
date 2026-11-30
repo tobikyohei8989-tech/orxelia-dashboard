@@ -6,6 +6,7 @@ function replaceOnce(before,after){
   if(app.split(before).length!==2)throw Error('Unexpected dashboard structure: '+before);
   app=app.replace(before,()=>after);
 }
+replaceOnce(' if(!orxeliaTrialProposals.length)return "";\n const names=', ' if(!orxeliaTrialProposals.length)return renderExternalProposal();\n const names=');
 const productRenderer=`function renderProductDetails(p){
   const details=p.brief?.product_details||{};
   const partner=isPartnerLinkImplemented(p);
@@ -37,6 +38,7 @@ function renderExternalProposal(){
 replaceOnce('function renderSalesReadiness(p){',productRenderer+'function renderSalesReadiness(p){');
 replaceOnce('    </form></details></section>`;\n}\nfunction partnerLinkProductPanel','    </form></details>${renderProductDetails(p)}</section>`;\n}\nfunction partnerLinkProductPanel');
 replaceOnce('${priorityPicker}</div>${sorted.map','${priorityPicker}${renderExternalProposal()}</div>${sorted.map');
+replaceOnce(' </div></details>`).join("")}</section>`;', ' ${renderSalesReadiness(p)}</div></details>`).join("")}</section>`;');
 const listener=`  document.addEventListener("submit",async event=>{
     const form=event.target.closest("form[data-product-details],form[data-external-proposal]");
     if(!form)return;
