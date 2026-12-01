@@ -121,6 +121,25 @@ function renderExternalProposal(){
     </fieldset><button type="submit">事業案を登録</button><p role="status"></p></form>
   </details>`;
 }
+function partnerSalesApproval(p) {
+  if (p.brief?.sales_launch?.stage === "started") return "";
+  const current = p.brief?.product_details;
+  const approved = p.brief?.partner_link_approval_terms;
+  const isFinal = p.status === "final_approved";
+  if (isFinal && approved && current && ["price_yen","terms","planned_scope","preview_url"].every(key=>approved[key]===current[key])) {
+    return '<p>現在の商品条件で最終承認済みです。</p>';
+  }
+  if (p.status !== "awaiting_final_approval" && !isFinal) return "";
+  if (!["ready","ready_for_approval"].includes(p.sales_review?.recommendation)) {
+    return '<p>販売審査の根拠がそろうと、最終承認に進めます。</p>';
+  }
+  if (!Number.isSafeInteger(current?.price_yen) || !current.terms?.trim() ||
+      !["limited","public"].includes(current.planned_scope)) {
+    return '<p>最終承認の前に、料金・契約条件・公開範囲を保存してください。</p>';
+  }
+  return '<p><button type="button" data-proposal-action="approve_sales" data-proposal-id="'+esc(p.id)+'">'+
+    (isFinal?"現在の商品条件で再承認":"現在の商品条件で最終承認")+'</button></p>';
+}
 function renderSalesReadiness(p){
   const r=salesPanelReadiness(p);
   const checks=p.brief?.sales_readiness?.checks||[];
@@ -138,7 +157,7 @@ function renderSalesReadiness(p){
       </fieldset>
       ${editable?'<button type="submit" style="min-height:48px">証跡を保存</button>':""}
       <p role="status" data-sales-evidence-status></p>
-    </form></details>${renderProductDetails(p)}</section>`;
+    </form></details>${renderProductDetails(p)}${isPartnerLinkImplemented(p)?`<div data-partner-sales-approval>${partnerSalesApproval(p)}</div>`:""}</section>`;
 }
 function partnerLinkProductPanel(p){
   const release=p.brief.manual_implementation;
@@ -1846,6 +1865,8 @@ const sync = (() => {
         if(!item)return;
         const details=await request("/rest/v1/rpc/orxelia_save_product_details",{method:"POST",body:JSON.stringify({p_id:item.id,p_previous:item.brief?.product_details??null,p_preview:value("preview"),p_price:value("price")===""?null:Number(value("price")),p_terms:value("terms"),p_scope:value("scope")})});
         item.brief={...item.brief,product_details:details};
+        const approval=form.closest(".sales-readiness-panel, section[aria-label=\"販売準備\"]")?.querySelector("[data-partner-sales-approval]");
+        if(approval)approval.innerHTML=partnerSalesApproval(item);
         message.textContent="商品情報を保存しました。";
       }
     }catch(error){
@@ -1895,7 +1916,8 @@ const sync = (() => {
     btn.disabled=true;
     try{
       const result=await request("/rest/v1/rpc/orxelia_proposal_transition",{method:"POST",body:JSON.stringify({p_id:id,p_action:action,p_feedback:feedback})});
-      const item=orxeliaTrialProposals.find(p=>p.id===id);if(item)item.status=result.status;
+      const item=orxeliaTrialProposals.find(p=>p.id===id);
+      if(item){item.status=result.status;if(action==="approve_sales"&&result.brief)item.brief=result.brief;}
       if(["request_revision","request_prototype_revision"].includes(action)){delete orxeliaRevisionDrafts[id];try{localStorage.setItem(orxeliaDraftKey,JSON.stringify(orxeliaRevisionDrafts))}catch{}}
       status("事業IDごとの判断をクラウドに保存しました。");document.querySelectorAll("details[data-prototype-preview][open]").forEach(d=>d.open=false);render();
     }catch(error){
@@ -1904,6 +1926,7 @@ const sync = (() => {
         "対象の案件が見つかりません。",
         "修正指示は3〜3000文字で入力してください。",
         "現在のデザイン版の法務審査を完了してください。",
+        "料金・契約条件・公開範囲を保存してから第2承認を行ってください。",
         "現在のデザイン版の非公開試作を作成し、検査を完了してください。",
         "案件所有者による開発承認が必要です。",
         "現在の段階ではこの操作を行えません。"
