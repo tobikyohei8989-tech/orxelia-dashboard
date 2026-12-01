@@ -42,6 +42,19 @@ const empty = () => ({version:1, projects:[], ledger:[], decisions:[]});
 let data = empty();
 let orxeliaTrialProposals = [];
 let orxeliaArchivedProposals = [];
+let proposalSyncFailed = false;
+async function syncProposalLists(request, isCurrentAccount) {
+  const [active, archived] = await Promise.allSettled([
+    request("/rest/v1/orxelia_proposals?select=id,title,status,brief,created_at,design_status,design_html,design_review,prototype_html,test_report,sales_review,error_message,revision_number,revision_summary,revision_history,prototype_revision_number,prototype_revision_request,prototype_revision_history&brief->>dashboard_deleted_at=is.null&order=created_at.desc&limit=1000"),
+    request('/rest/v1/orxelia_proposals?select=id,title,status,brief&brief->>dashboard_deleted_at=not.is.null&order=updated_at.desc&limit=1000')
+  ]);
+  if (!isCurrentAccount()) return false;
+  if (active.status === "fulfilled") orxeliaTrialProposals = active.value;
+  if (archived.status === "fulfilled") orxeliaArchivedProposals = archived.value;
+  proposalSyncFailed = active.status === "rejected" || archived.status === "rejected";
+  return true;
+}
+
 function activeProjects(){return data.projects.filter(p=>!p.deletedAt&&!orxeliaArchivedProposals.some(c=>c.brief?.legacy_id===p.id||c.title===p.name));}
 
 let orxeliaRevisionDrafts = {};
@@ -1278,7 +1291,10 @@ function render() {
     else button.removeAttribute("aria-current");
   });
   const expandedPaths = tab==="home"?[]:expandedDetailPaths($("view"));
-  $("view").innerHTML = {
+  const syncNotice = proposalSyncFailed && ["home","portfolio","verification"].includes(tab)
+    ? '<p class="panel" role="status">案件一覧を更新できませんでした。<button type="button" data-tab="settings">同期設定を確認</button></p>'
+    : "";
+  $("view").innerHTML = syncNotice + {
     home, portfolio:() => portfolio(activities) + details("日次候補",daily()),
     verification:() => heading("承認・販売") + orxeliaTrialProposalPanel() + launchDecisions() + details("過去の経営判断",decisions()) + ideaReviewPanel() + existingResearchPanel() + details("検証記録・取り込み",verification()) + details("作業記録・タスク", (window.orxeliaSync?.dailyReportView()||"")+pendingDecisionSummary()+'<details id="execution-tasks" class="panel"><summary>実行タスク</summary>'+tasks()+'</details>'+details("作業進捗",progress())),
     finance:() => finance() + details("営業・販売の記録",sales()) + details("当月のシステム別収支",businessRevenueOverview()),
@@ -1852,12 +1868,7 @@ const sync = (() => {
         dailyReport = {owner,failed:true};
       }
       if (session?.user.id !== owner || $("editor").open) return;
-      try{
-        const [active,archived]=await Promise.all([
-          request("/rest/v1/orxelia_proposals?select=id,title,status,brief,created_at,design_status,design_html,design_review,prototype_html,test_report,sales_review,error_message,revision_number,revision_summary,revision_history,prototype_revision_number,prototype_revision_request,prototype_revision_history&brief->>dashboard_deleted_at=is.null&order=created_at.desc&limit=1000"),
-          request('/rest/v1/orxelia_proposals?select=id,title,status,brief&brief->>dashboard_deleted_at=not.is.null&order=updated_at.desc&limit=1000')
-        ]);orxeliaTrialProposals=active;orxeliaArchivedProposals=archived;
-      }catch(e){console.warn("Additional proposal sync failed:",e.message);orxeliaTrialProposals=[]}
+      if (!await syncProposalLists(request, () => session?.user.id === owner)) return;
       syncStep = "開発レポートの取得";
       const pipelineRows = await request('/rest/v1/orxelia_pipeline?select=report_date,project,phase,deliverables&order=report_date.desc&limit=30');
       pipelineRecords = pipelineRows;
@@ -1939,6 +1950,8 @@ const sync = (() => {
     pipelineRecords=[];
     developmentJob=null;
     orxeliaTrialProposals=[];
+    orxeliaArchivedProposals=[];
+    proposalSyncFailed=false;
     message="ログインを解除しました。事業データを保存したアカウントでログインしてください。";
     render();
   });
