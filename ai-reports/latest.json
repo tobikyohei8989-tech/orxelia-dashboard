@@ -1,6 +1,6 @@
 {
   "format": "orxelia-auto-feed-v1",
-  "generatedAt": "2026-11-30T23:28:47.577686+00:00",
+  "generatedAt": "2026-12-02T00:02:14.205851+00:00",
   "reports": [
     {
       "format": "orxelia-research-v1",
@@ -1259,6 +1259,61 @@
         "recurring": "仮価格は1社あたり初回ロードマップ策定3,000円（買い切り）。変動費は実質ゼロ（無料ツール利用）。限界利益率は売上の約90%（通信費等微小）。顧客獲得単価（CAC）の上限は1件あたり1,000円以内とし、3件の受注で初期投資（5万円以内）を回収するモデル",
         "selection": "prototype",
         "research": "IPAのDX動向調査（https://www.ipa.go.jp/digital/chousa/dx-trend/）により中小企業のDX推進やAI導入の課題が確認できる。競合のkintone料金（https://kintone.cybozu.co.jp/price/）はライトコースが月額1,000円/1ユーザーで最低10ユーザー（月額10,000円〜）からとなり、初期費用無料だが中小企業の個人事業主や少人数チームにはミニマムコストが高い。無料代替としてGoogleスプレッドシート（https://workspace.google.com/intl/ja/products/sheets/）やMicrosoft 365 Online（https://www.microsoft.com/ja-jp/microsoft-365/free-office-online-for-the-web）が存在し、コスト0円で表計算や共同編集が可能であるため、これら無料代替の限界（機能が汎用的すぎて何から手をつけていいか分からない点）を差別化の起点とする。価格・実際の需要・具体的な採算はすべて現時点では未確認の仮説であり、実測データはない。法務・個人情報・権限管理については、顧客の機密データを安易にAIに入力しないためのガイドラインの同梱が必須。申込から解約までの確認項目として、単発の買い切り型サービスであるため継続契約に伴う解約トラブルは想定しにくいが、返金規定の明文化が必要である",
+        "verdict": "prototype",
+        "sources": [
+          "https://www.ipa.go.jp/digital/chousa/dx-trend/",
+          "https://kintone.cybozu.co.jp/price/",
+          "https://workspace.google.com/intl/ja/products/sheets/",
+          "https://www.microsoft.com/ja-jp/microsoft-365/free-office-online-for-the-web"
+        ]
+      }
+    },
+    {
+      "format": "orxelia-research-v1",
+      "project": "見積もり催促・追客管理",
+      "researchedAt": "2026-12-02",
+      "findings": [
+        {
+          "type": "公開市場データ",
+          "summary": "提出済み見積から対応日が来た案件を抽出する小規模事業者向けの追客台帳に関する公的な最新市場データや専用の利用統計は、Web検索未実施のため未確認。小規模事業者数や個人事業主数の総数推計は公的統計に存在するが、本事業の特定用途における利用率は未検証の仮説として扱う。",
+          "source": "",
+          "status": "仮説"
+        },
+        {
+          "type": "競合実績・価格",
+          "summary": "見積もり催促・追客管理に特化した単体ツールの具体的な競合実績、シェア、正確な価格帯は未確認。一般的なCRMや営業支援ツール、あるいは統合型案件管理SaaSの中に類似機能が含まれている可能性があるが、月額1,480円という価格設定が競合に対して優位かどうかも含めて全て未検証。",
+          "source": "",
+          "status": "仮説"
+        },
+        {
+          "type": "収益試算",
+          "summary": "月額1,480円の価格仮説に基づき、仮に有料契約数が100件獲得できた場合の売上は月額148,000円（年間約177.6万円）。ただし、これはあくまで計算上の仮定であり、実際の販売実績やコンバージョン率は一切不明。開発・運営コストを引いた利益試算も公開後の実測値を得るまでは予測の域を出ない。",
+          "source": "",
+          "status": "仮説"
+        },
+        {
+          "type": "低コスト・一人運営",
+          "summary": "原則1人で運営する場合、開発、保守、サポートの工数を最小限に抑える必要がある。支出を伴う外部委託や広告出稿は行わず、社内での試作・動作確認のみで実装する。初期投資を抑えることで、販売数がゼロであっても財務リスクを回避できる構造にする仮説。",
+          "source": "",
+          "status": "仮説"
+        },
+        {
+          "type": "法務・技術リスク",
+          "summary": "利用者が入力する顧客情報や見積金額などのデータを扱うため、適切な情報管理とセキュリティ担保が必要。また、事業者が独自に提供するツールであるため、利用規約やプライバシーポリシーの整備、決済周りの法規制（特定商取引法に基づく表記など）の確認が必要となるが、専門家による厳密なリーガルチェックは未実施。",
+          "source": "",
+          "status": "仮説"
+        }
+      ],
+      "idea": {
+        "name": "IPA DX動向を踏まえた中小企業向け外部IT相談・チェックリスト管理ツール",
+        "customer": "DXやIT投資を進めたいが社内に専門人材が不足し、何から手をつけるべきか迷っている日本の中小企業の経営者や担当者",
+        "offer": "iPhoneのブラウザで手軽にアクセスし、IPAの公開情報やガイドラインをベースにした自社のDX・IT推進度チェックおよび外部専門家への相談ポイント整理ができるWebツール",
+        "next": "iPhoneの実機 Safari ブラウザで動作するHTML/CSS/JavaScript製の簡易チェックリスト画面を作成し、入力データをローカルストレージに保存する主機能を試す。合格条件は3タップ以内で現状診断結果が表示されること、失敗条件はレイアウトが崩れ操作に支障が出ること",
+        "distribution": "SNSや無料のビジネスコミュニティを通じて最初のテストユーザーを5社募り、実機での操作性と機能に対する支払意思を測る。継続撤退基準は、1ヶ月以内に無償利用から有償プラン（月額500円）への移行意向を示すユーザーがゼロの場合とする",
+        "advantage": "kintone（最低10ユーザーから月額1,000円/人～、初期費用無料 https://kintone.cybozu.co.jp/price/）と比較して、1人から完全無料で運用でき、初期設定やアプリ構築の手間が一切不要である点。またExcel（https://workspace.google.com/intl/ja/products/sheets/ や https://www.microsoft.com/ja-jp/microsoft-365/free-office-online-for-the-web）の無料表計算ソフトと比較して、何を入力すべきか迷わない誘導型UIと診断指標を標準装備している点で差別化する",
+        "recurring": "仮価格は月額500円/社、変動費はサーバー維持費等の実費月額約100円、限界利益は月額400円/社。顧客獲得単価（CAC）の上限は5,000円とし、回収期間は12ヶ月以内とする",
+        "selection": "prototype",
+        "research": "IPAのDX動向調査（https://www.ipa.go.jp/digital/chousa/dx-trend/）により中小企業のDX推進における課題が確認できた。競合としてkintoneのライトコース月額1,000円/1ユーザー（最低10ユーザーから＝月額最低10,000円、出典: https://kintone.cybozu.co.jp/price/）が存在するが、少人数や1人企業にとってはオーバースペックでコストが高い。無料代替としてGoogleスプレッドシート（https://workspace.google.com/intl/ja/products/sheets/）やWeb用Microsoft 365（https://www.microsoft.com/ja-jp/microsoft-365/free-office-online-for-the-web）があるが、ゼロからテンプレートを作る手間や専門知識が必要という課題がある。本提案は未検証の仮説であり、法務面、個人情報の取り扱い、実際の販売可否、実機での動作検証はまだ行われていない。検証コストは初期投資5万円以内に収まるため、試作着手の価値があると判断した",
         "verdict": "prototype",
         "sources": [
           "https://www.ipa.go.jp/digital/chousa/dx-trend/",
