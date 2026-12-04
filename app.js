@@ -77,9 +77,31 @@ function proposalNext(status){return ({awaiting_first_approval:"デザインを�
 function isPartnerLinkImplemented(p){
   return p?.id === "9322fe5e-74a2-43dc-ae6e-b8615af4f455" && p.brief?.manual_implementation?.kind === "partner_link";
 }
+const salesChecklist=['商品ページ','価格・採算','契約条件','利用規約','プライバシーポリシー','特商法','解約・返金','商標・業法','需要・競合','機能テスト','対応端末・アクセシビリティ','Stripeテスト','Webhook検証','利用権限・RLS','顧客・売上管理','公開・復旧計画'];
+function salesPanelReadiness(p){const s=p?.brief?.sales_readiness||{};const held=p?.status==='on_hold'||String(p?.title||'').replace(/\s/g,'').toUpperCase()==='GENBAARC';const count=salesChecklist.filter((_,i)=>s.checks?.[i]?.passed===true&&typeof s.checks[i].evidence==='string'&&s.checks[i].evidence.trim()).length;return {held,count,total:salesChecklist.length,ready:false,reason:held?'販売保留中':'サーバー側承認ゲート未接続のため販売不可'};}
+const salesPanelEscape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderSalesReadiness(p){
+  const r=salesPanelReadiness(p);
+  const checks=p.brief?.sales_readiness?.checks||[];
+  const editable=!r.held&&p.brief?.sales_launch?.stage!=="started";
+  return `<section aria-label="販売準備"><h4>販売準備：${r.count}/${r.total}</h4>
+    <p>${r.held?"販売保留中":"販売開始の記録には16項目の証跡と第2承認が必要です。"}</p>
+    <details><summary style="min-height:44px">確認項目と証跡</summary>
+    <form data-sales-evidence="${salesPanelEscape(p.id)}">
+      <fieldset ${editable?"":"disabled"}>
+      ${salesChecklist.map((label,i)=>`<div style="margin:12px 0">
+        <label><input type="checkbox" name="passed-${i}" ${checks[i]?.passed===true?"checked":""}> ${salesPanelEscape(label)}を確認済み</label>
+        <label style="display:block">証跡 <span class="sr-only">${salesPanelEscape(label)}</span>
+          <textarea name="evidence-${i}" maxlength="1000" rows="2" style="display:block;width:100%">${salesPanelEscape(checks[i]?.evidence)}</textarea>
+        </label></div>`).join("")}
+      </fieldset>
+      ${editable?'<button type="submit" style="min-height:48px">証跡を保存</button>':""}
+      <p role="status" data-sales-evidence-status></p>
+    </form></details></section>`;
+}
 function partnerLinkProductPanel(p){
   const release=p.brief.manual_implementation;
-  return '<article class="partner-product business-progress" aria-label="Partner Link 手配ボード"><div class="partner-product-top"><span class="partner-product-label">開発したシステム</span><span class="partner-product-status">社内運用中</span></div><h3>Partner Link <small>（手配ボード）</small></h3><p>協力職人の空き確認から、仕事の打診・承諾・成立までを管理します。</p><div class="partner-product-links"><a class="partner-open" href="https://phenomenal-basbousa-1200eb.netlify.app/experiments/tobita-partner-schedule/app.html" target="_blank" rel="noopener noreferrer">手配ボードを開く ↗</a><a href="https://phenomenal-basbousa-1200eb.netlify.app/products/partner-link/" target="_blank" rel="noopener noreferrer">商品紹介・デモを見る ↗</a></div><p class="partner-product-note">手配ボードは登録済みアカウントでログインしてください。一般販売の条件・料金は準備中です。</p><details><summary>開発状況・残っている確認事項</summary><ul><li>実装済み：ログイン、空き日程、仕事の打診・承諾・辞退、成立日の詳細表示、会社名・ロゴ設定</li><li>通知：端末の対応状況・ホーム画面追加・通知許可が必要です</li><li>修正済み：成立スタンプの位置ずれ、氏名の表示サイズ</li><li>公開済み：商品紹介ページとサンプル操作デモ</li><li>要確認：20日締めの人工集計、年間集計、請求照合の対応範囲</li></ul><p>反映日：'+esc(release.recorded_on||'2026-11-09')+'。売上・契約数はこの記録から自動計上しません。</p><p>以前のAI処理状態は履歴として保持し、現在の社内運用とは分けています。</p></details>'+businessRemovalButton(null,p)+'</article>';
+  return '<article class="partner-product business-progress" aria-label="Partner Link 手配ボード"><div class="partner-product-top"><span class="partner-product-label">開発したシステム</span><span class="partner-product-status">社内運用中</span></div><h3>Partner Link <small>（手配ボード）</small></h3><p>協力職人の空き確認から、仕事の打診・承諾・成立までを管理します。</p><div class="partner-product-links"><a class="partner-open" href="https://phenomenal-basbousa-1200eb.netlify.app/experiments/tobita-partner-schedule/app.html" target="_blank" rel="noopener noreferrer">手配ボードを開く ↗</a><a href="https://phenomenal-basbousa-1200eb.netlify.app/products/partner-link/" target="_blank" rel="noopener noreferrer">商品紹介・デモを見る ↗</a></div><p class="partner-product-note">手配ボードは登録済みアカウントでログインしてください。一般販売の条件・料金は準備中です。</p><details><summary>開発状況・残っている確認事項</summary><ul><li>実装済み：ログイン、空き日程、仕事の打診・承諾・辞退、成立日の詳細表示、会社名・ロゴ設定</li><li>通知：端末の対応状況・ホーム画面追加・通知許可が必要です</li><li>修正済み：成立スタンプの位置ずれ、氏名の表示サイズ</li><li>公開済み：商品紹介ページとサンプル操作デモ</li><li>現行仕様：空き日程・打診・承諾・成立に特化（人工集計なし）</li></ul><p>反映日：'+esc(release.recorded_on||'2026-11-09')+'。売上・契約数はこの記録から自動計上しません。</p><p>以前のAI処理状態は履歴として保持し、現在の社内運用とは分けています。</p></details>'+businessRemovalButton(null,p)+'</article>';
 }
 function implementedProductsPanel(){
   return orxeliaTrialProposals.filter(isPartnerLinkImplemented).map(partnerLinkProductPanel).join('');
@@ -120,7 +142,7 @@ function orxeliaTrialProposalPanel(){
  const chosen=aiProposals.find(p=>Number(p.brief?.priority_rank)===1);
  const priorityPicker=`<div class="proposal-priority-picker" style="padding:14px;border:1px solid #d3dce6;border-radius:12px;margin:12px 0"><label for="orxelia-priority-select"><b>最優先で開発する案件（経営者が選択）</b></label><select id="orxelia-priority-select" style="width:100%;padding:10px;margin:8px 0"><option value="">選択してください</option>${aiProposals.map(p=>`<option value="${esc(p.id)}" ${chosen?.id===p.id?"selected":""}>${esc(p.title)}</option>`).join("")}</select><small>AI推奨とは別に開発順を指定します。公開・販売の承認にはなりません。</small></div>`;
  const count=aiProposals.filter(p=>!isPartnerLinkImplemented(p)).filter(p=>p.status==="awaiting_first_approval"||p.status==="development_ready"||(p.status==="awaiting_final_approval"&&p.sales_review?.recommendation==="ready_for_approval")).length;
- return `<section class="proposal-workspace"><div class="proposal-intro"><h3>AI事業の承認・販売判断</h3><p>操作が必要な案件と、販売根拠不足で保留中の案件を分けて確認できます。販売根拠不足は承認依頼ではありません。</p><div class="proposal-summary"><span>あなたの操作待ち <b>${count}件</b></span><span>全案件 <b>${sorted.length}件</b></span></div>${priorityPicker}</div>${sorted.map(p=>isGenbaArcProposal(p)?genbaArcProductPanel():isPartnerLinkImplemented(p)?partnerLinkProductPanel(p):`<details class="proposal-item" ${(p.status==="awaiting_first_approval"||p.status==="development_ready"||(p.status==="awaiting_final_approval"&&p.sales_review?.recommendation==="ready_for_approval"))?'open':''}><summary><span class="proposal-item-title">${esc(p.title)}</span><span class="proposal-item-status">${esc(names[p.status]||p.status)}</span></summary><div class="proposal-item-body"><p class="proposal-next"><b>今の段階：</b>${esc(proposalNext(p.status))}</p><details class="proposal-meta"><summary>事業内容・差別化・IDを見る</summary><small>事業ID：${esc(p.id)}</small><p>${esc(p.brief?.problem||"")}</p><p><b>提案：</b>${esc(p.brief?.solution||"")}</p><p><b>差別化仮説：</b>${esc(p.brief?.competitive_position||"")}</p></details><p class="proposal-version">デザイン第${Number(p.revision_number)||1}版 ／ 試作品第${Number(p.prototype_revision_number)||1}版</p>
+ return `<section class="proposal-workspace"><div class="proposal-intro"><h3>AI事業の承認・販売判断</h3><p>操作が必要な案件と、販売根拠不足で保留中の案件を分けて確認できます。販売根拠不足は承認依頼ではありません。</p><div class="proposal-summary"><span>あなたの操作待ち <b>${count}件</b></span><span>全案件 <b>${sorted.length}件</b></span></div>${priorityPicker}</div>${sorted.map(p=>isGenbaArcProposal(p)?genbaArcProductPanel()+renderSalesReadiness(p):isPartnerLinkImplemented(p)?partnerLinkProductPanel(p)+renderSalesReadiness(p):`<details class="proposal-item" ${(p.status==="awaiting_first_approval"||p.status==="development_ready"||(p.status==="awaiting_final_approval"&&p.sales_review?.recommendation==="ready_for_approval"))?'open':''}><summary><span class="proposal-item-title">${esc(p.title)}</span><span class="proposal-item-status">${esc(names[p.status]||p.status)}</span></summary><div class="proposal-item-body"><p class="proposal-next"><b>今の段階：</b>${esc(proposalNext(p.status))}</p><details class="proposal-meta"><summary>事業内容・差別化・IDを見る</summary><small>事業ID：${esc(p.id)}</small><p>${esc(p.brief?.problem||"")}</p><p><b>提案：</b>${esc(p.brief?.solution||"")}</p><p><b>差別化仮説：</b>${esc(p.brief?.competitive_position||"")}</p></details><p class="proposal-version">デザイン第${Number(p.revision_number)||1}版 ／ 試作品第${Number(p.prototype_revision_number)||1}版</p>
  ${p.design_html?`<details class="design-preview"><summary>Geminiのデザイン案を見る（操作不可）</summary><iframe title="Geminiデザインプレビュー" sandbox="" referrerpolicy="no-referrer" loading="lazy" style="width:100%;height:480px;border:1px solid #556579;border-radius:14px;background:white" srcdoc="${esc(p.design_html)}"></iframe><details><summary>Geminiのデザインレビュー</summary><p>${esc(p.design_review||"")}</p></details></details>`:"<p>デザインはまだ生成されていません。自動処理の完了をお待ちください。</p>"}
  ${p.status==="awaiting_first_approval"&&p.design_status==="ready"?`<label for="revision-${esc(p.id)}">修正したい内容・機能・画面への指示</label><textarea id="revision-${esc(p.id)}" data-revision-input="${esc(p.id)}" maxlength="3000" rows="4" style="display:block;width:100%;margin:8px 0" placeholder="例：返品期限を最上部に表示。材料名は選択式にして、入力を簡単にしてください。">${esc(orxeliaRevisionDrafts[p.id]||"")}</textarea><button type="button" data-proposal-action="request_revision" data-proposal-id="${esc(p.id)}">Geminiへ修正依頼・再提出</button> ${canApproveDevelopment(p)?`<button type="button" data-proposal-action="approve_development" data-proposal-id="${esc(p.id)}">第1承認：本格開発へ</button>`:"<p>第1承認には、現在のデザイン版の非公開試作と検査合格が必要です。</p>"} <button type="button" data-proposal-action="hold" data-proposal-id="${esc(p.id)}">保留</button>`:""}
  ${p.prototype_html?`<details data-prototype-preview><summary>非公開の動作試作品を確認</summary><template><iframe title="開発試作品（隔離プレビュー）" sandbox="allow-scripts allow-modals" referrerpolicy="no-referrer" loading="lazy" class="prototype-live-frame" scrolling="auto" srcdoc="${esc(prototypeAutoHeightDocument(p.prototype_html))}"></iframe></template></details><p>自動テスト：${p.test_report?.passed===true?"基本スモークテスト合格":"未合格／未確認"}（実機・機能網羅は未検証）</p>`:""}
@@ -1737,6 +1759,32 @@ const sync = (() => {
       }
       render();
     }catch(error){alert("優先順位の保存に失敗しました。同期を再読み込みしてください。");console.error(error);render()}
+  });
+  document.addEventListener("submit",async event=>{
+    const form=event.target.closest("form[data-sales-evidence]");
+    if(!form)return;
+    event.preventDefault();
+    const item=orxeliaTrialProposals.find(p=>p.id===form.dataset.salesEvidence);
+    const message=form.querySelector("[data-sales-evidence-status]");
+    const button=form.querySelector('button[type="submit"]');
+    if(!item||!button||button.disabled)return;
+    if(!session?.user?.id){message.textContent="ログインして同期してください。";return}
+    const data=new FormData(form);
+    const checks=salesChecklist.map((_,i)=>({passed:data.has("passed-"+i),evidence:String(data.get("evidence-"+i)||"").trim()}));
+    if(checks.some(c=>c.passed&&!c.evidence)){message.textContent="確認済みにした項目の証跡を入力してください。";return}
+    button.disabled=true;
+    form.querySelector("fieldset").disabled=true;
+    try{
+      const readiness=await request("/rest/v1/rpc/orxelia_save_sales_readiness",{method:"POST",body:JSON.stringify({p_id:item.id,p_previous:item.brief?.sales_readiness??null,p_checks:checks})});
+      item.brief={...item.brief,sales_readiness:readiness};
+      form.closest("section").querySelector("h4").textContent="販売準備："+salesPanelReadiness(item).count+"/"+salesChecklist.length;
+      message.textContent="証跡を保存しました。";
+    }catch(error){
+      message.textContent=error.apiError?.message==="別の端末で更新されました。再読み込みしてください。" ? error.apiError.message : "証跡を保存できませんでした。";
+    }finally{
+      button.disabled=false;
+      form.querySelector("fieldset").disabled=false;
+    }
   });
   document.addEventListener("click",async event=>{
     const btn=event.target.closest("[data-proposal-action]");
