@@ -31,9 +31,9 @@ let failedCheck=null;
 async function generateHtml(prompt,max,allowScripts=false,verify){
  let reason='';
  for(let attempt=0;attempt<3;attempt++){
+  failedCheck=null;
   const output=await model(prompt+'\n'+qualityBrief+(reason?'\nPrevious output was rejected: '+reason+'. Regenerate the complete HTML. Use only inline CSS'+(allowScripts?' and inline JavaScript':' without JavaScript')+'; no CDN, web fonts, remote images, external URLs, iframe/object/embed or form actions.':''),max);
   try{
-   failedCheck=null;
    const html=htmlFrom(output,allowScripts);
    const quality=await checkPrototypeQuality(html,{interactive:allowScripts,artifactDir:'build/prototype-quality/proposal-attempt-'+attempt});
    if(!quality.passed){
@@ -178,26 +178,38 @@ try{
   console.log('Revised design submitted for approval',proposal.id,revision);
  }else if(proposal.status==='approved_for_development'){
   await update(proposal.id,{status:'developing'},'approved_for_development');
-  const h=await generateHtml('You are ORXELIA engineer implementing the user-approved business. Produce ONLY complete standalone functional Japanese HTML, CSS and inline JS (no external dependencies or network). Mobile-first clear design inspired by this Gemini-reviewed visual mockup, preserve its visual hierarchy and make buttons actually work. Use localStorage, validated forms, list, delete confirmation, JSON backup and CSV export. Clearly label prototype, no real approval/contract or payment claims. Business: '+brief(proposal)+' DESIGN REVIEW: '+(proposal.design_review||'')+' DESIGN HTML: '+(proposal.design_html||'').slice(0,12000),16000,true);
-  const t=await test(h,true);
-  const prototypeQuality=latestQuality;
-  const productPage=t.passed ? await buildProductPage(proposal,h) : null;
+  const {html:h,browser:t,quality:prototypeQuality,productPage}=await completeDevelopment({
+   proposal,
+   generate:async()=>{
+    const h=await generateHtml('You are ORXELIA engineer implementing the user-approved business. Produce ONLY complete standalone functional Japanese HTML, CSS and inline JS (no external dependencies or network). Mobile-first clear design inspired by this Gemini-reviewed visual mockup, preserve its visual hierarchy and make buttons actually work. Use localStorage, validated forms, list, delete confirmation, JSON backup and CSV export. Clearly label prototype, no real approval/contract or payment claims. Business: '+brief(proposal)+' DESIGN REVIEW: '+(proposal.design_review||'')+' DESIGN HTML: '+(proposal.design_html||'').slice(0,12000),16000,true);
+    return {html:h,browser:await test(h,true),quality:latestQuality};
+   },
+   save:checkpoint=>update(proposal.id,checkpoint,'developing'),
+   makeProductPage:html=>buildProductPage(proposal,html)
+  });
   latestQuality=prototypeQuality;
-  await update(proposal.id,{status:t.passed?'development_ready':'failed',...(t.passed?{prototype_html:h,brief:{...proposal.brief,product_page_html:productPage}}:{}),test_report:{passed:t.passed&&latestQuality?.passed===true,details:t,submission_quality:latestQuality,scope:'Desktop/mobile screenshots and core record workflow verified; business-specific functions, real iOS, security and demand remain separate'},error_message:t.passed?null:'Browser smoke test failed'},'developing');
+  const passed=t.passed&&prototypeQuality?.passed===true;
+  await update(proposal.id,{status:passed?'development_ready':'failed',...(passed?{prototype_html:h,brief:{...proposal.brief,product_page_html:productPage}}:{}),test_report:{passed,details:t,submission_quality:latestQuality,scope:'Desktop/mobile screenshots and core record workflow verified; business-specific functions, real iOS, security and demand remain separate'},error_message:passed?null:'Browser smoke test failed'},'developing');
   console.log('Prototype test',JSON.stringify(t));
  }else if(proposal.status==='prototype_revision_requested'){
   const feedback=(proposal.prototype_revision_request||'').trim();
   if(feedback.length<3)throw Error('Missing prototype feedback');
   await update(proposal.id,{status:'prototype_revising'},'prototype_revision_requested');
-  const h=await generateHtml('You are ORXELIA software engineer revising an already approved PRIVATE functional prototype. Fix the user-reported issue, preserve all other working functions, make iPhone input reliable. CRITICAL: do not rerender forms during typing, including Japanese IME composition. Use safe localStorage with try/catch fallback, no external URLs or dependencies. Output ONLY complete standalone Japanese HTML/CSS/inline JavaScript. Keep working add/list/delete/export/backup and input validation. No publication or payments. User feedback: '+feedback+' ORIGINAL APP: '+(proposal.prototype_html||'').slice(0,26000)+' BUSINESS: '+brief(proposal),16000,true);
-  const t=await test(h,true);
-  const prototypeQuality=latestQuality;
-  const productPage=t.passed ? await buildProductPage(proposal,h) : null;
+  const {html:h,browser:t,quality:prototypeQuality,productPage}=await completeDevelopment({
+   proposal,
+   generate:async()=>{
+    const h=await generateHtml('You are ORXELIA software engineer revising an already approved PRIVATE functional prototype. Fix the user-reported issue, preserve all other working functions, make iPhone input reliable. CRITICAL: do not rerender forms during typing, including Japanese IME composition. Use safe localStorage with try/catch fallback, no external URLs or dependencies. Output ONLY complete standalone Japanese HTML/CSS/inline JavaScript. Keep working add/list/delete/export/backup and input validation. No publication or payments. User feedback: '+feedback+' ORIGINAL APP: '+(proposal.prototype_html||'').slice(0,26000)+' BUSINESS: '+brief(proposal),16000,true);
+    return {html:h,browser:await test(h,true),quality:latestQuality};
+   },
+   save:checkpoint=>update(proposal.id,checkpoint,'prototype_revising'),
+   makeProductPage:html=>buildProductPage(proposal,html)
+  });
   latestQuality=prototypeQuality;
+  const passed=t.passed&&prototypeQuality?.passed===true;
   const history=Array.isArray(proposal.prototype_revision_history)?proposal.prototype_revision_history:[];
   const version=(proposal.prototype_revision_number||1)+1;
-  await update(proposal.id,{status:t.passed?'development_ready':'failed',...(t.passed?{prototype_html:h,brief:{...proposal.brief,product_page_html:productPage}}:{}),prototype_revision_number:version,prototype_revision_request:null,prototype_revision_history:[...history,{version,feedback,passed:t.passed,at:new Date().toISOString()}].slice(-30),test_report:{passed:t.passed&&latestQuality?.passed===true,details:t,submission_quality:latestQuality,scope:'Desktop/mobile screenshots and core record workflow verified; real iOS and business-specific functions remain separate'},error_message:t.passed?null:'Revised prototype browser smoke test failed'},'prototype_revising');
-  console.log('Prototype revision',proposal.id,version,'passed',t.passed);
+  await update(proposal.id,{status:passed?'development_ready':'failed',...(passed?{prototype_html:h,brief:{...proposal.brief,product_page_html:productPage}}:{}),prototype_revision_number:version,prototype_revision_request:null,prototype_revision_history:[...history,{version,feedback,passed,at:new Date().toISOString()}].slice(-30),test_report:{passed,details:t,submission_quality:latestQuality,scope:'Desktop/mobile screenshots and core record workflow verified; real iOS and business-specific functions remain separate'},error_message:passed?null:'Revised prototype browser smoke test failed'},'prototype_revising');
+  console.log('Prototype revision',proposal.id,version,'passed',passed);
 
  }else if(proposal.status==='awaiting_final_approval'){
   // Research triage is NOT a verified sales approval. Never manufacture evidence.
@@ -213,16 +225,20 @@ try{
 } catch (error) {
  const message = String(error);
  console.error('Proposal stage failed', message.slice(0,350));
- const [current] = await api(idFilter(proposal.id)+'&select=status');
+ const [current] = await api(idFilter(proposal.id)+'&select=status,test_report');
  const state = current?.status;
  const pending=retryStage[state];
+ const isProductPageFailure = message.startsWith('Error: Product page draft: ')
+  && current?.test_report?.development_checkpoint?.browser?.passed === true
+  && current?.test_report?.development_checkpoint?.quality?.passed === true;
  if (pending === proposal.status
      && ![revisionRetryPrefix,stageRetryPrefix].some(prefix=>proposal.error_message?.startsWith(prefix))
-     && (/^Error: (?:Product page draft: )?Gemini (?:unavailable|retry deferred):/.test(message) || message.includes('Visual review unavailable'))
-     && /HTTP (?:429|50[0234])|timeout/i.test(message)) {
+     && (isProductPageFailure || ((/^Error: Gemini (?:unavailable|retry deferred):/.test(message) || message.includes('Visual review unavailable'))
+          && /HTTP (?:429|50[0234])|timeout/i.test(message)))) {
   await update(proposal.id,{
    status:pending,
    ...(state==='designing'?{design_status:'pending'}:{}),
+   ...(failedCheck?{test_report:{...current.test_report,failure:failedCheck}}:{}),
    error_message:(stageRetryPrefix+message).slice(0,350)
   },state);
   console.log('Proposal stage queued for one retry after 30 minutes');
@@ -230,7 +246,7 @@ try{
   await update(proposal.id,{
    status:'failed',
    design_status:state==='designing'||state==='revising'?'failed':proposal.design_status,
-   ...(failedCheck?{test_report:{...proposal.test_report,failure:failedCheck}}:{}),
+   ...(failedCheck?{test_report:{...current.test_report,failure:failedCheck}}:{}),
    error_message:message.slice(0,350)
   },state);
  }

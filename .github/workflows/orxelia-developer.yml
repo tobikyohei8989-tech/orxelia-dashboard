@@ -5,6 +5,8 @@ on:
     paths:
       - 'scripts/orxelia-proposal-pipeline.mjs'
       - 'scripts/orxelia-developer.mjs'
+      - 'scripts/development-checkpoint.mjs'
+      - 'scripts/test-development-checkpoint.mjs'
       - 'scripts/prototype-quality.mjs'
       - 'scripts/test-prototype-quality.mjs'
       - '.github/workflows/orxelia-developer.yml'
@@ -41,9 +43,13 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Verify submission gate regression tests
         run: node scripts/test-prototype-quality.mjs
+      - name: Verify development resume regression tests
+        id: resume-regression
+        run: node --test scripts/test-development-checkpoint.mjs
       - name: Generate preapproval Gemini designs and approved prototypes by proposal ID
         run: node scripts/orxelia-proposal-pipeline.mjs
       - name: Process legacy date-based jobs without changing their history
+        if: ${{ !cancelled() && steps.resume-regression.outcome == 'success' }}
         run: node scripts/orxelia-developer.mjs
 
       - name: Retain synthetic regression evidence only
