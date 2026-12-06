@@ -41,8 +41,8 @@ function applyExactRepairs(html, edits) {
  }
  return result;
 }
-async function generateHtml(prompt,max,allowScripts=false,verify){
- let reason='', candidate=null;
+async function generateHtml(prompt,max,allowScripts=false,verify,original=null){
+ let reason='Apply the requested changes to the existing source; preserve unrelated behavior.', candidate=typeof original==='string'&&original.trim()?original:null;
  for(let attempt=0;attempt<3;attempt++){
   failedCheck=null;
   try{
@@ -199,7 +199,7 @@ try{
   const feedback=(proposal.revision_request||'').trim();
   if(feedback.length<3)throw Error('Missing revision feedback');
   await update(proposal.id,{status:'revising'},'revision_requested');
-  const revised=await generateHtml('You are Gemini, revising a PRE-APPROVAL STATIC MOBILE DESIGN MOCKUP. Follow user feedback while preserving the original business purpose. Output ONLY complete standalone Japanese HTML/CSS; no JavaScript, URLs, or remote assets. Clearly label デザイン案（操作できません）. User feedback: '+feedback+' ORIGINAL DESIGN: '+(proposal.design_html||'').slice(0,21000)+' ORIGINAL BUSINESS: '+brief(proposal),10000);
+  const revised=await generateHtml('You are Gemini, revising a PRE-APPROVAL STATIC MOBILE DESIGN MOCKUP. Follow user feedback while preserving the original business purpose. Output ONLY complete standalone Japanese HTML/CSS; no JavaScript, URLs, or remote assets. Clearly label デザイン案（操作できません）. User feedback: '+feedback+' ORIGINAL DESIGN: '+(proposal.design_html||'').slice(0,21000)+' ORIGINAL BUSINESS: '+brief(proposal),10000,false,async html=>{const checked=await test(html);if(!checked.passed)throw Error('Revised design browser check failed '+JSON.stringify(checked));},proposal.design_html);
   const checked=await test(revised);
   if(!checked.passed)throw Error('Revised design browser check failed '+JSON.stringify(checked));
   const review=await model('You are an independent Gemini UX reviewer. In Japanese briefly evaluate whether the requested changes were reflected, identify unresolved items, and list concrete UX concerns. User request: '+feedback+' Revised design: '+revised.slice(0,18000),1600);
@@ -232,7 +232,7 @@ try{
   const {html:h,browser:t,quality:prototypeQuality,productPage}=await completeDevelopment({
    proposal,
    generate:async()=>{
-    const h=await generateHtml('You are ORXELIA software engineer revising an already approved PRIVATE functional prototype. Fix the user-reported issue, preserve all other working functions, make iPhone input reliable. CRITICAL: do not rerender forms during typing, including Japanese IME composition. Use safe localStorage with try/catch fallback, no external URLs or dependencies. Output ONLY complete standalone Japanese HTML/CSS/inline JavaScript. Keep working add/list/delete/export/backup and input validation. No publication or payments. User feedback: '+feedback+' ORIGINAL APP: '+(proposal.prototype_html||'').slice(0,26000)+' BUSINESS: '+brief(proposal),16000,true);
+    const h=await generateHtml('You are ORXELIA software engineer revising an already approved PRIVATE functional prototype. Fix the user-reported issue, preserve all other working functions, make iPhone input reliable. CRITICAL: do not rerender forms during typing, including Japanese IME composition. Use safe localStorage with try/catch fallback, no external URLs or dependencies. Output ONLY complete standalone Japanese HTML/CSS/inline JavaScript. Keep working add/list/delete/export/backup and input validation. No publication or payments. User feedback: '+feedback+' ORIGINAL APP: '+(proposal.prototype_html||'').slice(0,26000)+' BUSINESS: '+brief(proposal),16000,true,async html=>{const checked=await test(html,true);if(!checked.passed)throw Error('Revised prototype browser check failed '+JSON.stringify(checked));},proposal.prototype_html);
     return {html:h,browser:await test(h,true),quality:latestQuality};
    },
    save:checkpoint=>update(proposal.id,checkpoint,'prototype_revising'),
