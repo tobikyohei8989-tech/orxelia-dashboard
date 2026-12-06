@@ -17,3 +17,6 @@ test('active company can launch and cannot duplicate checkout',async()=>{const e
 test('unpaid company cannot launch',async()=>{const e=await setup({}, {registered:true,admin:true,managed:true,allowed:false,has_open_contract:false});assert.equal(e('launch').hidden,true);assert.equal(e('checkout').hidden,false)});
 test('worker cannot access billing controls',async()=>{const e=await setup({}, {registered:true,admin:false,managed:true,allowed:true});assert.equal(e('account').hidden,true);assert.equal(e('logout').hidden,false)});
 test('RPC failure hides account',async()=>{const e=await setup({},null,Error('offline'));assert.equal(e('account').hidden,true);assert.equal(e('register').hidden,true)});
+
+test('legacy internal admin cannot access commercial billing',async()=>{const e=await setup({}, {registered:true,admin:true,managed:false,allowed:true});assert.equal(e('account').hidden,true);assert.equal(e('register').hidden,true);assert.equal(e('logout').hidden,false)});
+test('canceled company with open contract cannot launch or duplicate checkout',async()=>{const e=await setup({}, {registered:true,admin:true,managed:true,allowed:false,has_open_contract:true});assert.equal(e('launch').hidden,true);assert.equal(e('checkout').hidden,true)});
