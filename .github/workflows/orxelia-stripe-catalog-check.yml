@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'scripts/stripe-catalog*.mjs'
+      - 'scripts/development-checkpoint*.mjs'
       - 'scripts/orxelia-proposal-pipeline.mjs'
       - 'app.js'
       - '.github/workflows/orxelia-stripe-catalog-check.yml'
@@ -20,4 +21,4 @@ jobs:
           node-version: '22'
       - run: node --check scripts/orxelia-proposal-pipeline.mjs
       - run: node --check app.js
-      - run: node --test scripts/stripe-catalog.test.mjs
+      - run: node --test scripts/stripe-catalog.test.mjs scripts/development-checkpoint.test.mjs
