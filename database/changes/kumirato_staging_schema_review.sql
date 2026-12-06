@@ -18,7 +18,7 @@ ALTER TABLE public.tobita_match_invites ADD COLUMN expires_at timestamp with tim
 ALTER TABLE public.tobita_match_invites ALTER COLUMN id SET DEFAULT gen_random_uuid();
 ALTER TABLE public.tobita_match_invites ADD COLUMN revoked_at timestamp with time zone;
 ALTER TABLE public.tobita_match_invites ADD COLUMN token_hash bytea NOT NULL;
-ALTER TABLE public.tobita_match_members ALTER COLUMN display_name SET NOT NULL;
+-- Deferred: existing staging members have null display names.
 ALTER TABLE public.tobita_match_requests ALTER COLUMN created_at SET DEFAULT now();
 ALTER TABLE public.tobita_match_requests ALTER COLUMN group_id SET DEFAULT gen_random_uuid();
 ALTER TABLE public.tobita_match_requests ALTER COLUMN group_id SET NOT NULL;
