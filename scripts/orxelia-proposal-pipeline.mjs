@@ -188,7 +188,7 @@ if(process.argv.includes('--maintenance-only')){
 const runStartedAt = Date.now();
 // Select existing work before optional intake; do not delay active development.
 let proposal = await selectProposal();
-if (!proposal || proposal.status === 'awaiting_final_approval') {
+if (!process.argv.includes('--development-only') && (!proposal || proposal.status === 'awaiting_final_approval')) {
  try{await syncStripeCatalogReadOnly();}catch(e){console.warn('Stripe catalog sync deferred',String(e.message).slice(0,160));}
  try{await dailyPrototype();}catch(e){console.warn('Daily idea intake deferred',String(e.message).slice(0,160));}
  proposal = await selectProposal();
