@@ -1,0 +1,20 @@
+name: KUMIRATO account checks
+on:
+  push:
+    branches: [development/kumirato-release]
+    paths:
+      - 'products/partner-link/**'
+      - 'scripts/kumirato-account.test.mjs'
+      - '.github/workflows/kumirato-account-check.yml'
+permissions:
+  contents: read
+jobs:
+  account:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/kumirato-account.test.mjs
