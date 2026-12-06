@@ -5,6 +5,8 @@ on:
     paths:
       - 'products/partner-link/**'
       - 'scripts/kumirato-account.test.mjs'
+      - 'scripts/kumirato-billing-panel.test.mjs'
+      - 'app.js'
       - 'scripts/kumirato-device-review.mjs'
       - 'scripts/kumirato-sandbox-config*.mjs'
       - 'supabase/review/kumirato-billing-session/**'
@@ -23,7 +25,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check app.js
-      - run: node --test scripts/kumirato-sandbox-config.test.mjs scripts/kumirato-account.test.mjs scripts/kumirato-access.test.mjs scripts/stripe-catalog.test.mjs scripts/stripe-entitlement.test.mjs scripts/stripe-webhook.test.mjs scripts/stripe-billing-service.test.mjs
+      - run: node --test scripts/kumirato-billing-panel.test.mjs scripts/kumirato-sandbox-config.test.mjs scripts/kumirato-account.test.mjs scripts/kumirato-access.test.mjs scripts/stripe-catalog.test.mjs scripts/stripe-entitlement.test.mjs scripts/stripe-webhook.test.mjs scripts/stripe-billing-service.test.mjs
       - run: node --test supabase/review/kumirato-billing-session/sessions.test.mjs
       - name: Install isolated browser test dependencies
         run: |

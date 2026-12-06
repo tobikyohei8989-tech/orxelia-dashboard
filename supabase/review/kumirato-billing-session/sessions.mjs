@@ -32,7 +32,10 @@ export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,strip
       if (!customer.checkout_attempt_id) return Response.json({error:"申込の準備が必要です。"},{status:409});
       const sessions=await stripe.checkout.sessions.list({customer:customer.stripe_customer_id,status:"open",limit:100});
       const existing=sessions.data.find(session=>session.metadata?.app_id==="partner-link");
-      if (existing) return Response.json({url:existing.url});
+      if (existing) {
+        if (existing.metadata?.terms_version!==termsVersion) return Response.json({error:"以前の申込みセッションの有効期限後に再申込みしてください。"}, {status:409});
+        return Response.json({url:existing.url});
+      }
       const price=await stripe.prices.retrieve(priceId);
       if (price.currency!=="jpy" || price.unit_amount!==3980 || price.recurring?.interval!=="month" ||
         price.recurring?.interval_count!==1 || price.tax_behavior!=="inclusive" || !price.active)

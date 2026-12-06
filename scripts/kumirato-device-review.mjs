@@ -5,7 +5,7 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8765';
 const cases=[['desktop',{viewport:{width:1440,height:900}}],['iPhone',devices['iPhone 13']],['Android',devices['Pixel 7']],['iPad',devices['iPad Mini']],['Android tablet',{viewport:{width:800,height:1280},isMobile:true,hasTouch:true,deviceScaleFactor:2}]];
 try{
  for(const [name,options] of cases){
- const ctx=await browser.newContext({...options,serviceWorkers:'block'});
+ const ctx=await browser.newContext({...options});
  await ctx.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===base?r.continue():r.abort()});
  // Stub the account client. No remote auth, registration, notification or checkout.
  await ctx.route('https://esm.sh/**',r=>r.fulfill({contentType:'application/javascript',body:'export const createClient=()=>({auth:{getSession:async()=>({data:{session:null}})}})'}));
