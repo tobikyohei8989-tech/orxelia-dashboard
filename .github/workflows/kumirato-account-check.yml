@@ -1,10 +1,11 @@
 name: KUMIRATO account checks
 on:
   push:
-    branches: [development/kumirato-release]
+    branches: [development/kumirato-release, development/kumirato-final-review]
     paths:
       - 'products/partner-link/**'
       - 'scripts/kumirato-account.test.mjs'
+      - 'scripts/kumirato-device-review.mjs'
       - 'scripts/kumirato-sandbox-config*.mjs'
       - 'supabase/review/kumirato-billing-session/**'
       - 'docs/legal/**'
@@ -24,3 +25,15 @@ jobs:
       - run: node --check app.js
       - run: node --test scripts/kumirato-sandbox-config.test.mjs scripts/kumirato-account.test.mjs scripts/kumirato-access.test.mjs scripts/stripe-catalog.test.mjs scripts/stripe-entitlement.test.mjs scripts/stripe-webhook.test.mjs scripts/stripe-billing-service.test.mjs
       - run: node --test supabase/review/kumirato-billing-session/sessions.test.mjs
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Five viewport smoke checks
+        run: |
+          python3 -m http.server 8765 > /tmp/kumirato-http.log 2>&1 &
+          server=$!
+          trap 'kill $server' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/ >/dev/null
+          node scripts/kumirato-device-review.mjs

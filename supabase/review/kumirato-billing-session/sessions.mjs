@@ -1,5 +1,5 @@
 // All dependencies run server-side. The caller supplies only an action and a retry ID.
-export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,stripe,priceId,origin,checkoutEnabled=false}) {
+export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,stripe,priceId,origin,checkoutEnabled=false,approvedTermsVersion=null}) {
   const accountPage=origin+"/products/partner-link/account.html";
   const legalPage=origin+"/products/partner-link/legal.html";
   return async request => {
@@ -7,11 +7,11 @@ export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,strip
     try {
       const user=await authenticate(request);
       if (!user) return Response.json({error:"ログインが必要です。"},{status:401});
-      const {action,requestId}=await request.json();
+      const {action,requestId,termsVersion}=await request.json();
       if (!["checkout","portal"].includes(action) ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))
         return Response.json({error:"入力が不正です。"},{status:400});
-      if (action==="checkout" && !checkoutEnabled)
+      if (action==="checkout" && (!checkoutEnabled || !approvedTermsVersion || /draft/i.test(approvedTermsVersion) || termsVersion!==approvedTermsVersion))
         return Response.json({error:"申込受付は準備中です。"},{status:503});
       const customer=await loadCustomer(user.id);
       if (!customer?.stripe_customer_id) return Response.json({error:"会社の登録処理が必要です。"},{status:409});
@@ -37,7 +37,7 @@ export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,strip
       if (price.currency!=="jpy" || price.unit_amount!==3980 || price.recurring?.interval!=="month" ||
         price.recurring?.interval_count!==1 || price.tax_behavior!=="inclusive" || !price.active)
         return Response.json({error:"料金設定の確認が必要です。"},{status:503});
-      const metadata={app_id:"partner-link",customer_id:customer.id};
+      const metadata={app_id:"partner-link",customer_id:customer.id,terms_version:termsVersion};
       const subscription_data={metadata};
       // Once a subscription has existed, a new subscription does not restart the trial.
       if (!customer.trial_started_at && !subscriptions.data.length && !subscriptions.has_more)

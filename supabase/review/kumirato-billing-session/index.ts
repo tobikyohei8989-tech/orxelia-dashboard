@@ -17,6 +17,7 @@ const stripe=new Stripe(key,{httpClient:Stripe.createFetchHttpClient()});
 const db=createClient(endpoint,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
 const handler=makeSessionHandler({
   origin,priceId,stripe,checkoutEnabled:Deno.env.get('PARTNER_LINK_BILLING_ENABLED')==='true',
+  approvedTermsVersion:Deno.env.get('KUMIRATO_APPROVED_TERMS_VERSION')||null,
   authenticate:async(request:Request)=>{
     const token=request.headers.get('authorization')?.replace(/^Bearer /i,'');
     if (!token) return null;
