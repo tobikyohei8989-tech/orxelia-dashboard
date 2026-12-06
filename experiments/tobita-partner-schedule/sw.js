@@ -12,5 +12,5 @@ self.addEventListener('notificationclick',event=>{
 
 self.addEventListener('push',event=>{
  let data={};try{data=event.data?.json()||{}}catch{data={body:event.data?.text()||'新しいお知らせ'}}
- event.waitUntil(self.registration.showNotification(data.title||'パートナーリンク',{body:data.body||'新しいお知らせがあります',tag:data.tag||'tobita-notification',icon:'./icon.svg',badge:'./icon.svg',data:{url:'./app.html'}}));
+ event.waitUntil(self.registration.showNotification(data.title||'KUMIRATO',{body:data.body||'新しいお知らせがあります',tag:data.tag||'tobita-notification',icon:'./icon.svg',badge:'./icon.svg',data:{url:'./app.html'}}));
 });
