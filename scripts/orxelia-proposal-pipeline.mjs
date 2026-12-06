@@ -53,7 +53,7 @@ async function generateHtml(prompt,max,allowScripts=false,verify,original=null){
     candidate=applyExactRepairs(candidate,JSON.parse(raw.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,'')));
    }
    const html=htmlFrom(candidate,allowScripts);
-   const quality=await checkPrototypeQuality(html,{interactive:allowScripts,artifactDir:'build/prototype-quality/proposal-attempt-'+attempt});
+   const quality=await checkPrototypeQuality(html,{interactive:allowScripts,artifactDir:'build/prototype-quality/'+(process.env.ORXELIA_ASSIGNED_PROPOSAL||'single')+'/proposal-attempt-'+attempt});
    if(!quality.passed){failedCheck={type:'submission_quality',errors:quality.errors};throw Error('Submission quality gate: '+quality.errors.join(' / '));}
    if(verify) await verify(html);
    failedCheck=null;latestQuality=quality;return html;
@@ -124,6 +124,7 @@ async function selectProposal() {
   const candidates = await api(`${query}&limit=${pageSize}&offset=${offset}`);
   for (const candidate of candidates) {
    if (!isReady(candidate, now) || (process.env.ORXELIA_ACTIVE_ONLY==='1' && !readyStages.has(candidate.status))) continue;
+   if(process.env.ORXELIA_ASSIGNED_PROPOSAL && candidate.id!==process.env.ORXELIA_ASSIGNED_PROPOSAL) continue;
    const tier = candidate.status === 'awaiting_final_approval' ? 1 : 0;
    const bestTier = best?.status === 'awaiting_final_approval' ? 1 : 0;
    if (!best || tier < bestTier || (tier === bestTier && rank(candidate) < rank(best))) best = candidate;
@@ -185,16 +186,21 @@ if(process.argv.includes('--maintenance-only')){
  console.log('Maintenance-only run finished');
  process.exit(process.exitCode||0);
 }
-// Independent worker processes isolate browser and AI validation state.
+// Assign distinct active proposals before launching isolated workers.
 if(process.argv.includes('--parallel-development')){
  const {spawn}=await import('node:child_process');
- const worker=()=>new Promise(resolve=>{
-  const child=spawn(process.execPath,[new URL(import.meta.url).pathname,'--development-only'],{stdio:'inherit',env:{...process.env,ORXELIA_ACTIVE_ONLY:'1'}});
+ const {fileURLToPath}=await import('node:url');
+ const rows=await api('orxelia_proposals?select=id,status,updated_at,error_message,priority_rank:brief->>priority_rank&brief->>dashboard_deleted_at=is.null&status=in.(revision_requested,approved_for_development,prototype_revision_requested)&order=created_at.asc,id.asc&limit=100');
+ const assigned=rows.filter(p=>isReady(p,Date.now())).sort((a,b)=>rank(a)-rank(b)).slice(0,2);
+ if(!assigned.length){
+  const child=spawn(process.execPath,[fileURLToPath(import.meta.url),'--development-only'],{stdio:'inherit'});
+  process.exit(await new Promise(resolve=>{child.once('error',()=>resolve(1));child.once('exit',code=>resolve(code??1));}));
+ }
+ const results=await Promise.all(assigned.map(p=>new Promise(resolve=>{
+  const child=spawn(process.execPath,[fileURLToPath(import.meta.url),'--development-only'],{stdio:'inherit',env:{...process.env,ORXELIA_ACTIVE_ONLY:'1',ORXELIA_ASSIGNED_PROPOSAL:p.id}});
   child.once('error',()=>resolve(1));child.once('exit',code=>resolve(code??1));
- });
- // Run one worker at a time until distinct proposal assignment is available.
- const code=await worker();
- process.exit(code);
+ })));
+ process.exit(results.some(Boolean)?1:0);
 }
 const runStartedAt = Date.now();
 // Select existing work before optional intake; do not delay active development.
