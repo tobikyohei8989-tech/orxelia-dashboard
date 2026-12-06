@@ -177,11 +177,14 @@ async function syncStripeCatalogReadOnly(){
   if(rows.length<100)break;
  }
 }
-try{await syncStripeCatalogReadOnly();}catch(e){console.warn('Stripe catalog sync deferred; development continues',String(e.message).slice(0,160));}
 const runStartedAt = Date.now();
-// Queue daily ideas, but do not let them bypass the existing development priority.
-try { await dailyPrototype(); } catch (error) { console.warn('Daily idea intake deferred', String(error.message).slice(0,160)); }
-const proposal = await selectProposal();
+// Select existing work before optional intake; do not delay active development.
+let proposal = await selectProposal();
+if (!proposal || proposal.status === 'awaiting_final_approval') {
+ try{await syncStripeCatalogReadOnly();}catch(e){console.warn('Stripe catalog sync deferred',String(e.message).slice(0,160));}
+ try{await dailyPrototype();}catch(e){console.warn('Daily idea intake deferred',String(e.message).slice(0,160));}
+ proposal = await selectProposal();
+}
 if(!proposal){console.log('No proposal stage work pending');process.exit(0)}
 console.log('Processing proposal',proposal.id,'stage',proposal.status);
 try{
