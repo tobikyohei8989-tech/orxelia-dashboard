@@ -195,9 +195,11 @@ if (!process.argv.includes('--development-only') && (!proposal || proposal.statu
 }
 if(!proposal){console.log('No proposal stage work pending');process.exit(0)}
 console.log('Processing proposal',proposal.id,'stage',proposal.status);
+let claimedStage=null;
 try{
  if(proposal.status==='awaiting_selection'){
   await update(proposal.id,{status:'designing',design_status:'generating'},'awaiting_selection');
+  claimedStage='designing';
   const h=await generateHtml('You are Gemini, the ORXELIA UI designer. Produce ONLY complete standalone Japanese HTML/CSS for a STATIC MOBILE-FIRST DESIGN MOCKUP. No JavaScript, no external URLs, no remote assets. Clearly label as デザイン案（操作できません）. Show KPI card, record cards, and bottom navigation as visual mockup. Never invent real customer results or actual approval. This is NOT a functional app. Business: '+brief(proposal),7000);
   const t=await test(h);
   if(!t.passed)throw Error('Design browser check failed '+JSON.stringify(t));
@@ -210,6 +212,7 @@ try{
   const feedback=(proposal.revision_request||'').trim();
   if(feedback.length<3)throw Error('Missing revision feedback');
   await update(proposal.id,{status:'revising'},'revision_requested');
+  claimedStage='revising';
   const revised=await generateHtml('You are Gemini, revising a PRE-APPROVAL STATIC MOBILE DESIGN MOCKUP. Follow user feedback while preserving the original business purpose. Output ONLY complete standalone Japanese HTML/CSS; no JavaScript, URLs, or remote assets. Clearly label デザイン案（操作できません）. User feedback: '+feedback+' ORIGINAL DESIGN: '+(proposal.design_html||'').slice(0,21000)+' ORIGINAL BUSINESS: '+brief(proposal),10000,false,async html=>{const checked=await test(html);if(!checked.passed)throw Error('Revised design browser check failed '+JSON.stringify(checked));},proposal.design_html);
   const checked=await test(revised);
   if(!checked.passed)throw Error('Revised design browser check failed '+JSON.stringify(checked));
@@ -223,6 +226,7 @@ try{
   console.log('Revised design submitted for approval',proposal.id,revision);
  }else if(proposal.status==='approved_for_development'){
   await update(proposal.id,{status:'developing'},'approved_for_development');
+  claimedStage='developing';
   const {html:h,browser:t,quality:prototypeQuality,productPage}=await completeDevelopment({
    proposal,
    generate:async()=>{
@@ -240,6 +244,7 @@ try{
   const feedback=(proposal.prototype_revision_request||'').trim();
   if(feedback.length<3)throw Error('Missing prototype feedback');
   await update(proposal.id,{status:'prototype_revising'},'prototype_revision_requested');
+  claimedStage='prototype_revising';
   const {html:h,browser:t,quality:prototypeQuality,productPage}=await completeDevelopment({
    proposal,
    generate:async()=>{
@@ -278,7 +283,7 @@ try{
  console.error('Proposal stage failed', message.slice(0,350));
  const [current] = await api(idFilter(proposal.id)+'&select=status,test_report');
  const state = current?.status;
- const pending=retryStage[state];
+ const pending=claimedStage===state ? retryStage[state] : undefined;
  const isProductPageFailure = message.startsWith('Error: Product page draft: ')
   && current?.test_report?.development_checkpoint?.browser?.passed === true
   && current?.test_report?.development_checkpoint?.quality?.passed === true;
