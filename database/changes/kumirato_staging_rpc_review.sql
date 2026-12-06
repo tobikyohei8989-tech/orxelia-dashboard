@@ -30,6 +30,7 @@ begin
  if not found or v_invite.claimed_at is not null or v_invite.revoked_at is not null or v_invite.expires_at<=now() then raise exception 'Invitation expired or already used'; end if;
  if exists(select 1 from public.tobita_match_members where user_id=auth.uid()) then raise exception 'Already registered'; end if;
  insert into public.tobita_match_members(user_id,owner_id,role,display_name) values(auth.uid(),v_invite.owner_id,'worker',trim(p_name));
+ if not public.orxelia_partner_link_allowed(v_invite.owner_id) then raise exception '招待元企業の契約が停止しています'; end if;
  update public.tobita_match_invites set claimed_by=auth.uid(),claimed_at=now() where id=v_invite.id;
 end $function$
 ;
