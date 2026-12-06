@@ -47,7 +47,7 @@ jobs:
         id: resume-regression
         run: node --test scripts/test-development-checkpoint.mjs
       - name: Generate preapproval Gemini designs and approved prototypes by proposal ID
-        run: node scripts/orxelia-proposal-pipeline.mjs --development-only
+        run: node scripts/orxelia-proposal-pipeline.mjs --parallel-development
       - name: Process legacy date-based jobs without changing their history
         if: ${{ !cancelled() && steps.resume-regression.outcome == 'success' }}
         run: node scripts/orxelia-developer.mjs
