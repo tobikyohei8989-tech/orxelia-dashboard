@@ -1,3 +1,4 @@
+import {completeDevelopment} from './development-checkpoint.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
