@@ -5,6 +5,8 @@ on:
     paths:
       - 'products/partner-link/**'
       - 'scripts/kumirato-account.test.mjs'
+      - 'docs/legal/**'
+      - 'docs/kumirato-release-checklist.md'
       - '.github/workflows/kumirato-account-check.yml'
 permissions:
   contents: read
@@ -17,4 +19,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test scripts/kumirato-account.test.mjs
+      - run: node --check app.js
+      - run: node --test scripts/kumirato-account.test.mjs scripts/kumirato-access.test.mjs scripts/stripe-catalog.test.mjs scripts/stripe-entitlement.test.mjs scripts/stripe-webhook.test.mjs scripts/stripe-billing-service.test.mjs
