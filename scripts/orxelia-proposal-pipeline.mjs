@@ -123,7 +123,7 @@ async function selectProposal() {
  for (let offset = 0; !best || !readyStages.has(best.status) || rank(best) !== 1; offset += pageSize) {
   const candidates = await api(`${query}&limit=${pageSize}&offset=${offset}`);
   for (const candidate of candidates) {
-   if (!isReady(candidate, now)) continue;
+   if (!isReady(candidate, now) || (process.env.ORXELIA_ACTIVE_ONLY==='1' && !readyStages.has(candidate.status))) continue;
    const tier = candidate.status === 'awaiting_final_approval' ? 1 : 0;
    const bestTier = best?.status === 'awaiting_final_approval' ? 1 : 0;
    if (!best || tier < bestTier || (tier === bestTier && rank(candidate) < rank(best))) best = candidate;
@@ -184,6 +184,17 @@ if(process.argv.includes('--maintenance-only')){
  });
  console.log('Maintenance-only run finished');
  process.exit(process.exitCode||0);
+}
+// Independent worker processes isolate browser and AI validation state.
+if(process.argv.includes('--parallel-development')){
+ const {spawn}=await import('node:child_process');
+ const worker=()=>new Promise(resolve=>{
+  const child=spawn(process.execPath,[new URL(import.meta.url).pathname,'--development-only'],{stdio:'inherit',env:{...process.env,ORXELIA_ACTIVE_ONLY:'1'}});
+  child.once('error',()=>resolve(1));child.once('exit',code=>resolve(code??1));
+ });
+ // Run one worker at a time until distinct proposal assignment is available.
+ const code=await worker();
+ process.exit(code);
 }
 const runStartedAt = Date.now();
 // Select existing work before optional intake; do not delay active development.
