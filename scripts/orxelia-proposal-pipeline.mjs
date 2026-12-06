@@ -155,6 +155,28 @@ async function dailyPrototype() {
  const [queued] = await api(idFilter(id)+'&owner_id=eq.'+owner+'&status=eq.awaiting_selection&design_status=eq.pending&brief->>dashboard_deleted_at=is.null&select=*');
  return queued && isReady(queued,Date.now()) ? queued : undefined;
 }
+async function syncStripeCatalogReadOnly(){
+ const key=process.env.ORXELIA_STRIPE_CATALOG_KEY;
+ const mode=process.env.ORXELIA_STRIPE_CATALOG_MODE;
+ if(!key||!mode){console.log('Stripe catalog sync skipped: server configuration missing');return;}
+ const {readStripeCatalog,matchStripeProduct}=await import('./stripe-catalog.mjs');
+ const catalog=await readStripeCatalog({secret:key,mode});
+ for(let offset=0;;offset+=100){
+  const rows=await api('orxelia_proposals?select=id,brief,updated_at&brief->>dashboard_deleted_at=is.null&order=id.asc&limit=100&offset='+offset);
+  for(const p of rows){
+   const match=matchStripeProduct(catalog,p);
+   if(match.status!=='matched'){console.log('Stripe catalog requires review',p.id,match.status);continue;}
+   const previous=p.brief?.stripe_registration;
+   if(previous?.mode&&previous.mode!==mode)continue;
+   if(previous&&Object.entries(match).every(([k,v])=>previous[k]===v))continue;
+   const filter=idFilter(p.id)+'&updated_at=eq.'+encodeURIComponent(p.updated_at)+'&brief->>dashboard_deleted_at=is.null';
+   const changed=await api(filter,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({brief:{...p.brief,stripe_registration:{...previous,...match,verified_at:new Date().toISOString()}}})});
+   if(changed.length!==1)console.warn('Stripe catalog record changed concurrently; skipped',p.id);
+  }
+  if(rows.length<100)break;
+ }
+}
+try{await syncStripeCatalogReadOnly();}catch(e){console.warn('Stripe catalog sync deferred; development continues',String(e.message).slice(0,160));}
 const proposal = await dailyPrototype() ?? await selectProposal();
 if(!proposal){console.log('No proposal stage work pending');process.exit(0)}
 console.log('Processing proposal',proposal.id,'stage',proposal.status);
