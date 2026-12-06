@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/stripe-catalog*.mjs'
       - 'scripts/stripe-entitlement*.mjs'
+      - 'scripts/stripe-webhook*.mjs'
       - 'scripts/development-checkpoint*.mjs'
       - 'scripts/orxelia-proposal-pipeline.mjs'
       - 'app.js'
@@ -24,3 +25,4 @@ jobs:
       - run: node --check app.js
       - run: node --test scripts/stripe-catalog.test.mjs scripts/development-checkpoint.test.mjs
       - run: node --test scripts/stripe-entitlement.test.mjs
+      - run: node --test scripts/stripe-webhook.test.mjs
