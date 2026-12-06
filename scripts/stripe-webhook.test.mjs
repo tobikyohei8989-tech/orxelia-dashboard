@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import {verifyStripeEvent} from './stripe-webhook.mjs';
+const secret='whsec_synthetic_test_only',now=1700000000000,t=now/1000;
+const raw=Buffer.from(JSON.stringify({id:'evt_test',type:'customer.subscription.updated',livemode:false}));
+const header='t='+t+',v1='+createHmac('sha256',secret).update(t+'.').update(raw).digest('hex');
+const verify=(body=raw,h=header,opts={now,mode:'test'})=>verifyStripeEvent(body,h,secret,opts);
+test('authentic event accepted',()=>assert.equal(verify().id,'evt_test'));
+test('modified body rejected',()=>assert.throws(()=>verify(Buffer.concat([raw,Buffer.from(' ')]))));
+test('expired signature rejected',()=>assert.throws(()=>verify(raw,header,{now:now+301000,mode:'test'})));
+test('wrong environment rejected',()=>assert.throws(()=>verify(raw,header,{now,mode:'live'})));
+test('missing signature rejected',()=>assert.throws(()=>verify(raw,'t='+t)));
