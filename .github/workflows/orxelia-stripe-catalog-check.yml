@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'scripts/stripe-*.mjs'
+      - 'scripts/kumirato-access*.mjs'
       - 'scripts/stripe-entitlement*.mjs'
       - 'scripts/stripe-webhook*.mjs'
       - 'scripts/development-checkpoint*.mjs'
@@ -28,3 +29,5 @@ jobs:
       - run: node --test scripts/stripe-webhook.test.mjs
 
       - run: node --test scripts/stripe-billing-service.test.mjs
+
+      - run: node --test scripts/kumirato-access.test.mjs
