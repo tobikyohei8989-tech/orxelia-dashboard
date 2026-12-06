@@ -1,0 +1,23 @@
+name: ORXELIA Stripe catalog checks
+on:
+  push:
+    paths:
+      - 'scripts/stripe-catalog*.mjs'
+      - 'scripts/orxelia-proposal-pipeline.mjs'
+      - 'app.js'
+      - '.github/workflows/orxelia-stripe-catalog-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/orxelia-proposal-pipeline.mjs
+      - run: node --check app.js
+      - run: node --test scripts/stripe-catalog.test.mjs
