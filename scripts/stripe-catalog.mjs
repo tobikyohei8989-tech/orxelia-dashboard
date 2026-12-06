@@ -28,5 +28,6 @@ export function matchStripeProduct(catalog,proposal){
  const prices=catalog.prices.filter(x=>x.product===p.id&&x.active&&x.recurring);
  const chosen=prices.find(x=>x.id===p.default_price)||(prices.length===1?prices[0]:null);
  if(!p.active||!chosen)return {status:'review_required',product_id:p.id};
+ if(chosen.currency!=='jpy'||!Number.isSafeInteger(chosen.unit_amount)||chosen.unit_amount<=0||chosen.recurring.interval!=='month'||chosen.recurring.interval_count!==1)return {status:'review_required',product_id:p.id,reason:'Expected positive JPY monthly subscription'};
  return {status:'matched',mode:catalog.mode,product_id:p.id,price_id:chosen.id,currency:chosen.currency,unit_amount:chosen.unit_amount,interval:chosen.recurring.interval,interval_count:chosen.recurring.interval_count};
 }
