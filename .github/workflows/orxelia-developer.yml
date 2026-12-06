@@ -60,3 +60,19 @@ jobs:
           path: build/prototype-quality/regression-*/
           if-no-files-found: ignore
           retention-days: 7
+  maintenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ secrets.ORXELIA_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ORXELIA_SUPABASE_SERVICE_ROLE_KEY }}
+      ORXELIA_STRIPE_CATALOG_KEY: ${{ secrets.ORXELIA_STRIPE_CATALOG_KEY }}
+      ORXELIA_STRIPE_CATALOG_MODE: ${{ vars.ORXELIA_STRIPE_CATALOG_MODE }}
+      ORXELIA_DAILY_PROPOSAL_OWNER_ID: ${{ vars.ORXELIA_DAILY_PROPOSAL_OWNER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.58.2
+      - run: node scripts/orxelia-proposal-pipeline.mjs --maintenance-only
