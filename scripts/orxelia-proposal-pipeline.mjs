@@ -177,6 +177,14 @@ async function syncStripeCatalogReadOnly(){
   if(rows.length<100)break;
  }
 }
+// Maintenance-only invocation does not claim or modify development stages.
+if(process.argv.includes('--maintenance-only')){
+ await Promise.allSettled([syncStripeCatalogReadOnly(),dailyPrototype()]).then(results=>{
+  for(const result of results)if(result.status==='rejected'){console.error('Maintenance failed',String(result.reason).slice(0,160));process.exitCode=1;}
+ });
+ console.log('Maintenance-only run finished');
+ process.exit(process.exitCode||0);
+}
 const runStartedAt = Date.now();
 // Select existing work before optional intake; do not delay active development.
 let proposal = await selectProposal();
