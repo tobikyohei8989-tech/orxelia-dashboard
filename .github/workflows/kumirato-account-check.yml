@@ -5,6 +5,7 @@ on:
     paths:
       - 'products/partner-link/**'
       - 'scripts/kumirato-account.test.mjs'
+      - 'scripts/kumirato-sandbox-config*.mjs'
       - 'docs/legal/**'
       - 'docs/kumirato-release-checklist.md'
       - '.github/workflows/kumirato-account-check.yml'
@@ -20,4 +21,4 @@ jobs:
         with:
           node-version: '22'
       - run: node --check app.js
-      - run: node --test scripts/kumirato-account.test.mjs scripts/kumirato-access.test.mjs scripts/stripe-catalog.test.mjs scripts/stripe-entitlement.test.mjs scripts/stripe-webhook.test.mjs scripts/stripe-billing-service.test.mjs
+      - run: node --test scripts/kumirato-sandbox-config.test.mjs scripts/kumirato-account.test.mjs scripts/kumirato-access.test.mjs scripts/stripe-catalog.test.mjs scripts/stripe-entitlement.test.mjs scripts/stripe-webhook.test.mjs scripts/stripe-billing-service.test.mjs
