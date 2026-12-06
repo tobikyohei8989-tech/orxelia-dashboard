@@ -2,7 +2,7 @@ name: ORXELIA Stripe catalog checks
 on:
   push:
     paths:
-      - 'scripts/stripe-catalog*.mjs'
+      - 'scripts/stripe-*.mjs'
       - 'scripts/stripe-entitlement*.mjs'
       - 'scripts/stripe-webhook*.mjs'
       - 'scripts/development-checkpoint*.mjs'
@@ -26,3 +26,5 @@ jobs:
       - run: node --test scripts/stripe-catalog.test.mjs scripts/development-checkpoint.test.mjs
       - run: node --test scripts/stripe-entitlement.test.mjs
       - run: node --test scripts/stripe-webhook.test.mjs
+
+      - run: node --test scripts/stripe-billing-service.test.mjs
