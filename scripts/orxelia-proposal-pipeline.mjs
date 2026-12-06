@@ -28,27 +28,35 @@ async function model(prompt,max=5500){if(!gemini)throw Error('Gemini key missing
 const htmlFrom=(t,allowScripts=false)=>{const m=t.match(/<!doctype html[\s\S]*?<\/html>/i)||t.match(/<html[\s\S]*?<\/html>/i);if(!m)throw Error('AI did not return complete HTML');const h=m[0];if(h.length>120000)throw Error('HTML too large');if(new RegExp(allowScripts?'(<iframe\\b|<object\\b|<embed\\b|<form[^>]*action\\s*=|https?:\\/\\/)':'(<script\\b|<iframe\\b|<object\\b|<embed\\b|<form[^>]*action\\s*=|https?:\\/\\/)','i').test(h))throw Error(allowScripts?'Prototype must be offline: external URLs, embedded documents and form actions are forbidden':'Design preview must be static and offline: scripts, external URLs, embedded documents and form actions are forbidden');return h};
 let latestQuality=null;
 let failedCheck=null;
+function applyExactRepairs(html, edits) {
+ if (!Array.isArray(edits) || !edits.length || edits.length > 12) throw Error('Invalid repair list');
+ let result=html;
+ for (const edit of edits) {
+  if (!edit || typeof edit.before !== 'string' || typeof edit.after !== 'string' || !edit.before || edit.before===edit.after) throw Error('Invalid repair');
+  const pos=result.indexOf(edit.before);
+  if(pos<0 || result.indexOf(edit.before,pos+1)>=0) throw Error('Repair target missing or ambiguous');
+  if(edit.before.length===result.length) throw Error('Full replacement forbidden');
+  result=result.slice(0,pos)+edit.after+result.slice(pos+edit.before.length);
+ }
+ return result;
+}
 async function generateHtml(prompt,max,allowScripts=false,verify){
- let reason='';
+ let reason='', candidate=null;
  for(let attempt=0;attempt<3;attempt++){
   failedCheck=null;
-  const output=await model(prompt+'\n'+qualityBrief+(reason?'\nPrevious output was rejected: '+reason+'. Regenerate the complete HTML. Use only inline CSS'+(allowScripts?' and inline JavaScript':' without JavaScript')+'; no CDN, web fonts, remote images, external URLs, iframe/object/embed or form actions.':''),max);
   try{
-   const html=htmlFrom(output,allowScripts);
-   const quality=await checkPrototypeQuality(html,{interactive:allowScripts,artifactDir:'build/prototype-quality/proposal-attempt-'+attempt});
-   if(!quality.passed){
-    failedCheck={type:'submission_quality',errors:quality.errors};
-    throw Error('Submission quality gate: '+quality.errors.join(' / '));
+   if(candidate===null){
+    candidate=(await model(prompt+'\n'+qualityBrief,max)).trim().replace(/^\x60\x60\x60(?:html)?\s*/i,'').replace(/\s*\x60\x60\x60$/,'');
+   } else {
+    const raw=await model('Repair ONLY specific failing portions of existing HTML. Preserve all other code. Return JSON array of {before,after} exact unique source substrings. No markdown. Failure: '+reason+'\nOriginal requirements: '+prompt+'\nExisting HTML:\n'+candidate,max);
+    candidate=applyExactRepairs(candidate,JSON.parse(raw.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,'')));
    }
-   if (verify) await verify(html);
-   failedCheck=null;
-   latestQuality=quality;
-   return html;
-  }catch(e){
-   reason=String(e.message);
-   if(attempt===2)throw e;
-   console.warn('Generated HTML rejected; retrying',attempt+1,reason);
-  }
+   const html=htmlFrom(candidate,allowScripts);
+   const quality=await checkPrototypeQuality(html,{interactive:allowScripts,artifactDir:'build/prototype-quality/proposal-attempt-'+attempt});
+   if(!quality.passed){failedCheck={type:'submission_quality',errors:quality.errors};throw Error('Submission quality gate: '+quality.errors.join(' / '));}
+   if(verify) await verify(html);
+   failedCheck=null;latestQuality=quality;return html;
+  }catch(e){reason=String(e.message);if(attempt===2||candidate===null)throw e;console.warn('Targeted repair retry',attempt+1,reason);}
  }
 }
 
