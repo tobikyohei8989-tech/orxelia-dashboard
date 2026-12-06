@@ -10,6 +10,7 @@ declare r public.tobita_match_requests%rowtype;
 begin
  select * into r from public.tobita_match_requests where id=p_request for update;
  if not found or auth.uid() is null or r.owner_id<>auth.uid() or r.status not in ('pending','confirmed') then raise exception '取消できる仕事がありません'; end if;
+ if not public.orxelia_partner_link_allowed(r.owner_id) then raise exception '契約が停止しています'; end if;
  update public.tobita_match_requests set status='cancelled',updated_at=now() where id=p_request;
  insert into public.tobita_match_events(owner_id,recipient_id,request_id,event_type,message) values(r.owner_id,r.worker_id,p_request,'cancelled','仕事の取消：'||r.job_name||' / '||r.work_date::text);
 end $function$
@@ -41,6 +42,7 @@ AS $function$
 declare t text;
 begin
  if auth.uid() is null or not exists(select 1 from public.tobita_match_members where user_id=auth.uid() and owner_id=auth.uid() and role='admin') then raise exception 'Admin required'; end if;
+ if not public.orxelia_partner_link_allowed(auth.uid()) then raise exception '契約が停止しています'; end if;
  t:=replace(gen_random_uuid()::text,'-','')||replace(gen_random_uuid()::text,'-','');
  insert into public.tobita_match_invites(owner_id,token_hash) values(auth.uid(),extensions.digest(t,'sha256'));
  return t;
@@ -56,6 +58,7 @@ declare r public.tobita_match_requests%rowtype; s text; total integer; used inte
 begin
  select * into r from public.tobita_match_requests where id=p_request for update;
  if not found or auth.uid() is null or r.worker_id<>auth.uid() or r.status<>'pending' or p_accept is null then raise exception '回答できる打診がありません'; end if;
+ if not public.orxelia_partner_link_allowed(r.owner_id) then raise exception '契約が停止しています'; end if;
  perform pg_advisory_xact_lock(hashtextextended(r.worker_id::text||r.work_date::text,0));
  if p_accept then
   for s in select unnest(case when r.slot='all' then array['am','pm'] else array[r.slot] end) loop
@@ -78,6 +81,7 @@ AS $function$
 declare d date; s text; total integer; used integer; v_group uuid:=gen_random_uuid(); v_id uuid; v_count integer:=0;
 begin
  if auth.uid() is null or not exists(select 1 from public.tobita_match_members where user_id=auth.uid() and owner_id=auth.uid() and role='admin') then raise exception '管理者としての登録が必要です'; end if;
+ if not public.orxelia_partner_link_allowed(auth.uid()) then raise exception '契約が停止しています'; end if;
  if not exists(select 1 from public.tobita_match_members where user_id=p_worker and owner_id=auth.uid() and role='worker') then raise exception '自社のパートナーを選択してください'; end if;
  if p_job is null or length(trim(p_job)) not between 1 and 80 or p_slot is null or p_slot not in ('all','am','pm') or coalesce(cardinality(p_dates),0) not between 1 and 31 or array_position(p_dates,null) is not null or p_headcount is null or p_headcount not between 1 and 99 or p_meeting_time is null or p_meeting_time !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' or p_meeting_place is null or length(trim(p_meeting_place)) not between 1 and 200 then raise exception '現場・日付・時間帯・人数・集合情報を確認してください'; end if;
  for d in select distinct unnest(p_dates) order by 1 loop
@@ -107,6 +111,7 @@ declare v_owner uuid; d date; s text; used integer;
 begin
  select owner_id into v_owner from public.tobita_match_members where user_id=auth.uid() and role='worker';
  if auth.uid() is null or v_owner is null then raise exception '職人としての登録が必要です'; end if;
+ if not public.orxelia_partner_link_allowed(v_owner) then raise exception '契約が停止しています'; end if;
  if p_slot is null or p_slot not in ('am','pm','all') or p_capacity is null or p_capacity not between 0 and 99 or coalesce(cardinality(p_dates),0) not between 1 and 31 or array_position(p_dates,null) is not null then raise exception '日付・時間帯・人数を確認してください'; end if;
  for d in select distinct unnest(p_dates) order by 1 loop
   if d < (now() at time zone 'Asia/Tokyo')::date then raise exception '過去の日付は変更できません'; end if;
