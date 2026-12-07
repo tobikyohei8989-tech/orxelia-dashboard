@@ -1,4 +1,13 @@
-// All dependencies run server-side. The caller supplies only an action and a retry ID.
+// All dependencies run server-side. Client input never selects Stripe credentials or price.
+function consentCheckoutUrl(session) {
+  if (session?.consent_collection?.terms_of_service !== "required" || typeof session.url !== "string") return null;
+  try {
+    const url=new URL(session.url);
+    return url.origin==="https://checkout.stripe.com" && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,stripe,priceId,origin,checkoutEnabled=false,approvedTermsVersion=null}) {
   const accountPage=origin+"/products/partner-link/account.html";
   const legalPage=origin+"/products/partner-link/legal.html";
@@ -34,7 +43,9 @@ export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,strip
       const existing=sessions.data.find(session=>session.metadata?.app_id==="partner-link");
       if (existing) {
         if (existing.metadata?.terms_version!==termsVersion) return Response.json({error:"以前の申込みセッションの有効期限後に再申込みしてください。"}, {status:409});
-        return Response.json({url:existing.url});
+        const url=consentCheckoutUrl(existing);
+        if (!url) return Response.json({error:"以前の申込みセッションの有効期限後に再申込みしてください。"}, {status:409});
+        return Response.json({url});
       }
       const price=await stripe.prices.retrieve(priceId);
       if (price.currency!=="jpy" || price.unit_amount!==3980 || price.recurring?.interval!=="month" ||
@@ -49,6 +60,7 @@ export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,strip
         mode:"subscription",customer:customer.stripe_customer_id,
         line_items:[{price:priceId,quantity:1}],payment_method_collection:"always",
         automatic_tax:{enabled:false},metadata,subscription_data,
+        consent_collection:{terms_of_service:"required"},
         locale:"ja",
         custom_text:{submit:{message:(subscription_data.trial_period_days
           ? "無料期間の終了時刻より前に、KUMIRATOの「契約・支払情報を管理」から解約を完了すると、初回の月額料金は請求されません。"
@@ -58,8 +70,11 @@ export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,strip
         success_url:accountPage+"?checkout=complete",
         cancel_url:accountPage+"?checkout=cancelled"
       },{idempotencyKey:"checkout:"+customer.id+":"+customer.checkout_attempt_id});
+      const url=consentCheckoutUrl(session);
+      if (!url || typeof session.id!=="string" || !session.id)
+        return Response.json({error:"決済画面の規約設定を確認してください。"},{status:503});
       await saveCheckout(customer.id,customer.checkout_attempt_id,session.id);
-      return Response.json({url:session.url});
+      return Response.json({url});
     } catch {
       return Response.json({error:"決済画面を準備できませんでした。再試行してください。"},{status:503});
     }
