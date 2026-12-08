@@ -25,3 +25,8 @@
 
 - Stripe専用サンドボックス価格の実API照会成功：JPY 3,980、毎月、税込、active、livemode=false、商品ID一致。実決済なし。
 - 開発用ブランチのCI実行結果を確認後、証跡を更新する。
+
+## 2026-12-08 夜・最新販売候補再検証
+- 対象 6d12b43d884c3998aa0e16381a0b9d978d84f121：取得したコードで KUMIRATO account/access/billing-panel/sandbox/session と Stripe entitlement/webhook/billing-service/catalog の Node 自動試験60件全合格。依存モジュール取得後再実行。実機・実Checkoutとは区別。
+- 隔離Sandbox Webhook 47/47処理済、未解消エラー0、再試行15、期間末解約通知1。専用試用契約の即時解約とアクセス拒否を確認済。
+- 残項目：最新の実ブラウザ認証・Checkout同意・決済画面、期間末解約の最新画面・手動再送、管理者実画面、規約・個人情報保管削除・法務判断、外部需要根拠。販売承認・本番公開は未承認。
