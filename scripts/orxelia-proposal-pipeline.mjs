@@ -135,28 +135,7 @@ async function selectProposal() {
  const [current] = await api(`${idFilter(best.id)}&status=eq.${encodeURIComponent(best.status)}&brief->>dashboard_deleted_at=is.null&select=*`);
  return current;
 }
-async function dailyPrototype() {
- const owner = process.env.ORXELIA_DAILY_PROPOSAL_OWNER_ID;
- if (!owner) return;
- if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(owner)) throw Error('Invalid daily proposal owner ID');
- const feed = JSON.parse(await readFile(new URL('../ai-reports/latest.json', import.meta.url), 'utf8'));
- const day = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Tokyo'}).format(new Date());
- const idea = feed.reports?.find(report => report.researchedAt === day && report.idea?.research)?.idea;
- if (!idea || idea.verdict !== "prototype" || !Array.isArray(idea.sources) || idea.sources.length < 2) return;
- const hex = createHash('sha256').update(owner + ':' + day).digest('hex');
- const id = [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20,32)].join('-');
- await api('orxelia_proposals?on_conflict=id', {
-  method:'POST', headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},
-  body:JSON.stringify({
-   id,owner_id:owner,title:idea.name,status:'awaiting_selection',design_status:'pending',
-   brief:{source:'daily_researched_idea',research_date:day,problem:idea.customer,target:idea.customer,
-    solution:[idea.offer,idea.next,idea.distribution,idea.recurring].filter(Boolean).join('\n'),competitive_position:idea.advantage,
-    references:[idea.research,...idea.sources].join('\n').slice(0,3000)}
-  })
- });
- const [queued] = await api(idFilter(id)+'&owner_id=eq.'+owner+'&status=eq.awaiting_selection&design_status=eq.pending&brief->>dashboard_deleted_at=is.null&select=*');
- return queued && isReady(queued,Date.now()) ? queued : undefined;
-}
+// Research feed is advisory only; validated daily selection owns intake.
 async function syncStripeCatalogReadOnly(){
  const key=process.env.ORXELIA_STRIPE_CATALOG_KEY;
  const mode=process.env.ORXELIA_STRIPE_CATALOG_MODE;
@@ -180,7 +159,7 @@ async function syncStripeCatalogReadOnly(){
 }
 // Maintenance-only invocation does not claim or modify development stages.
 if(process.argv.includes('--maintenance-only')){
- await Promise.allSettled([syncStripeCatalogReadOnly(),dailyPrototype()]).then(results=>{
+ await Promise.allSettled([syncStripeCatalogReadOnly()]).then(results=>{
   for(const result of results)if(result.status==='rejected'){console.error('Maintenance failed',String(result.reason).slice(0,160));process.exitCode=1;}
  });
  console.log('Maintenance-only run finished');
@@ -207,7 +186,6 @@ const runStartedAt = Date.now();
 let proposal = await selectProposal();
 if (!process.argv.includes('--development-only') && (!proposal || proposal.status === 'awaiting_final_approval')) {
  try{await syncStripeCatalogReadOnly();}catch(e){console.warn('Stripe catalog sync deferred',String(e.message).slice(0,160));}
- try{await dailyPrototype();}catch(e){console.warn('Daily idea intake deferred',String(e.message).slice(0,160));}
  proposal = await selectProposal();
 }
 if(!proposal){console.log('No proposal stage work pending');process.exit(0)}
