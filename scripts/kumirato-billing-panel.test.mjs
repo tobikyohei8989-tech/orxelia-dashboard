@@ -7,7 +7,7 @@ const block=code.split('// Read only; the billing RPC enforces administrator aut
 function node(){return {textContent:'',children:[],append(n){this.children.push(n)},replaceChildren(){this.textContent='';this.children=[]}}}
 async function exercise({token='test-token',status=200,payload={}}={}){
  const target=node();let listener,calls=0;const button={disabled:false,parentElement:{querySelector:()=>target}};
- vm.runInNewContext(block,{document:{addEventListener:(_,fn)=>listener=fn,createElement:node},localStorage:{getItem:()=>JSON.stringify(token?{access_token:token}:null)},window:{ORXELIA_PUBLISHABLE_KEY:'test-publishable'},fetch:async()=>{calls++;return {status,ok:status===200,json:async()=>payload}}});
+ vm.runInNewContext(block,{document:{addEventListener:(_,fn)=>listener=fn,createElement:node},localStorage:{getItem:()=>JSON.stringify(token?{access_token:token}:null)},window:{ORXELIA_PUBLISHABLE_KEY:'test-publishable'},fetch:async(url)=>{assert.match(url,/\/rpc\/orxelia_partner_link_billing_overview$/);calls++;return {status,ok:status===200,json:async()=>payload}}});
  await listener({target:{closest:()=>button}});
  assert.equal(button.disabled,false);return {target,calls};
 }
