@@ -4,9 +4,9 @@ import {isolated} from './kumirato-isolated-preview.mjs';
 const fixtures=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'];
 const oldProject='yzlxcfncdtojajlhihap';
 const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Candidate source mismatch');return s.replace(a,()=>b)};
-export function renderCommercialWorkflow(source,{endpoint,publishable,origin}={}){
+export function renderCommercialWorkflow(source,{endpoint,publishable,origin,sharedTargetReview=false}={}){
  const u=new URL(endpoint),o=new URL(origin);
- if(u.protocol!=='https:'||u.origin!==endpoint||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(endpoint)||endpoint.includes(oldProject))throw Error('Dedicated Supabase project required');
+ if(u.protocol!=='https:'||u.origin!==endpoint||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(endpoint)||(endpoint.includes(oldProject)&&!sharedTargetReview))throw Error('Dedicated Supabase project required');
  if(o.protocol!=='https:'||o.origin!==origin||o.username||o.password)throw Error('Explicit approved HTTPS origin required');
  let html=renderWorkflow(source,publishable,fixtures);
  html=once(html,'if(location.origin!=='+JSON.stringify(isolated.origin)+")throw Error('Local review only');",'if(location.origin!=='+JSON.stringify(origin)+")throw Error('Configured commercial origin only');");
@@ -30,6 +30,7 @@ export function renderCommercialWorkflow(source,{endpoint,publishable,origin}={}
  html=once(html,"if(!error&&data){branding=data;pendingLogo=data.logo_data;}","if(!member||member.user_id!==brandUser)return;if(!error&&data){branding=data;pendingLogo=data.logo_data;}");
  html=once(html,"function render(){","function render(){if(!member){branding={company_line1:'',company_line2:'企業名未設定',logo_data:null};pendingLogo=null;brandSettingsOpen=false;}");
  html=html.replaceAll('KUMIRATO テスト企業','企業名未設定');
- if(html.includes(oldProject)||html.includes('reviewUsers')||html.includes('tobita_match_activate_admin'))throw Error('Unsafe legacy route');
+ if(sharedTargetReview){for(const name of ['cancel','claim_invite','create_invite','respond','send_capacity','set_capacity'])html=once(html,'tobita_match_'+name,'orxelia_kumirato_'+name);}
+ if((!sharedTargetReview&&html.includes(oldProject))||html.includes('reviewUsers')||html.includes('tobita_match_activate_admin'))throw Error('Unsafe legacy route');
  return html;
 }
