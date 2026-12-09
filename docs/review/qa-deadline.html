@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>設備点検・資格更新 期限管理（機能実装版プロトタイプ）</title>
+    <style>
+        /* CSS Reset & Base */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: #f4f6f8;
+            color: #1a202c;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Mobile Container Simulation */
+        .mobile-viewport {
+            width: 100%;
+            max-width: 390px;
+            height: 844px;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        /* Notice Banner */
+        .design-notice {
+            background-color: #fff3cd;
+            color: #744210;
+            font-size: 11px;
+            text-align: center;
+            padding: 6px;
+            font-weight: 700;
+            border-bottom: 1px solid #ffeeba;
+            flex-shrink: 0;
+        }
+
+        /* Header */
+        header {
+            padding: 12px 16px;
+            background-color: #ffffff;
+            border-bottom: 1px solid #edf2f7;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .header-title h1 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .header-title p {
+            font-size: 11px;
+            color: #4a5568;
+        }
+
+        /* Improved Touch Target (Min 44x44px equivalent / generous padding) */
+        .btn-primary {
+            background-color: #1d4ed8;
+            color: #ffffff;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            min-height: 44px;
+            min-width: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+        }
+        .btn-primary:hover { background-color: #1e40af; }
+
+        .btn-secondary {
+            background-color: #e2e8f0;
+            color: #2d3748;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-secondary:hover { background-color: #cbd5e1; }
+
+        .btn-danger {
+            background-color: #dc2626;
+            color: #ffffff;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-danger:hover { background-color: #b91c1c; }
+
+        /* Screens */
+        .screen {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 16px;
+            padding-bottom: 80px; /* Space for bottom nav */
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        /* KPI Card */
+        .kpi-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .kpi-card.alert {
+            background-color: #fef2f2;
+            border-color: #fca5a5;
+        }
+
+        .kpi-title {
+            font-size: 12px;
+            color: #334155;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .kpi-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .kpi-card.alert .kpi-value {
+            color: #b91c1c;
+        }
+
+        .kpi-unit {
+            font-size: 13px;
+            font-weight: normal;
+        }
+
+        /* Section Title */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .filter-select {
+            font-size: 12px;
+            color: #1e293b;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            min-height: 36px;
+        }
+
+        /* Record Cards */
+        .record-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .record-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 14px;
+            position: relative;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+
+        .record-card.urgent {
+            border-left: 6px solid #dc2626;
+        }
+
+        .record-card.warning {
+            border-left: 6px solid #d97706;
+        }
+
+        .record-card.normal {
+            border-left: 6px solid #0d9488;
+        }
+
+        .record-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 6px;
+        }
+
+        .record-category {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #475569;
+        }
+
+        .status-tag {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .status-tag.urgent {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-tag.warning {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-tag.normal {
+            background-color: #ccfbf1;
+            color: #115e59;
+        }
+
+        .record-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 10px;
+        }
+
+        .record-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            font-size: 12px;
+            color: #334155;
+            gap: 6px;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 8px;
+        }
+
+        .record-meta span span {
+            color: #64748b;
+        }
+
+        .card-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 10px;
+            border-top: 1px dashed #e2e8f0;
+            padding-top: 8px;
+        }
+
+        .btn-text {
+            background: none;
+            border: none;
+            color: #2563eb;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 6px 10px;
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-text.delete {
+            color: #dc2626;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 6px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background-color: #ffffff;
+            min-height: 44px;
+            color: #0f172a;
+        }
+        .form-input:focus, .form-select:focus {
+            outline: 2px solid #2563eb;
+            border-color: transparent;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 24px;
+        }
+        .form-actions button {
+            flex: 1;
+        }
+
+        /* Settings Screen */
+        .settings-section {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .settings-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+
+        .settings-desc {
+            font-size: 12px;
+            color: #475569;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+        }
+        .empty-state p {
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background-color: #ffffff;
+            border-top: 1px solid #cbd5e1;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 600;
+            gap: 2px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            width: 33.33%;
+            height: 100%;
+            justify-content: center;
+        }
+
+        .nav-item.active {
+            color: #1d4ed8;
+        }
+
+        .nav-icon {
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        /* Modal / Dialog */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            display: none;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-box {
+            background: #ffffff;
+            width: 85%;
+            max-width: 320px;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .modal-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+        .modal-desc {
+            font-size: 13px;
+            color: #334155;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        .modal-buttons button {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="mobile-viewport">
+    <!-- Notice Banner -->
+    <div class="design-notice">【プロトタイプ検証用】実契約・決済機能はありません（localStorage保存）</div>
+
+    <!-- Screen 1: List View -->
+    <div id="screen-list" class="screen active">
+        <!-- Header -->
+        <header>
+            <div class="header-title">
+                <h1>期限管理一覧</h1>
+                <p>設備工事・小規模事業者向け</p>
+            </div>
+            <button class="btn-primary" type="button" onclick="switchScreen('form', null)" aria-label="新規登録画面を開く">＋ 新規登録</button>
+        </header>
+
+        <!-- KPI Card -->
+        <div class="kpi-container" style="margin-top: 16px;">
+            <div class="kpi-card alert">
+                <div class="kpi-title">要対応（30日以内）</div>
+                <div class="kpi-value" id="kpi-urgent">0<span class="kpi-unit">件</span></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">登録総数</div>
+                <div class="kpi-value" id="kpi-total">0<span class="kpi-unit">件</span></div>
+            </div>
+        </div>
+
+        <!-- Section Title -->
+        <div class="section-header">
+            <div class="section-title">登録項目一覧</div>
+            <select id="sort-select" class="filter-select" onchange="renderList()" aria-label="並び替え順序">
+                <option value="due-asc">期限が近い順</option>
+                <option value="due-desc">期限が遠い順</option>
+                <option value="category">カテゴリ順</option>
+            </select>
+        </div>
+
+        <!-- Record Cards Container -->
+        <div id="record-list-container" class="record-list">
+            <!-- Dynamic items rendered via JS -->
+        </div>
+    </div>
+
+    <!-- Screen 2: Form View (Add / Edit) -->
+    <div id="screen-form" class="screen">
+        <header>
+            <div class="header-title">
+                <h1 id="form-header-title">新規登録</h1>
+                <p>点検・資格・更新情報を入力</p>
+            </div>
+            <button class="btn-secondary" type="button" onclick="switchScreen('list', null)" style="min-height:40px; padding:6px 12px; font-size:12px;">キャンセル</button>
+        </header>
+
+        <form id="item-form" onsubmit="handleFormSubmit(event)" style="margin-top: 16px;" novalidate>
+            <input type="hidden" id="edit-id">
+            
+            <div class="form-group">
+                <label class="form-label" for="input-category">カテゴリ</label>
+                <input type="text" id="input-category" class="form-input" list="category-suggestions" placeholder="例: フロン点検 または 任意入力" required>
+                <datalist id="category-suggestions">
+                    <option value="フロン点検">
+                    <option value="工具校正">
+                    <option value="資格更新">
+                    <option value="消防設備">
+                    <option value="その他">
+                </datalist>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="input-name">対象名・名称</label>
+                <input type="text" id="input-name" class="form-input" placeholder="例: 第1ビル 業務用エアコン定期点検" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="input-deadline">期限日</label>
+                <input type="date" id="input-deadline" class="form-input" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="input-assignee">担当者</label>
+                <input type="text" id="input-assignee" class="form-input" placeholder="例: 佐藤（親方）" required>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-secondary" onclick="switchScreen('list', null)">戻る</button>
+                <button type="submit" class="btn-primary">保存する</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Screen 3: Settings View -->
+    <div id="screen-settings" class="screen">
+        <header>
+            <div class="header-title">
+                <h1>データ管理・設定</h1>
+                <p>バックアップ・初期化</p>
+            </div>
+        </header>
+
+        <div style="margin-top: 16px;">
+            <div class="settings-section">
+                <div class="settings-title">JSONデータバックアップ</div>
+                <div class="settings-desc">登録されたすべてのデータをJSONファイルとしてダウンロードします。</div>
+                <button class="btn-primary" type="button" onclick="exportJSON()" style="width:100%;">JSONエクスポート</button>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">CSV形式で出力</div>
+                <div class="settings-desc">Excel等で読み込み可能なCSV形式で出力します。</div>
+                <button class="btn-secondary" type="button" onclick="exportCSV()" style="width:100%;">CSVエクスポート</button>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">サンプルデータ復元</div>
+                <div class="settings-desc">初期デモデータを再読み込みします（既存データに追加されます）。</div>
+                <button class="btn-secondary" type="button" onclick="loadSampleData()" style="width:100%;">サンプルデータを読み込む</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation (Accessibility aria-labels added) -->
+    <nav class="bottom-nav" aria-label="メインナビゲーション">
+        <button class="nav-item active" type="button" onclick="switchScreen('list', this)" aria-label="一覧画面">
+            <span class="nav-icon" aria-hidden="true">📋</span>
+            <span>一覧</span>
+        </button>
+        <button class="nav-item" type="button" onclick="switchScreen('form', this)" aria-label="登録画面">
+            <span class="nav-icon" aria-hidden="true">➕</span>
+            <span>登録</span>
+        </button>
+        <button class="nav-item" type="button" onclick="switchScreen('settings', this)" aria-label="設定画面">
+            <span class="nav-icon" aria-hidden="true">⚙️</span>
+            <span>設定</span>
+        </button>
+    </nav>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-title">削除の確認</div>
+            <div class="modal-desc" id="delete-modal-text">この項目を削除してもよろしいですか？</div>
+            <div class="modal-buttons">
+                <button class="btn-secondary" type="button" onclick="closeDeleteModal()">キャンセル</button>
+                <button class="btn-danger" type="button" id="confirm-delete-btn" onclick="executeDelete()">削除する</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Initial / Default Demo Data
+    const defaultData = [
+        {
+            id: 'demo-1',
+            category: 'フロン点検',
+            name: '第1ビル 業務用エアコン定期点検',
+            deadline: getRelativeDate(5),
+            assignee: '佐藤（親方）'
+        },
+        {
+            id: 'demo-2',
+            category: '工具校正',
+            name: 'トルクレンチ（型番:TR-02）',
+            deadline: getRelativeDate(18),
+            assignee: '鈴木'
+        },
+        {
+            id: 'demo-3',
+            category: '資格更新',
+            name: '高所作業車運転特別教育 更新',
+            deadline: getRelativeDate(45),
+            assignee: '田中'
+        },
+        {
+            id: 'demo-4',
+            category: '消防設備',
+            name: '消火器点検（倉庫分）',
+            deadline: getRelativeDate(60),
+            assignee: '佐藤（親方）'
+        }
+    ];
+
+    function getRelativeDate(daysAhead) {
+        const d = new Date();
+        d.setDate(d.getDate() + daysAhead);
+        return d.toISOString().split('T')[0];
+    }
+
+    // Safe HTML Escape utility
+    function escapeHTML(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    // Storage Management with try/catch fallback
+    function getStoredItems() {
+        try {
+            const data = localStorage.getItem('orxelia_equip_items');
+            if (!data) {
+                localStorage.setItem('orxelia_equip_items', JSON.stringify(defaultData));
+                return defaultData;
+            }
+            return JSON.parse(data);
+        } catch (e) {
+            console.warn('localStorage read error, falling back to default data', e);
+            return defaultData;
+        }
+    }
+
+    function saveStoredItems(items) {
+        try {
+            localStorage.setItem('orxelia_equip_items', JSON.stringify(items));
+        } catch (e) {
+            console.warn('localStorage write error', e);
+            alert('データの保存に失敗しました。ブラウザのプライベートモードや容量制限をご確認ください。');
+        }
+    }
+
+    // Navigation & Screen switching
+    function switchScreen(screenName, navElement) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(`screen-${screenName}`).classList.add('active');
+
+        if (navElement) {
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            navElement.classList.add('active');
+        } else if (screenName === 'list') {
+            document.querySelectorAll('.nav-item')[0].classList.add('active');
+        } else if (screenName === 'form') {
+            document.querySelectorAll('.nav-item')[1].classList.add('active');
+            prepareFormForAdd();
+        } else if (screenName === 'settings') {
+            document.querySelectorAll('.nav-item')[2].classList.add('active');
+        }
+
+        if (screenName === 'list') {
+            renderList();
+        }
+    }
+
+    // Render List & KPIs
+    function renderList() {
+        const items = getStoredItems();
+        const container = document.getElementById('record-list-container');
+        const sortMode = document.getElementById('sort-select').value;
+
+        // Sorting logic
+        items.sort((a, b) => {
+            if (sortMode === 'due-asc') {
+                return new Date(a.deadline) - new Date(b.deadline);
+            } else if (sortMode === 'due-desc') {
+                return new Date(b.deadline) - new Date(a.deadline);
+            } else if (sortMode === 'category') {
+                return a.category.localeCompare(b.category, 'ja');
+            }
+            return 0;
+        });
+
+        container.innerHTML = '';
+
+        let urgentCount = 0;
+        const today = new Date();
+        today.setHours(0,0,0,0);
+
+        if (items.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <p>登録されている項目はありません。</p>
+                    <button class="btn-primary" type="button" onclick="switchScreen('form', null)">最初の項目を登録する</button>
+                </div>
+            `;
+        } else {
+            items.forEach(item => {
+                const deadlineDate = new Date(item.deadline);
+                deadlineDate.setHours(0,0,0,0);
+                const diffTime = deadlineDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                let statusClass = 'normal';
+                let statusText = `残り ${diffDays}日`;
+
+                if (diffDays < 0) {
+                    statusClass = 'urgent';
+                    statusText = `期限切れ (${Math.abs(diffDays)}日経過)`;
+                    urgentCount++;
+                } else if (diffDays <= 30) {
+                    statusClass = 'urgent';
+                    statusText = `残り ${diffDays}日`;
+                    urgentCount++;
+                } else if (diffDays <= 60) {
+                    statusClass = 'warning';
+                    statusText = `残り ${diffDays}日`;
+                } else {
+                    statusClass = 'normal';
+                    statusText = `残り ${diffDays}日`;
+                }
+
+                const safeId = escapeHTML(item.id);
+                const safeCategory = escapeHTML(item.category);
+                const safeName = escapeHTML(item.name);
+                const safeAssignee = escapeHTML(item.assignee);
+                const safeDeadline = escapeHTML(item.deadline);
+
+                const card = document.createElement('div');
+                card.className = `record-card ${statusClass}`;
+                card.innerHTML = `
+                    <div class="record-top">
+                        <span class="record-category">${safeCategory}</span>
+                        <span class="status-tag ${statusClass}">${statusText}</span>
+                    </div>
+                    <div class="record-name">${safeName}</div>
+                    <div class="record-meta">
+                        <div><span>担当：</span>${safeAssignee}</div>
+                        <div><span>期限：</span>${safeDeadline}</div>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn-text" type="button" onclick="editItem('${safeId}')">編集</button>
+                        <button class="btn-text delete" type="button" onclick="openDeleteModal('${safeId}', '${safeName.replace(/'/g, "\\'")}')">削除</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Update KPIs
+        document.getElementById('kpi-urgent').innerHTML = `${urgentCount}<span class="kpi-unit">件</span>`;
+        document.getElementById('kpi-total').innerHTML = `${items.length}<span class="kpi-unit">件</span>`;
+    }
+
+    // Form Handlers
+    function prepareFormForAdd() {
+        document.getElementById('form-header-title').textContent = '新規登録';
+        document.getElementById('item-form').reset();
+        document.getElementById('edit-id').value = '';
+        // Default date to today
+        document.getElementById('input-deadline').value = new Date().toISOString().split('T')[0];
+    }
+
+    function editItem(id) {
+        const items = getStoredItems();
+        const item = items.find(i => i.id === id);
+        if (!item) return;
+
+        switchScreen('form', null);
+        document.getElementById('form-header-title').textContent = '項目編集';
+        document.getElementById('edit-id').value = item.id;
+        document.getElementById('input-category').value = item.category || '';
+        document.getElementById('input-name').value = item.name || '';
+        document.getElementById('input-deadline').value = item.deadline || '';
+        document.getElementById('input-assignee').value = item.assignee || '';
+    }
+
+    function handleFormSubmit(e) {
+        e.preventDefault();
+        const editId = document.getElementById('edit-id').value.trim();
+        const category = document.getElementById('input-category').value.trim();
+        const name = document.getElementById('input-name').value.trim();
+        const deadline = document.getElementById('input-deadline').value;
+        const assignee = document.getElementById('input-assignee').value.trim();
+
+        // Input validation
+        if (!category || !name || !deadline || !assignee) {
+            alert('すべての項目を入力してください。');
+            return;
+        }
+
+        const items = getStoredItems();
+
+        if (editId) {
+            // Update
+            const index = items.findIndex(i => i.id === editId);
+            if (index !== -1) {
+                items[index] = { id: editId, category, name, deadline, assignee };
+            }
+        } else {
+            // Create
+            const newItem = {
+                id: 'item-' + Date.now(),
+                category,
+                name,
+                deadline,
+                assignee
+            };
+            items.push(newItem);
+        }
+
+        saveStoredItems(items);
+        switchScreen('list', null);
+    }
+
+    // Delete Modal Handling
+    let targetDeleteId = null;
+
+    function openDeleteModal(id, name) {
+        targetDeleteId = id;
+        document.getElementById('delete-modal-text').textContent = `「${name}」を削除してもよろしいですか？`;
+        document.getElementById('delete-modal').classList.add('active');
+    }
+
+    function closeDeleteModal() {
+        targetDeleteId = null;
+        document.getElementById('delete-modal').classList.remove('active');
+    }
+
+    function executeDelete() {
+        if (!targetDeleteId) return;
+        let items = getStoredItems();
+        items = items.filter(i => i.id !== targetDeleteId);
+        saveStoredItems(items);
+        closeDeleteModal();
+        renderList();
+    }
+
+    // Export & Backup Functions
+    function exportJSON() {
+        const items = getStoredItems();
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(items, null, 2));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `orxelia_equipment_backup_${new Date().toISOString().split('T')[0]}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+    }
+
+    function exportCSV() {
+        const items = getStoredItems();
+        let csvContent = "\uFEFFID,カテゴリ,対象名,期限日,担当者\r\n";
+        items.forEach(item => {
+            const row = [
+                `"${item.id || ''}"`,
+                `"${(item.category || '').replace(/"/g, '""')}"`,
+                `"${(item.name || '').replace(/"/g, '""')}"`,
+                `"${item.deadline || ''}"`,
+                `"${(item.assignee || '').replace(/"/g, '""')}"`
+            ];
+            csvContent += row.join(",") + "\r\n";
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", url);
+        downloadAnchor.setAttribute("download", `orxelia_equipment_export_${new Date().toISOString().split('T')[0]}.csv`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function loadSampleData() {
+        const items = getStoredItems();
+        const merged = items.concat(defaultData);
+        saveStoredItems(merged);
+        alert('サンプルデータを追加しました。');
+        renderList();
+    }
+
+    // Initial render on load
+    window.addEventListener('DOMContentLoaded', () => {
+        getStoredItems(); // Initialize storage if empty
+        renderList();
+    });
+</script>
+</body>
+</html>
