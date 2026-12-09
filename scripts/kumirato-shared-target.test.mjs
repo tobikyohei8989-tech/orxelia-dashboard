@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const names=['cancel','claim_invite','create_invite','respond','send_capacity','set_capacity'];
+const read=n=>readFileSync(new URL('../database/changes/'+n,import.meta.url),'utf8');
+test('shared-target candidate adds six distinct commercial RPCs without replacing existing functions',()=>{const s=read('kumirato_shared_target_rpc_review.sql');let prior=read('kumirato_commercial_rpc_review.sql');for(const n of names){assert.match(s,new RegExp('CREATE OR REPLACE FUNCTION public.orxelia_kumirato_'+n+'\\('));assert.ok(!s.includes('FUNCTION public.tobita_match_'+n+'('));prior=prior.replace(new RegExp('\\btobita_match_'+n+'\\b','g'),'orxelia_kumirato_'+n);}assert.equal(s.split('\n').slice(1).join('\n'),prior.split('\n').slice(1).join('\n'));assert.equal((s.match(/public\.orxelia_kumirato_workflow_allowed\(/g)||[]).length,6);});
