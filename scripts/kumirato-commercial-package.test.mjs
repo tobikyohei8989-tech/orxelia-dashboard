@@ -7,7 +7,7 @@ const cfg={endpoint:'https://qaonlyfixture.supabase.co',publishable:'sb_publisha
 test('account shares explicit commercial endpoint, keeps draft gate and safe local workflow link',()=>{
  const h=renderCommercialAccount(source,cfg);
  assert.ok(h.includes(cfg.endpoint));assert.ok(h.includes(cfg.origin));assert.ok(h.includes('2026-12-07-draft'));
- assert.match(h,/href="workflow\.html"/);assert.ok(!h.includes('yzlxcfncdtojajlhihap'));
+ assert.match(h,/href="workflow\.html"/);assert.ok(h.includes("functions.invoke('kumirato-commercial-billing-session'"));assert.ok(!h.includes("functions.invoke('partner-link-billing-session'"));assert.ok(!h.includes('yzlxcfncdtojajlhihap'));
 });
 test('package account refuses old projects, invalid keys and source drift',()=>{
  for(const patch of [{endpoint:'https://yzlxcfncdtojajlhihap.supabase.co'},{publishable:'sk_test_fake'},{origin:'http://localhost'}])assert.throws(()=>renderCommercialAccount(source,{...cfg,...patch}));
