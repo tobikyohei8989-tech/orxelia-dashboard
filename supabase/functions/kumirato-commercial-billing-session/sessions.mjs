@@ -8,7 +8,7 @@ function consentCheckoutUrl(session) {
     return null;
   }
 }
-export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,stripe,priceId,origin,checkoutEnabled=false,approvedTermsVersion=null}) {
+export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,stripe,priceId,expectedProductId,origin,checkoutEnabled=false,approvedTermsVersion=null}) {
   const accountPage=origin+"/products/partner-link/account.html";
   const legalPage=origin+"/products/partner-link/legal.html";
   return async request => {
@@ -52,7 +52,7 @@ export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,strip
         return Response.json({url});
       }
       const price=await stripe.prices.retrieve(priceId);
-      if (price.currency!=="jpy" || price.unit_amount!==3980 || price.recurring?.interval!=="month" ||
+      if (price.livemode!==true || price.product!==expectedProductId || price.currency!=="jpy" || price.unit_amount!==3980 || price.recurring?.interval!=="month" ||
         price.recurring?.interval_count!==1 || price.tax_behavior!=="inclusive" || !price.active)
         return Response.json({error:"料金設定の確認が必要です。"},{status:503});
       const metadata={app_id:"partner-link",customer_id:customer.id,terms_version:termsVersion};
