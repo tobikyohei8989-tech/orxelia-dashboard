@@ -21,6 +21,14 @@ export function renderCommercialWorkflow(source,{endpoint,publishable,origin}={}
  html=once(html,'KUMIRATO 隔離試験専用・架空データのみ','KUMIRATO 商用候補・公開承認前');
  html=once(html,"note('事前登録済みテストアカウントのみ利用可能です。',true);return;",'');
  html=once(html,'#enableNotifications,#inviteSignupBtn','#enableNotifications');
+ html=once(html,"supabase.rpc('orxelia_partner_link_brand'","supabase.rpc('orxelia_kumirato_brand'");
+ html=once(html,"supabase.rpc('orxelia_save_partner_link_brand'","supabase.rpc('orxelia_kumirato_save_brand'");
+ html=once(html,"$('saveCompanyBrand').addEventListener('click',async()=>{return;","$('saveCompanyBrand').addEventListener('click',async()=>{");
+ html=once(html,'#toggleBrandSettings,#brandSettings,#enableNotifications','#enableNotifications');
+ html=once(html,'member=data;await refresh();if(!member)return;channel?.unsubscribe();','member=data;await refresh();if(!member)return;await loadBrand();channel?.unsubscribe();');
+ html=once(html,"async function loadBrand(){const {data,error}","async function loadBrand(){const brandUser=member?.user_id;const {data,error}");
+ html=once(html,"if(!error&&data){branding=data;pendingLogo=data.logo_data;}","if(!member||member.user_id!==brandUser)return;if(!error&&data){branding=data;pendingLogo=data.logo_data;}");
+ html=once(html,"function render(){","function render(){if(!member){branding={company_line1:'',company_line2:'企業名未設定',logo_data:null};pendingLogo=null;brandSettingsOpen=false;}");
  html=html.replaceAll('KUMIRATO テスト企業','企業名未設定');
  if(html.includes(oldProject)||html.includes('reviewUsers')||html.includes('tobita_match_activate_admin'))throw Error('Unsafe legacy route');
  return html;

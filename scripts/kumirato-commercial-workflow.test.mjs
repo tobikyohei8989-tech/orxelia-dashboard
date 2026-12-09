@@ -8,6 +8,10 @@ const cfg={endpoint:'https://qaonlyfixture.supabase.co',publishable:'sb_publisha
 test('separate commercial app requires explicit HTTPS config and managed-only gate',()=>{
  const html=renderCommercialWorkflow(source,cfg);
  assert.match(html,/orxelia_kumirato_workflow_allowed/);
+ assert.match(html,/orxelia_kumirato_save_brand/);
+ assert.match(html,/orxelia_kumirato_brand/);
+ assert.ok(!html.includes("orxelia_save_partner_link_brand"));
+ assert.match(html,/member.user_id!==brandUser/);
  assert.ok(!html.includes('yzlxcfncdtojajlhihap'));
  assert.ok(!html.includes('reviewUsers'));
  assert.ok(!html.includes('tobita_match_activate_admin'));
