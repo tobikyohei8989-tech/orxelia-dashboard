@@ -77,9 +77,12 @@ function proposalNext(status){return ({awaiting_first_approval:"デザインを�
 function isPartnerLinkImplemented(p){
   return p?.id === "9322fe5e-74a2-43dc-ae6e-b8615af4f455" && p.brief?.manual_implementation?.kind === "partner_link";
 }
+function isCommercialOpen(p){
+ return isPartnerLinkImplemented(p)&&p.status==="final_approved"&&p.brief?.kumirato_release_review?.production_release==="published_sales_open"&&p.brief?.kumirato_release_review?.sales_intake==="enabled_live_v5";
+}
 function partnerLinkProductPanel(p){
-  const release=p.brief.manual_implementation;
-  return '<article class="partner-product business-progress" aria-label="Partner Link 手配ボード"><div class="partner-product-top"><span class="partner-product-label">開発したシステム</span><span class="partner-product-status">社内運用中</span></div><h3>Partner Link <small>（手配ボード）</small></h3><p>協力職人の空き確認から、仕事の打診・承諾・成立までを管理します。</p><div class="partner-product-links"><a class="partner-open" href="https://phenomenal-basbousa-1200eb.netlify.app/experiments/tobita-partner-schedule/app.html" target="_blank" rel="noopener noreferrer">手配ボードを開く ↗</a><a href="https://phenomenal-basbousa-1200eb.netlify.app/products/partner-link/" target="_blank" rel="noopener noreferrer">商品紹介・デモを見る ↗</a></div><p class="partner-product-note">手配ボードは登録済みアカウントでログインしてください。一般販売の条件・料金は準備中です。</p><details><summary>開発状況・残っている確認事項</summary><ul><li>実装済み：ログイン、空き日程、仕事の打診・承諾・辞退、成立日の詳細表示、会社名・ロゴ設定</li><li>通知：端末の対応状況・ホーム画面追加・通知許可が必要です</li><li>修正済み：成立スタンプの位置ずれ、氏名の表示サイズ</li><li>公開済み：商品紹介ページとサンプル操作デモ</li><li>要確認：20日締めの人工集計、年間集計、請求照合の対応範囲</li></ul><p>反映日：'+esc(release.recorded_on||'2026-11-09')+'。売上・契約数はこの記録から自動計上しません。</p><p>以前のAI処理状態は履歴として保持し、現在の社内運用とは分けています。</p></details>'+businessRemovalButton(null,p)+'</article>';
+ const open=isCommercialOpen(p);
+ return '<article class="partner-product business-progress" aria-label="KUMIRATO"><div class="partner-product-top"><span class="partner-product-label">自社製品</span><span class="partner-product-status">'+(open?'本番販売受付中':'販売状況確認中')+'</span></div><h3>KUMIRATO <small>（クミラト）</small></h3><p>協力事業者間の日程調整・予定共有。企業月額3,980円（税込）、初期費用無料、初回対象者30日無料。</p><div class="partner-product-links"><a class="partner-open" href="/products/partner-link/" target="_blank" rel="noopener noreferrer">商品ページ →</a><a href="/products/partner-link/account" target="_blank" rel="noopener noreferrer">契約・支払情報 →</a></div><p>'+esc(p.brief?.next_validation||"販売状況を同期してください。")+'</p><button type="button" data-tab="finance">顧客・契約・売上を見る</button><details><summary>商用運用・社内版・証跡</summary><p>一般販売は日程調整に限定。人工集計・実働管理・請求照合は対象外です。</p><a href="/products/partner-link/legal.html" target="_blank" rel="noopener noreferrer">販売条件・利用規約</a><p><a href="/experiments/tobita-partner-schedule/app.html" target="_blank" rel="noopener noreferrer">社内版を開く（既存運用）</a></p><p>本番公開と初回実契約の成立は別に管理します。</p></details>'+businessRemovalButton(null,p)+'</article>';
 }
 function implementedProductsPanel(){
   return orxeliaTrialProposals.filter(isPartnerLinkImplemented).map(partnerLinkProductPanel).join('');
@@ -1127,7 +1130,8 @@ let kumiratoBillingLoading=false;
 async function refreshKumiratoAdminDashboard(force=false) {
   const target=document.getElementById("kumirato-admin-dashboard");
   if(!target||kumiratoBillingLoading)return;
-  if(!force&&kumiratoBillingCache&&Date.now()-kumiratoBillingCache.loadedAt<60000){
+  let currentSession=null;try{currentSession=JSON.parse(localStorage.getItem("orxelia-sync-session")||"null")}catch{}
+  if(!force&&currentSession?.access_token&&currentSession?.user?.id&&kumiratoBillingCache?.token===currentSession.access_token&&Number(currentSession.expires_at||0)>Date.now()/1000&&Date.now()-kumiratoBillingCache.loadedAt<60000){
     target.outerHTML=renderKumiratoAdminPanel(kumiratoBillingCache.data);
     return;
   }
@@ -1148,7 +1152,9 @@ async function refreshKumiratoAdminDashboard(force=false) {
     const response=await fetch(endpoint+"/functions/v1/kumirato-admin-dashboard",{headers:{apikey:key,Authorization:"Bearer "+session.access_token},cache:"no-store"});
     const payload=await response.json().catch(()=>null);
     if(!response.ok)throw Error(response.status===403?"この画面を表示する管理者権限がありません。":payload?.error||"契約情報を取得できません。");
-    kumiratoBillingCache={data:payload,loadedAt:Date.now()};
+    const latestSession=JSON.parse(localStorage.getItem("orxelia-sync-session")||"null");
+    if(latestSession?.access_token!==session.access_token)return;
+    kumiratoBillingCache={data:payload,loadedAt:Date.now(),token:session.access_token};
     const latest=document.getElementById("kumirato-admin-dashboard");
     if(latest)latest.outerHTML=renderKumiratoAdminPanel(payload);
   }catch(error){
@@ -1169,7 +1175,7 @@ function renderKumiratoAdminPanel(data){
     metric("契約中",data.summary.active_contracts+"件","Stripe契約")+
     metric("無料期間",data.summary.trialing_contracts+"件","初回対象者")+
     metric("支払確認",data.summary.payment_attention+"件","未払い・期限超過")+
-    metric("今月純入金",yen(data.summary.net_revenue_jpy),"入金−返金")+
+    metric("今月決済額−返金",yen(data.summary.net_revenue_jpy),"Stripe支払記録・手数料控除前")+
     metric("直近30日打診",data.summary.requests_30d+"件","KUMIRATO利用状況")+
     '</div>'+customerRows+'<p>入金額は請求の支払記録から集計。利用状況は打診・空き登録件数で、人工・実働・請求照合は扱いません。</p></section>';
 }
@@ -1216,17 +1222,17 @@ function home() {
     .sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
   const taskRows=openTasks.map(task=>'<article class="business-progress priority-card"><h3>'+esc(task.title)+'</h3><p>'+esc(data.projects.find(p=>p.id===task.project)?.name||"共通")+' ／ '+esc(task.state)+(task.due?' ／ 期限 '+esc(task.due):'')+'</p><button type="button" data-tab="verification" data-open-tasks>実行タスクを開く</button></article>').join("");
   const proposals=orxeliaTrialProposals.map(p=>({
-    name:p.title, status:isGenbaArcProposal(p)?"非公開プレビュー":isPartnerLinkImplemented(p)?"社内運用中・販売準備中":p.status, proposal:p
+    name:p.title, status:isGenbaArcProposal(p)?"非公開プレビュー":isCommercialOpen(p)?"販売中":isPartnerLinkImplemented(p)?"販売状況確認中":p.status, proposal:p
   }));
   const projects=activeProjects();
   const matched=new Set();
   const systems=projects.map(project=>{
     const proposal=proposals.find(row=>row.proposal.brief?.legacy_id===project.id)||
-      proposals.find(row=>normalizedName(row.name)===normalizedName(project.name));
+      proposals.find(row=>normalizedName(row.name)===normalizedName(project.name)||isPartnerLinkImplemented(row.proposal)&&["partnerlink","kumirato","kumirato（クミラト）"].includes(normalizedName(project.name)));
     if(proposal)matched.add(proposal);
     const stage=project.stage;
-    const status=["販売中","収益化済み","終了","保留"].includes(stage)?stage:proposal?.status||stage;
-    return {name:project.name,projectId:project.id,status,proposal:proposal?.proposal};
+    const status=isCommercialOpen(proposal?.proposal)?"販売中":["販売中","収益化済み","終了","保留"].includes(stage)?stage:proposal?.status||stage;
+    return {name:isPartnerLinkImplemented(proposal?.proposal)?"KUMIRATO（クミラト）":project.name,projectId:project.id,status,proposal:proposal?.proposal};
   }).concat(proposals.filter(row=>!matched.has(row)));
   const selling=systems.filter(row=>["販売中","収益化済み"].includes(row.status));
   const developing=systems.filter(row=>["開発中","approved_for_development","developing","development_ready","prototype_revision_requested","prototype_revising"].includes(row.status));
@@ -1239,7 +1245,7 @@ function home() {
     ["selling","販売中",selling.length+"件","販売中・収益化済み",selling],
     ["developing","開発中",developing.length+"件","開発待ち・試作品確認を含む",developing],
     ["preparing","販売準備中",preparing.length+"件","販売審査・販売保留を含む",preparing],
-    ["contracts","月間契約数","手入力","全事業の営業記録",null],
+    ["contracts","顧客・契約","確認","KUMIRATOのStripe連携",null],
     ["revenue","月間売上",ledger.length?yen(revenue):"未登録",period+" 入力実績",financialRows],
     ["owner","あなたの操作待ち",owner.length+"件","承認・試作品の判断",systems.filter(row=>owner.includes(row.proposal))],
     ["running","AI作業中・待機",running.length+"件","自動処理の進捗",systems.filter(row=>running.includes(row.proposal))],
@@ -1248,7 +1254,7 @@ function home() {
   const card=(id,label,value,note)=>'<button type="button" class="metric overview-card" data-overview="'+id+'" aria-expanded="'+(overviewSelection===id)+'" aria-controls="overview-detail"><small>'+esc(label)+'</small><b>'+esc(value)+'</b><span>'+esc(note)+'</span></button>';
   const selected=cards.find(([id])=>id===overviewSelection);
   const breakdown=selected ? selected[4] ? executiveQuickMatrix(selected[4],selected[1]+'｜システム別の状況') :
-    '<div class="panel"><h2>月間契約数</h2><p>契約日とシステムが紐付いた記録が必要です。</p><button type="button" data-tab="finance">営業・収支の記録を見る</button></div>' : '';
+    '<div class="panel"><h2>顧客・契約管理</h2><p>KUMIRATOの確定契約・無料期間・支払状況は収支・顧客管理で確認できます。</p><button type="button" data-tab="finance">顧客・契約を確認する</button></div>' : '';
   return '<section class="overview"><div class="head"><h2>全体の状況</h2><small>'+esc(period)+'</small></div>'+
     '<div class="overview-main">'+cards.slice(0,5).map(row=>card(...row)).join('')+'</div>'+
     '<div class="overview-secondary">'+cards.slice(5).map(row=>card(...row)).join('')+'</div>'+
@@ -1345,7 +1351,7 @@ function render() {
   $("view").innerHTML = {
     home, portfolio:() => portfolio(activities) + details("日次候補",daily()),
     verification:() => heading("承認・販売") + orxeliaTrialProposalPanel() + launchDecisions() + details("過去の経営判断",decisions()) + ideaReviewPanel() + existingResearchPanel() + details("検証記録・取り込み",verification()) + details("作業記録・タスク", (window.orxeliaSync?.dailyReportView()||"")+pendingDecisionSummary()+'<details id="execution-tasks" class="panel"><summary>実行タスク</summary>'+tasks()+'</details>'+details("作業進捗",progress())),
-    finance:() => finance() + details("営業・販売の記録",sales()) + details("当月のシステム別収支",businessRevenueOverview()),
+    finance:() => heading("収支・顧客管理") + businessRevenueOverview() + details("手動収支の入力・履歴",finance()) + details("営業・販売の記録",sales()),
     settings
   }[tab]();
   restoreDetailPaths($("view"),expandedPaths);
@@ -1996,7 +2002,7 @@ const sync = (() => {
     if(!confirm("この端末のログインだけ解除し、別のアカウントに切り替えますか？ 事業データやクラウドの記録は削除しません。"))return;
     session=null;
     baseline=null;
-    localStorage.removeItem(sessionKey);
+    kumiratoBillingCache=null; localStorage.removeItem(sessionKey);
     localStorage.removeItem(markerKey);
     dailyReport=null;
     approvalRecord=null;
