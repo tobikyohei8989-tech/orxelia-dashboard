@@ -62,3 +62,21 @@ test('a returned verified session reaches company registration, not checkout bef
  assert.equal(el('register').hidden,false);
  assert.equal(el('account').hidden,true);
 });
+
+test('form presents explicit renewal terms and a separate confirmation destination',()=>{
+ for(const marker of ['契約回数の縛りなし','初回請求日','月額自動更新に同意','このボタンだけでは契約は成立しません','legal.html#privacy'])assert.ok(html.includes(marker),marker);
+});
+async function checkoutFixture({info={registered:true,admin:true,managed:true,allowed:false,has_open_contract:false},url='https://checkout.stripe.com/example'}={}){
+ const nodes=new Map(),calls=[],redirects=[];
+ const el=id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,checked:true,addEventListener(){},textContent:''});return nodes.get(id)};
+ const db={auth:{getSession:async()=>({data:{session:{user:{id:'fixture'}}}}),signOut:async()=>({error:null})},rpc:async()=>({data:info}),functions:{invoke:async(name,params)=>{calls.push(params.body);return {data:{url}}}}};
+ await vm.runInNewContext('(async()=>{'+source+'})()', {createClient:()=>db,document:{getElementById:el},location:{search:'',assign:u=>redirects.push(u)},URLSearchParams,URL,crypto:globalThis.crypto});
+ return {el,calls,redirects};
+}
+test('checkout requires a fresh explicit consent and the correct action-specific Stripe destination',async()=>{
+ const f=await checkoutFixture();assert.equal(f.el('terms').checked,false);
+ await f.el('checkout').onclick();assert.equal(f.calls.length,0);
+ f.el('terms').checked=true;await f.el('checkout').onclick();assert.equal(f.calls[0].termsVersion,'2026-12-07-draft');assert.equal(f.redirects.length,1);
+ const bad=await checkoutFixture({url:'https://billing.stripe.com/example'});bad.el('terms').checked=true;await bad.el('checkout').onclick();assert.equal(bad.redirects.length,0);
+ const closed=await checkoutFixture({info:{registered:true,admin:true,managed:true,allowed:true,has_open_contract:true}});closed.el('terms').checked=true;await closed.el('checkout').onclick();assert.equal(closed.calls.length,0);
+});
