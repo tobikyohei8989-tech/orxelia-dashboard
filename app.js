@@ -1394,6 +1394,7 @@ function area(name,label,value) {
 }
 function editor(title,fields,onSubmit) {
   $("form-title").textContent = title;
+  $("form").querySelector("button.primary").textContent = title==="プロンプトから案件を登録" ? "AIで案件を作成する" : "保存";
   $("fields").innerHTML = fields;
   $("error").textContent = "";
   submit = onSubmit;
