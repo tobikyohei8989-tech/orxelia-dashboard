@@ -21,11 +21,10 @@ Deno.serve(async request=>{
     const admins=await checked(db.from('orxelia_billing_admins').select('user_id').eq('user_id',auth.user.id).limit(1));
     if(!admins.length) return fail(403,'Dashboard administrator access required');
 
-    const customers=await checked(db.from('orxelia_billing_customers')
-      .select('id,name,contact_name,contact_email,created_at').order('created_at',{ascending:false}));
-    const customerIds=customers.map(row=>row.id);
-    const tenants=customerIds.length?await checked(db.from('orxelia_partner_link_tenants')
-      .select('customer_id,owner_id').in('customer_id',customerIds)):[];
+    const tenants=await checked(db.from('orxelia_partner_link_tenants').select('customer_id,owner_id'));
+    const customerIds=tenants.map(row=>row.customer_id);
+    const customers=customerIds.length?await checked(db.from('orxelia_billing_customers')
+      .select('id,name,contact_name,contact_email,created_at').in('id',customerIds).order('created_at',{ascending:false})):[];
     const contracts=customerIds.length?await checked(db.from('orxelia_billing_contracts')
       .select('id,customer_id,monthly_amount_jpy,status,trial_until,paid_until,cancel_at,review_required,reconciled_at')
       .eq('app_id','partner-link').in('customer_id',customerIds)):[];
