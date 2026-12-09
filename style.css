@@ -439,3 +439,60 @@ body:not(.is-home) main > nav { margin-top:14px }
   font-size: 10px;
 }
 .genba-arc-brand img { width: 31px; height: auto; }
+
+/* 2026-12 executive redesign: consistent high-contrast light surface and brand accents. */
+:root{color-scheme:light;--base:#f4f5f7;--navy:#13233c;--card:#fff;--edge:#d8dfe8;--gold:#c9ae78;--text:#17283d;--dim:#52647a}
+body{background:#f4f5f7;color:var(--text);font-size:16px}
+body>header{background:#13233c;border-bottom:3px solid #c9ae78;color:white}
+body>header .brand{min-height:72px;max-width:1280px}
+body>header .brand img{background:#fff;padding:5px 8px;border-radius:6px!important}
+body>header .brand small{font-size:14px;color:#fff;letter-spacing:.06em}
+body>header .signal{color:#f3dfac;border-color:#c9ae78;font-size:12px}
+main.wrap{max-width:1280px}
+.hero{padding:20px 0 12px}
+.hero h1{font-size:clamp(24px,3vw,34px);letter-spacing:.02em;color:#13233c}
+main>nav{grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border:1px solid #d8dfe8;border-radius:12px;padding:5px;gap:5px;box-shadow:0 3px 12px #13233c0b}
+main>nav button{min-height:48px;font-size:15px;font-weight:700;color:#30465e;background:#fff}
+main>nav button[aria-current="page"]{background:#13233c;color:#fff;border-color:#13233c;box-shadow:inset 0 -3px #c9ae78}
+main>nav button:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #8b651d;outline-offset:3px}
+.overview{margin-top:20px}
+.overview .head h2,.priority-section .head h2{font-size:21px;color:#13233c}
+.overview-main{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.overview-secondary{gap:12px;margin-top:12px}
+.overview-card.metric{background:#fff;border:1px solid #d8dfe8;border-top:3px solid #c9ae78;border-radius:12px;box-shadow:0 3px 10px #13233c09;padding:16px;text-align:left}
+.overview-card.metric small{font-size:15px;color:#43556a;line-height:1.4}
+.overview-card.metric b{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;font-size:clamp(23px,2.8vw,32px);color:#13233c}
+.overview-card.metric span{font-size:13px;color:#52647a;line-height:1.45}
+.overview-card::after{display:none}
+.overview-card[aria-expanded="true"]{border-color:#8b651d;background:#fffaf0;box-shadow:0 0 0 2px #c9ae78}
+.overview-secondary .overview-card{border-top-color:#d8dfe8}
+.executive-goal{background:#13233c;color:#fff;border:1px solid #13233c;border-radius:14px;padding:18px 20px;margin:16px 0;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.executive-goal h2{font-size:17px;color:#f3dfac;margin:0 0 5px}
+.executive-goal strong{font-size:clamp(22px,3vw,32px);color:#fff;font-variant-numeric:tabular-nums}
+.executive-goal p{color:#e1e6ed;margin:5px 0;font-size:15px}
+.executive-goal .goal-caption{font-size:13px;color:#d4dce6}
+.partner-product{border-color:#d8dfe8;border-top:3px solid #c9ae78;background:#fff;box-shadow:0 3px 10px #13233c09}
+.partner-product h3{color:#13233c}
+.partner-product p,.partner-product li{font-size:16px;line-height:1.65}
+.partner-product-status{font-size:13px;background:#e0f1e8;color:#20583d}
+.partner-product-links .partner-open{background:#13233c;border-color:#13233c}
+.partner-product-links a{font-size:16px}
+.priority-card{border-radius:12px}
+.owner-action-card{border:2px solid #986019;background:#fff9ea}
+#kumirato-admin-dashboard .metrics{margin:14px 0}
+#kumirato-admin-dashboard .metric b{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#13233c}
+@media(max-width:720px){
+ main>nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+ main>nav button{font-size:12px;padding:6px 2px;overflow-wrap:anywhere;min-height:48px}
+ .overview-main{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .overview-main .overview-card:last-child{grid-column:span 2}
+ .overview-secondary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .overview-card.metric{padding:11px}
+ .overview-card.metric small{font-size:13px}
+ .overview-card.metric span{font-size:12px}
+ .overview-card.metric b{font-size:23px}
+ .overview-secondary .overview-card.metric{padding:9px}
+ .overview-secondary .overview-card.metric b{font-size:20px}
+ .executive-goal{padding:16px;gap:8px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
