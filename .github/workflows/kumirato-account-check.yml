@@ -13,6 +13,7 @@ on:
       - 'scripts/kumirato-isolated-preview*.mjs'
       - 'scripts/kumirato-workflow-preview*.mjs'
       - 'scripts/kumirato-commercial-workflow*.mjs'
+      - 'scripts/kumirato-commercial-package*.mjs'
       - 'supabase/review/kumirato-billing-session/**'
       - 'docs/legal/**'
       - 'docs/kumirato-release-checklist.md'
@@ -30,7 +31,7 @@ jobs:
           node-version: '22'
       - run: node --check app.js
       - run: node --test scripts/kumirato-billing-panel.test.mjs scripts/kumirato-sandbox-config.test.mjs scripts/kumirato-account.test.mjs scripts/kumirato-access.test.mjs scripts/stripe-catalog.test.mjs scripts/stripe-entitlement.test.mjs scripts/stripe-webhook.test.mjs scripts/stripe-billing-service.test.mjs
-      - run: node --test supabase/review/kumirato-billing-session/sessions.test.mjs scripts/kumirato-isolated-preview.test.mjs scripts/kumirato-workflow-preview.test.mjs scripts/kumirato-commercial-workflow.test.mjs
+      - run: node --test supabase/review/kumirato-billing-session/sessions.test.mjs scripts/kumirato-isolated-preview.test.mjs scripts/kumirato-workflow-preview.test.mjs scripts/kumirato-commercial-workflow.test.mjs scripts/kumirato-commercial-package.test.mjs
       - name: Install isolated browser test dependencies
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
