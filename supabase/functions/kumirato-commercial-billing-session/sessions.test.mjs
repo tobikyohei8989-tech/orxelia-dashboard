@@ -75,6 +75,6 @@ test('checkout rejects wrong product and test-mode price',async()=>{
   {livemode:false,product:expectedProductId,currency:'jpy',unit_amount:3980,recurring:{interval:'month',interval_count:1},tax_behavior:'inclusive',active:true}
  ]){
   const result=await run([],true,'test-v1','test-v1',[],{price});
-  assert.deepEqual(result,{status:503,created:1});
+  assert.deepEqual(result,{status:503,created:0});
  }
 });
