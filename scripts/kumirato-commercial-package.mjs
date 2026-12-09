@@ -8,12 +8,12 @@ const app='experiments/tobita-partner-schedule/';
 export function renderCommercialAccount(source,cfg){
  // Validate the same connection configuration as the workflow generator, separately from credentials.
  const endpoint=new URL(cfg.endpoint),origin=new URL(cfg.origin);
- if(endpoint.origin!==cfg.endpoint||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfg.endpoint)||cfg.endpoint.includes('yzlxcfncdtojajlhihap')||origin.protocol!=='https:'||origin.origin!==cfg.origin||origin.username||origin.password||!/^sb_publishable_[A-Za-z0-9_-]{10,120}$/.test(cfg.publishable))throw Error('Dedicated HTTPS commercial configuration required');
+ if(endpoint.origin!==cfg.endpoint||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfg.endpoint)||(cfg.endpoint.includes('yzlxcfncdtojajlhihap')&&!cfg.sharedTargetReview)||origin.protocol!=='https:'||origin.origin!==cfg.origin||origin.username||origin.password||!/^sb_publishable_[A-Za-z0-9_-]{10,120}$/.test(cfg.publishable))throw Error('Dedicated HTTPS commercial configuration required');
  const pattern=/^const db=createClient\('https:\/\/yzlxcfncdtojajlhihap\.supabase\.co','sb_publishable_[A-Za-z0-9_-]+'\);$/m;
  if(!pattern.test(source)||!source.includes('href="workflow.html"')||!source.includes('2026-12-07-draft'))throw Error('Unexpected account source or release gate');
  if(source.split("functions.invoke('partner-link-billing-session'").length!==2)throw Error('Unexpected billing route');
  const result=source.replace("functions.invoke('partner-link-billing-session'","functions.invoke('kumirato-commercial-billing-session'").replace(pattern,()=>`if(location.origin!==${JSON.stringify(cfg.origin)})throw Error('Configured commercial origin only');\nconst db=createClient(${JSON.stringify(cfg.endpoint)},${JSON.stringify(cfg.publishable)});`);
- if(result.includes('yzlxcfncdtojajlhihap')||result.includes('experiments/tobita-partner-schedule'))throw Error('Legacy project remains');
+ if((!cfg.sharedTargetReview&&result.includes('yzlxcfncdtojajlhihap'))||result.includes('experiments/tobita-partner-schedule'))throw Error('Legacy project remains');
  return result;
 }
 export async function buildCommercialPackage({root,out,cfg}){
