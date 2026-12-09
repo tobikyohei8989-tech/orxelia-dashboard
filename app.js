@@ -1119,8 +1119,61 @@ function businessRevenueOverview() {
     '</div>'+
     (rows||'<p>システム別の売上・費用はまだ登録されていません。販売開始後、実績を登録するとここに表示されます。</p>')+
     '<p>※契約数は現在の営業記録に基づく件数で、システム別の正確な契約数や有効契約数ではありません。今後の契約・決済連携が必要です。</p>'+
-    '<button type="button" data-tab="finance">売上・費用を登録する</button>');
+    '<button type="button" data-tab="finance">売上・費用を登録する</button>')+
+    '<section id="kumirato-admin-dashboard" class="panel" aria-live="polite"><h3>KUMIRATO 顧客・契約・利用状況</h3><p>Stripe連携情報を読み込んでいます。</p></section>';
 }
+let kumiratoBillingCache=null;
+let kumiratoBillingLoading=false;
+async function refreshKumiratoAdminDashboard(force=false) {
+  const target=document.getElementById("kumirato-admin-dashboard");
+  if(!target||kumiratoBillingLoading)return;
+  if(!force&&kumiratoBillingCache&&Date.now()-kumiratoBillingCache.loadedAt<60000){
+    target.outerHTML=renderKumiratoAdminPanel(kumiratoBillingCache.data);
+    return;
+  }
+  kumiratoBillingLoading=true;
+  target.innerHTML='<h3>KUMIRATO 顧客・契約・利用状況</h3><p>確認中です。</p>';
+  try{
+    const endpoint="https://yzlxcfncdtojajlhihap.supabase.co";
+    const key=window.ORXELIA_PUBLISHABLE_KEY;
+    let session=JSON.parse(localStorage.getItem("orxelia-sync-session")||"null");
+    if(!session?.access_token||!session?.user?.id)throw Error("ORXELIAダッシュボードにログインしてください。");
+    if(session.expires_at<Date.now()/1000+60){
+      if(!session.refresh_token)throw Error("ログインし直してください。");
+      const refreshed=await fetch(endpoint+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:session.refresh_token})});
+      if(!refreshed.ok)throw Error("ログインし直してください。");
+      session={...await refreshed.json(),expires_at:Date.now()/1000+(await Promise.resolve(3600))};
+      localStorage.setItem("orxelia-sync-session",JSON.stringify(session));
+    }
+    const response=await fetch(endpoint+"/functions/v1/kumirato-admin-dashboard",{headers:{apikey:key,Authorization:"Bearer "+session.access_token},cache:"no-store"});
+    const payload=await response.json().catch(()=>null);
+    if(!response.ok)throw Error(response.status===403?"この画面を表示する管理者権限がありません。":payload?.error||"契約情報を取得できません。");
+    kumiratoBillingCache={data:payload,loadedAt:Date.now()};
+    const latest=document.getElementById("kumirato-admin-dashboard");
+    if(latest)latest.outerHTML=renderKumiratoAdminPanel(payload);
+  }catch(error){
+    const latest=document.getElementById("kumirato-admin-dashboard");
+    if(latest)latest.innerHTML='<h3>KUMIRATO 顧客・契約・利用状況</h3><p role="status">'+esc(error.message||"取得できません。")+'</p><button type="button" id="kumirato-admin-refresh">再読み込み</button>';
+  }finally{kumiratoBillingLoading=false;}
+}
+function renderKumiratoAdminPanel(data){
+  const statusLabel={active:"契約中",trialing:"無料期間",past_due:"支払確認",unpaid:"支払停止",canceled:"解約済み",incomplete:"申込処理中",incomplete_expired:"申込期限切れ",paused:"一時停止"};
+  const date=value=>value?new Intl.DateTimeFormat("ja-JP",{dateStyle:"medium",timeZone:"Asia/Tokyo"}).format(new Date(value)):"—";
+  const customerRows=(data.customers||[]).map(customer=>{
+    const contracts=(customer.contracts||[]).map(contract=>'<p><strong>'+esc(statusLabel[contract.status]||contract.status)+'</strong> ／ 月額 '+yen(contract.monthly_amount_jpy)+' ／ 次回更新 '+date(contract.paid_until)+' ／ 解約予定 '+date(contract.cancel_at)+(contract.review_required?' ／ 要確認':'')+'</p>').join("")||'<p>契約記録なし</p>';
+    const usage=customer.usage||{};
+    return '<article class="business-progress"><h4>'+esc(customer.name)+'</h4><p>'+esc(customer.contact_name||"担当者未登録")+' ／ '+esc(customer.contact_email||"連絡先未登録")+'</p>'+contracts+'<p>招待パートナー '+Number(usage.partner_users||0)+'人 ／ 直近30日の打診 '+Number(usage.requests_30d||0)+'件（承諾 '+Number(usage.confirmed_30d||0)+'・未回答 '+Number(usage.pending_30d||0)+'） ／ 今後の空き登録 '+Number(usage.future_availability||0)+'件</p></article>';
+  }).join("")||'<p>顧客登録はまだありません。</p>';
+  return '<section id="kumirato-admin-dashboard" class="panel"><h3>KUMIRATO 顧客・契約・利用状況</h3><p>'+esc(data.month||"")+'（JST） Stripe確定データ ／ 更新 '+date(data.as_of)+'</p><button type="button" id="kumirato-admin-refresh">最新情報を再読み込み</button><div class="metrics">'+
+    metric("企業顧客",data.summary.customers+"社","KUMIRATO登録済み")+
+    metric("契約中",data.summary.active_contracts+"件","Stripe契約")+
+    metric("無料期間",data.summary.trialing_contracts+"件","初回対象者")+
+    metric("支払確認",data.summary.payment_attention+"件","未払い・期限超過")+
+    metric("今月純入金",yen(data.summary.net_revenue_jpy),"入金−返金")+
+    metric("直近30日打診",data.summary.requests_30d+"件","KUMIRATO利用状況")+
+    '</div>'+customerRows+'<p>入金額は請求の支払記録から集計。利用状況は打診・空き登録件数で、人工・実働・請求照合は扱いません。</p></section>';
+}
+document.addEventListener("click",event=>{if(event.target.closest("#kumirato-admin-refresh"))refreshKumiratoAdminDashboard(true);});
 function executiveQuickMatrix(projects, title) {
   const period=today().slice(0,7);
   const ledger=data.ledger.filter(r=>r.month===period);
@@ -1299,6 +1352,7 @@ function render() {
   showValidationStatus();
   refreshValidationStatus();
   if ($("offline")) $("offline").textContent = offlineStatus;
+  if(tab==="finance") refreshKumiratoAdminDashboard();
 }
 
 function input(name,label,type,value,attrs = "") {
