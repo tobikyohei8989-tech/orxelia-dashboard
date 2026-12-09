@@ -10,7 +10,7 @@ const endpoint=Deno.env.get('SUPABASE_URL')||'';
 const serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const mode=Deno.env.get('PARTNER_LINK_BILLING_MODE')||'live';
 const approvedVersion='2026-12-09-v1';
-const releaseEnabled=false; // Keep production checkout locked until the Stripe business profile is corrected and verified.
+const releaseEnabled=true; // Production checkout enabled after live account, product and webhook checks.
 if(endpoint!=='https://yzlxcfncdtojajlhihap.supabase.co'||mode!=='live'||priceId!=='price_1Ua8rmIcxIrtGLMuVxe2xxej'||origin!=='https://phenomenal-basbousa-1200eb.netlify.app')throw Error('Commercial configuration mismatch');
 if (!['test','live'].includes(mode) || !new RegExp('^([sr]k)_'+mode+'_').test(key)) throw new Error('Stripe mode mismatch');
 const testLoopback=mode==='test' && /^([sr]k)_test_/.test(key)
