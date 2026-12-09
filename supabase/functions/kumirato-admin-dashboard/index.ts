@@ -41,10 +41,10 @@ Deno.serve(async request=>{
     const cutoff=new Date(now-30*86400000).toISOString();
     const requests=ownerIds.length?await checked(db.from('tobita_match_requests')
       .select('owner_id,status,created_at').in('owner_id',ownerIds).gte('created_at',cutoff)):[];
-    const todayJst=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
+    const todayJst=new Date(now+9*3600000).toISOString().slice(0,10);
     const availability=ownerIds.length?await checked(db.from('tobita_match_availability')
       .select('owner_id,work_date').in('owner_id',ownerIds).gte('work_date',todayJst)):[];
-    const month=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit'}).format(new Date());
+    const month=todayJst.slice(0,7);
     const [year,monthNumber]=month.split('-').map(Number);
     const monthStart=new Date(Date.UTC(year,monthNumber-1,1,-9)).getTime();
     const nextMonthStart=new Date(Date.UTC(year,monthNumber,1,-9)).getTime();
@@ -79,7 +79,8 @@ Deno.serve(async request=>{
         payment_attention:pastDue,net_revenue_jpy:paidThisMonth-refundedThisMonth,paid_jpy:paidThisMonth,refunded_jpy:refundedThisMonth,
         requests_30d:requests.length},customers:customerData
     },{headers});
-  }catch{
-    return fail(503,'KUMIRATO billing summary is unavailable');
+  }catch(error){
+    console.error('KUMIRATO billing summary failed',error instanceof Error?error.name:('code' in (error||{})?String(error.code):'query_error'));
+    return fail(503,'顧客・契約情報を取得できませんでした。再読み込みしてください。');
   }
 });
