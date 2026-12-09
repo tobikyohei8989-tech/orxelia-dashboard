@@ -1132,7 +1132,7 @@ async function refreshKumiratoAdminDashboard(force=false) {
   if(!target||kumiratoBillingLoading)return;
   let currentSession=null;try{currentSession=JSON.parse(localStorage.getItem("orxelia-sync-session")||"null")}catch{}
   if(!force&&currentSession?.access_token&&currentSession?.user?.id&&kumiratoBillingCache?.token===currentSession.access_token&&Number(currentSession.expires_at||0)>Date.now()/1000&&Date.now()-kumiratoBillingCache.loadedAt<60000){
-    target.outerHTML=renderKumiratoAdminPanel(kumiratoBillingCache.data);
+    target.outerHTML=renderBillingForCurrentTab(kumiratoBillingCache.data);
     return;
   }
   kumiratoBillingLoading=true;
@@ -1156,11 +1156,26 @@ async function refreshKumiratoAdminDashboard(force=false) {
     if(latestSession?.access_token!==session.access_token)return;
     kumiratoBillingCache={data:payload,loadedAt:Date.now(),token:session.access_token};
     const latest=document.getElementById("kumirato-admin-dashboard");
-    if(latest)latest.outerHTML=renderKumiratoAdminPanel(payload);
+    if(latest)latest.outerHTML=renderBillingForCurrentTab(payload);
   }catch(error){
     const latest=document.getElementById("kumirato-admin-dashboard");
     if(latest)latest.innerHTML='<h3>KUMIRATO 顧客・契約・利用状況</h3><p role="status">'+esc(error.message||"取得できません。")+'</p><button type="button" id="kumirato-admin-refresh">再読み込み</button>';
   }finally{kumiratoBillingLoading=false;}
+}
+function renderBillingForCurrentTab(payload){
+ if(tab!=="home")return renderKumiratoAdminPanel(payload);
+ const s=payload?.summary;
+ if(!s)return '<section id="kumirato-admin-dashboard" class="panel executive-billing"><h2>売上・契約</h2><p>実績未取得</p><button type="button" id="kumirato-admin-refresh">再読み込み</button></section>';
+ const number=v=>Number.isFinite(Number(v))&&v!==null&&v!==undefined?Number(v):null;
+ const amount=v=>number(v)===null?"未取得":yen(number(v));
+ const count=v=>number(v)===null?"未取得":number(v)+"件";
+ return '<section id="kumirato-admin-dashboard" class="panel executive-billing"><div class="head"><h2>売上・契約</h2><small>'+esc(payload.month||"")+' ／ KUMIRATO</small></div><div class="executive-kpi-grid">'+
+ metric("当月決済額",amount(s.paid_jpy),"Stripe支払記録")+
+ metric("当月決済額−返金",amount(s.net_revenue_jpy),"手数料控除前")+
+ metric("有料契約",count(s.active_contracts),"現在の契約")+
+ metric("無料期間",count(s.trialing_contracts),"現在の試用契約")+
+ metric("決済要確認",count(s.payment_attention),"未払い等")+
+ '</div><div class="executive-billing-footer"><small>連携済み商品の確定記録。全事業の売上・利益とは区別。</small><button type="button" data-tab="finance">顧客・収支の詳細 →</button></div></section>';
 }
 function renderKumiratoAdminPanel(data){
   const statusLabel={active:"契約中",trialing:"無料期間",past_due:"支払確認",unpaid:"支払停止",canceled:"解約済み",incomplete:"申込処理中",incomplete_expired:"申込期限切れ",paused:"一時停止"};
@@ -1246,7 +1261,7 @@ function home() {
     ["developing","開発中",developing.length+"件","開発待ち・試作品確認を含む",developing],
     ["preparing","販売準備中",preparing.length+"件","販売審査・販売保留を含む",preparing],
     ["contracts","顧客・契約","確認","KUMIRATOのStripe連携",null],
-    ["revenue","月間売上",ledger.length?yen(revenue):"未登録",period+" 入力実績",financialRows],
+    ["revenue","手動売上記録",ledger.length?yen(revenue):"未登録",period+" 入力実績（Stripeとは別）",financialRows],
     ["owner","あなたの操作待ち",owner.length+"件","承認・試作品の判断",systems.filter(row=>owner.includes(row.proposal))],
     ["running","AI作業中・待機",running.length+"件","自動処理の進捗",systems.filter(row=>running.includes(row.proposal))],
     ["research","販売根拠不足",research.length+"件","販売判断を保留中",systems.filter(row=>research.includes(row.proposal))]
@@ -1255,13 +1270,13 @@ function home() {
   const selected=cards.find(([id])=>id===overviewSelection);
   const breakdown=selected ? selected[4] ? executiveQuickMatrix(selected[4],selected[1]+'｜システム別の状況') :
     '<div class="panel"><h2>顧客・契約管理</h2><p>KUMIRATOの確定契約・無料期間・支払状況は収支・顧客管理で確認できます。</p><button type="button" data-tab="finance">顧客・契約を確認する</button></div>' : '';
-  return '<section class="executive-goal" aria-label="2027年末経営目標"><div><h2>2027年末の経営目標</h2><strong>月間純利益 100万円</strong><p>10事業 × 各月10万円以上</p></div><div><strong>'+selling.length+' / 10</strong><p>販売中の事業数（収益達成数とは異なります）</p><p class="goal-caption">純利益の達成率：確定費用・税情報未登録のため未算定</p></div></section>'+ 
+  return '<section id="kumirato-admin-dashboard" class="panel executive-billing" aria-live="polite"><h2>売上・契約</h2><p>Stripe連携を確認中です。</p></section>'+ 
     '<section class="overview"><div class="head"><h2>全体の状況</h2><small>'+esc(period)+'</small></div>'+
     '<div class="overview-main">'+cards.slice(0,5).map(row=>card(...row)).join('')+'</div>'+
     '<div class="overview-secondary">'+cards.slice(5).map(row=>card(...row)).join('')+'</div>'+
     '<section id="overview-detail" aria-live="polite"'+(selected?'':' hidden')+'>'+breakdown+'</section></section>'+
     '<section class="priority-section"><div class="head"><h2>あなたがやること</h2><span class="count-pill">'+(owner.length+openTasks.length)+'件</span></div>'+
-    (ownerRows||taskRows?'<div class="priority-list">'+ownerRows+taskRows+'</div>':savedTasks===null?'':'<div class="empty-state"><strong>今すぐ必要な操作はありません</strong></div>')+(savedTasks===null?'<p role="status">端末の実行タスクを読み込めませんでした。</p>':'')+'</section>';
+    (ownerRows||taskRows?'<div class="priority-list">'+ownerRows+taskRows+'</div>':savedTasks===null?'':'<div class="empty-state"><strong>今すぐ必要な操作はありません</strong></div>')+(savedTasks===null?'<p role="status">端末の実行タスクを読み込めませんでした。</p>':'')+'</section>'+'<p class="executive-goal-note">2027年末目標：10事業・月間純利益100万円｜販売受付中 '+selling.length+'事業・利益達成率未算定</p>';
 }
 
 function expandedDetailPaths(root){
@@ -1359,7 +1374,7 @@ function render() {
   showValidationStatus();
   refreshValidationStatus();
   if ($("offline")) $("offline").textContent = offlineStatus;
-  if(tab==="finance") refreshKumiratoAdminDashboard();
+  if(tab==="finance"||tab==="home") refreshKumiratoAdminDashboard();
 }
 
 function input(name,label,type,value,attrs = "") {
