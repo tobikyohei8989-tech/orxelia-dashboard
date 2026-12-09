@@ -1,0 +1,3 @@
+# Isolated commercial QA capacity — 2026-12-09
+
+ORXELIA free organization has two active projects: dashboard and staging. Additional Tokyo QA project was requested after explicit zero-cost approval and a $0 estimate, but creation was rejected by the two-project limit. No new project created. Branch estimate USD 0.01344/hour; no branch created or spending authorized. Do not pause or repurpose existing projects without separate impact review. Existing offline/CI tests remain valid, not a substitute for isolated hosted Auth and real workflow. Production publication remains locked. Prefer zero-cost isolated CI for remaining software regression; hosted integration needs a separate permitted environment.
