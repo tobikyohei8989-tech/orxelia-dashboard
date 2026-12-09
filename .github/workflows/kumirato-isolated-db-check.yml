@@ -6,6 +6,7 @@ on:
       - 'database/tests/kumirato_isolated_*.sql'
       - 'scripts/kumirato-workflow-db-browser.mjs'
       - 'database/changes/kumirato_staging_*_review.sql'
+      - 'database/changes/kumirato_commercial_access_review.sql'
       - '.github/workflows/kumirato-isolated-db-check.yml'
 permissions:
   contents: read
