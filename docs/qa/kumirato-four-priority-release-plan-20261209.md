@@ -1,0 +1,8 @@
+# Four-priority release gate — 2026-12-09 JST
+
+1. Commercial connection: existing staging 9 RPCs deployed, real sandbox checkout and cancellation confirmed; production dashboard project read-only inventory has 0 managed tenants/contracts and existing internal scheduling data (3 members, 3 invites, 13 requests, 16 availability). Never overwrite legacy RPCs or point commercial bundle at internal project. Zero-cost route requires explicit billing test/live record separation in existing KUMIRATO environment and separately verified live webhook and account/price identity. Do not change the current sandbox credential or existing records in place. Commercial checkout route remains distinct and disabled pending approval. No real charge.
+2. Legal: private review page contains corrected seller details; public development source contains no newly supplied personal address. Formal support details, retention/deletion and processing arrangements must match actual deployment. Keep draft version and noindex until final review.
+3. LP: pricing and footer link to draft terms/privacy; account pathway remains clearly closed. Production URLs only registered after authorized deployment and verification; no sandbox terms in live mode.
+4. Dashboard: staging evidence visible in candidate source, no fake sales, final gate closed; public production deployment not performed. Release together only after explicit authorization and cost confirmation if required.
+
+No existing production settings changed, no new paid service. 87 local tests passed including LP link coverage. Prior database CI 48246148370 passed. The four items are not yet complete in production; approval and live environment isolation are prerequisites, not optional duplicate testing.
