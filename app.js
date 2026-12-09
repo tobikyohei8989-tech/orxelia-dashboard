@@ -1429,6 +1429,16 @@ document.addEventListener('click',async event=>{
 });
 
 function editProject(id, isDaily) {
+  if (!id) {
+    editor("プロンプトから案件を登録",
+      '<p>作りたいシステムの内容を貼り付けてください。AIが事業名・対象顧客・機能・価格仮説を整理し、通常の開発・販売審査へ登録します。</p><label>開発プロンプト<textarea name="prompt" required minlength="20" maxlength="20000" rows="12" placeholder="例：小規模設備会社向けの点検期限管理システムを作りたい…"></textarea></label><p>登録は公開・支出・販売の承認ではありません。個人情報やAPIキーは入力しないでください。</p>',
+      async values => {
+        await sync.createPromptProposal(values.prompt);
+        tab="verification";filter="すべて";
+        return "案件を登録しました。AIによる要件整理・開発準備待ちです。";
+      });
+    return;
+  }
   const old = data.projects.find(p => p.id === id);
   const p = old || {name:"",type:isDaily ? types[0] : types[2],stage:isDaily ? "未検証" : "未確認",priority:"未設定",date:"",rank:0,price:null,history:[]};
   editor(old ? "事業を編集" : "システムを登録",
@@ -1567,7 +1577,7 @@ document.addEventListener("click", event => {
     if (kind === "reviewReject") decisionReview(Number(value),"却下");
     if (kind === "export") exportData();
     if (kind === "mergeCatalog") mergeCatalog();
-    if (kind === "openDecisions") { tab = "verification"; render(); $("launch-decisions").focus(); }
+    if (kind === "openDecisions") { tab = "verification"; render(); $("view").focus(); }
     if (kind === "openTasks") { tab = "verification"; render(); const taskSection=[...$("view").querySelectorAll("details")].find(d=>d.querySelector("summary")?.textContent?.includes("作業記録・タスク")); if(taskSection){taskSection.open=true;taskSection.scrollIntoView({block:"start"});} }
     if (kind === "openEvidence") { tab = "verification"; render(); }
     if (kind === "researchAdopt") reviewIdea(researchReviews[Number(value)],"決定済み");
@@ -1672,16 +1682,20 @@ document.addEventListener("change", async event => {
   render();
 });
 $("cancel").addEventListener("click",() => $("editor").close());
-$("form").addEventListener("submit",event => {
+$("form").addEventListener("submit",async event => {
   event.preventDefault();
+  const buttons=[...event.target.querySelectorAll("button")];
+  if(event.target.dataset.submitting==="true")return;
+  event.target.dataset.submitting="true";
+  const original=buttons.map(b=>b.disabled);buttons.forEach(b=>b.disabled=true);
   try {
-    submit(Object.fromEntries([...new FormData(event.target)].map(([k,v]) => [k,v.trim()])));
+    const message=await submit(Object.fromEntries([...new FormData(event.target)].map(([k,v]) => [k,v.trim()])));
     $("editor").close();
-    $("notice").textContent = "この端末に保存しました。";
+    $("notice").textContent = typeof message==="string"?message:"この端末に保存しました。";
     render();
   } catch (error) {
     $("error").textContent = error.message;
-  }
+  } finally {delete event.target.dataset.submitting;buttons.forEach((b,i)=>b.disabled=original[i]);}
 });
 let offlineStatus = "オフライン準備にはHTTPS（またはPCのlocalhost）が必要です。";
 if ("serviceWorker" in navigator && window.isSecureContext) {
@@ -2214,7 +2228,20 @@ const sync = (() => {
       return result;
     }finally{busy=false;}
   }
-  return {run,view,dailyReportView,archiveProposal};
+  async function createPromptProposal(prompt){
+    if(!session?.user?.id)throw Error("設定からログインして同期してください。");
+    if(busy)throw Error("同期中です。少し待ってから再試行してください。");
+    if(typeof prompt!=="string"||prompt.trim().length<20||prompt.length>20000)throw Error("20〜20000文字で入力してください。");
+    busy=true;
+    try{
+      const row=await request("/rest/v1/rpc/orxelia_register_prompt_proposal",{method:"POST",body:JSON.stringify({p_prompt:prompt.trim()})});
+      if(!row?.id)throw Error("登録結果を確認できませんでした。");
+      if(!orxeliaTrialProposals.some(p=>p.id===row.id))orxeliaTrialProposals.push(row);
+      return row;
+    }catch(e){throw Error("案件を登録できませんでした。入力内容は保持されています。"+(e.apiError?.message||e.message));}
+    finally{busy=false;}
+  }
+  return {run,view,dailyReportView,archiveProposal,createPromptProposal};
 })();
 window.orxeliaSync = sync;
 render();
