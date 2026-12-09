@@ -10,4 +10,6 @@ if(process.env.CONTEXT==='production'){
  }
  if(/\{\{[A-Z]+\}\}/.test(html))throw Error('Unresolved seller field');
  writeFileSync('products/partner-link/legal.html',html);
+ const home=readFileSync('index.html','utf8');
+ if(home.includes('所在地は販売条件ページをご確認ください'))writeFileSync('index.html',home.replaceAll('所在地は販売条件ページをご確認ください',escape(v.address)));
 }
