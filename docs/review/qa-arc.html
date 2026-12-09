@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GENBA ARC - 開発許可前の非公開試作</title>
+<style>
+  :root {
+    --bg-base: #0f172a;
+    --bg-surface: #1e293b;
+    --bg-card: #26334d;
+    --border-color: #334155;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.15);
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-main);
+    font-family: var(--font-family);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 12px;
+  }
+
+  .viewport-container {
+    width: 100%;
+    max-width: 1440px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  }
+
+  .designer-notice {
+    background: linear-gradient(90deg, #d97706, #b45309);
+    color: #ffffff;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .app-layout {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    position: relative;
+  }
+
+  @media (min-width: 1024px) {
+    .app-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+    }
+  }
+
+  .sidebar {
+    display: none;
+    background-color: var(--bg-base);
+    border-right: 1px solid var(--border-color);
+    padding: 24px;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  @media (min-width: 1024px) {
+    .sidebar {
+      display: flex;
+    }
+  }
+
+  .brand {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--text-main);
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand span {
+    color: var(--accent);
+  }
+
+  .nav-menu {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .nav-item {
+    padding: 12px 16px;
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .nav-item:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+    color: var(--text-main);
+  }
+
+  .nav-item.active {
+    background-color: var(--accent-glow);
+    color: var(--accent);
+    border-left: 3px solid var(--accent);
+  }
+
+  .main-content {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-bottom: 40px;
+  }
+
+  @media (min-width: 1024px) {
+    .main-content {
+      padding: 32px;
+      padding-bottom: 32px;
+    }
+  }
+
+  .content-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .header-title h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  @media (min-width: 768px) {
+    .header-title h1 {
+      font-size: 22px;
+    }
+  }
+
+  .header-title p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  @media (min-width: 768px) {
+    .header-title p {
+      font-size: 13px;
+    }
+  }
+
+  .role-badge {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  @media (min-width: 480px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 768px) {
+    .kpi-grid {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+  }
+
+  .kpi-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+  }
+
+  @media (min-width: 768px) {
+    .kpi-card {
+      padding: 16px;
+      gap: 8px;
+      border-radius: 12px;
+    }
+  }
+
+  .kpi-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  @media (min-width: 768px) {
+    .kpi-label {
+      font-size: 12px;
+    }
+  }
+
+  .kpi-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    word-break: normal;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (min-width: 480px) {
+    .kpi-value {
+      font-size: 15px;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .kpi-value {
+      font-size: 22px;
+    }
+  }
+
+  .kpi-trend {
+    font-size: 10px;
+    color: var(--success);
+  }
+
+  @media (min-width: 768px) {
+    .kpi-trend {
+      font-size: 11px;
+    }
+  }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  @media (min-width: 768px) {
+    .section-title {
+      font-size: 16px;
+    }
+  }
+
+  /* Form & Actions Styling */
+  .card-box {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  @media (min-width: 768px) {
+    .card-box {
+      padding: 24px;
+    }
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  @media (min-width: 768px) {
+    .form-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group.full-width {
+    grid-column: 1 / -1;
+  }
+
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  input[type="text"], select, textarea {
+    background-color: var(--bg-base);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text-main);
+    font-size: 14px;
+    width: 100%;
+    font-family: var(--font-family);
+  }
+
+  input[type="text"]:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-glow);
+  }
+
+  .btn-primary {
+    background-color: var(--accent);
+    color: #0f172a;
+    font-weight: 700;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    cursor: pointer;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 0.2s;
+  }
+
+  .btn-primary:hover {
+    opacity: 0.9;
+  }
+
+  .btn-secondary {
+    background-color: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.2s;
+  }
+
+  .btn-secondary:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+
+  .btn-danger-subtle {
+    background: none;
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    color: var(--danger);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-danger-subtle:hover {
+    background-color: rgba(248, 113, 113, 0.1);
+  }
+
+  .action-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .export-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .records-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  @media (min-width: 768px) {
+    .records-grid {
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+  }
+
+  .record-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+  }
+
+  .record-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .record-id {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: monospace;
+  }
+
+  .status-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .status-progress { background-color: rgba(56, 189, 248, 0.15); color: var(--accent); }
+  .status-review { background-color: rgba(251, 191, 36, 0.15); color: var(--warning); }
+  .status-done { background-color: rgba(52, 211, 153, 0.15); color: var(--success); }
+
+  .record-body h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 4px;
+  }
+
+  @media (min-width: 768px) {
+    .record-body h3 {
+      font-size: 15px;
+    }
+  }
+
+  .record-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .record-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--border-color);
+    padding-top: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--text-muted);
+    background-color: var(--bg-card);
+    border: 1px dashed var(--border-color);
+    border-radius: 12px;
+    grid-column: 1 / -1;
+  }
+
+  .bottom-nav {
+    background-color: var(--bg-base);
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-around;
+    padding: 12px 0;
+    margin-top: 20px;
+    border-radius: 8px;
+  }
+
+  @media (min-width: 1024px) {
+    .bottom-nav {
+      display: none;
+    }
+  }
+
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+
+  .nav-btn.active {
+    color: var(--accent);
+  }
+
+  .nav-icon {
+    font-size: 18px;
+  }
+
+  .static-notice-box {
+    background-color: rgba(217, 119, 6, 0.1);
+    border: 1px dashed #d97706;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .static-notice-box strong {
+    color: #fbbf24;
+  }
+</style>
+</head>
+<body>
+
+<div class="viewport-container">
+  <div class="designer-notice">
+    開発許可前の非公開試作 — オフライン・ローカル評価環境
+  </div>
+
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          GENBA <span>ARC</span>
+        </div>
+        <ul class="nav-menu">
+          <li><button type="button" class="nav-item active"><span class="nav-icon">📊</span> ダッシュボード</button></li>
+          <li><button type="button" class="nav-item"><span class="nav-icon">📋</span> 見積・工事一覧</button></li>
+          <li><button type="button" class="nav-item"><span class="nav-icon">📄</span> 請求管理</button></li>
+          <li><button type="button" class="nav-item"><span class="nav-icon">👥</span> 取引先・担当者</button></li>
+          <li><button type="button" class="nav-item"><span class="nav-icon">⚙️</span> 自社運用設定</button></li>
+        </ul>
+      </div>
+      <div style="font-size: 12px; color: var(--text-muted);">
+        System v2.6.11 (Offline)<br>Private Evaluation Mode
+      </div>
+    </aside>
+
+    <main class="main-content">
+      
+      <div class="static-notice-box">
+        <span>🔒</span>
+        <div><strong>開発許可前の非公開試作</strong>：外部ネットワーク接続なし・実個人データなしのサンドボックス環境です。下のフォームから実際のレコード登録・永続化・CSV/JSONバックアップ機能をテストできます。</div>
+      </div>
+
+      <div class="content-header">
+        <div class="header-title">
+          <h1>現場進捗ダッシュボード</h1>
+          <p>現場ごとの見積・工事・請求の進捗を一覧で管理します。</p>
+        </div>
+        <div class="role-badge">
+          対象: 現場管理者 / 経理 / 経営者
+        </div>
+      </div>
+
+      <!-- KPI Section (Outside record-list) -->
+      <section>
+        <div class="section-title">主要指標 (KPI)</div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">登録現場数</span>
+            <span class="kpi-value" id="kpi-count">0件</span>
+            <span class="kpi-trend">稼働中</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">未請求見込額</span>
+            <span class="kpi-value" id="kpi-amount">¥0</span>
+            <span class="kpi-trend">管理対象</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">今月完了予定</span>
+            <span class="kpi-value">4件</span>
+            <span class="kpi-trend">順調</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">今月完了予定金額</span>
+            <span class="kpi-value">¥5,120,000</span>
+            <span class="kpi-trend">目標圏内</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Record Creation Form -->
+      <section>
+        <div class="section-title">新規現場レコード追加</div>
+        <div class="card-box">
+          <form id="record-form" data-testid="record-form">
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label for="record-input">工事現場名 (必須)</label>
+                <input type="text" id="record-input" data-testid="record-input" placeholder="例: 中央区オフィス内装改修工事" required>
+              </div>
+              <div class="form-group">
+                <label for="client-input">取引先</label>
+                <input type="text" id="client-input" value="株式会社 商業ビルディング">
+              </div>
+              <div class="form-group">
+                <label for="manager-input">担当者</label>
+                <input type="text" id="manager-input" value="佐藤 健一">
+              </div>
+              <div class="form-group">
+                <label for="status-input">ステータス</label>
+                <select id="status-input">
+                  <option value="工事進行中">工事進行中</option>
+                  <option value="請求書発行待ち">請求書発行待ち</option>
+                  <option value="完了・入金済">完了・入金済</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="amount-input">見積金額 (円)</label>
+                <input type="text" id="amount-input" value="4,200,000">
+              </div>
+            </div>
+            <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+              <button type="submit" class="btn-primary" data-testid="record-submit">
+                <span>➕</span> 現場レコードを登録
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Record List Section -->
+      <section>
+        <div class="action-bar">
+          <div class="section-title" style="margin-bottom:0;">登録現場一覧</div>
+          <div class="export-group">
+            <button type="button" class="btn-secondary" data-testid="record-export" id="btn-export-csv">
+              <span>📊</span> CSVエクスポート
+            </button>
+            <button type="button" class="btn-secondary" data-testid="record-backup" id="btn-backup-json">
+              <span>💾</span> JSONバックアップ
+            </button>
+          </div>
+        </div>
+
+        <div class="records-grid" id="record-list" data-testid="record-list">
+          <!-- Dynamically populated records or empty state -->
+        </div>
+      </section>
+
+      <!-- Bottom Navigation for mobile -->
+      <nav class="bottom-nav">
+        <button type="button" class="nav-btn active">
+          <span class="nav-icon">📊</span>
+          ダッシュボード
+        </button>
+        <button type="button" class="nav-btn">
+          <span class="nav-icon">📋</span>
+          一覧
+        </button>
+        <button type="button" class="nav-btn">
+          <span class="nav-icon">📄</span>
+          請求
+        </button>
+        <button type="button" class="nav-btn">
+          <span class="nav-icon">⚙️</span>
+          設定
+        </button>
+      </nav>
+
+    </main>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const STORAGE_KEY = 'genba_arc_records_v1';
+    
+    // Initial fictitious data if storage is completely empty on first run
+    const defaultRecords = [
+      {
+        id: 'REC-2026-001',
+        title: '中央区オフィス内装改修工事',
+        client: '株式会社 商業ビルディング',
+        manager: '佐藤 健一',
+        status: '工事進行中',
+        amount: '4,200,000',
+        date: '2026-04-30'
+      },
+      {
+        id: 'REC-2026-002',
+        title: '港区マンション外壁補修工事',
+        client: '首都圏不動産 管理組合',
+        manager: '鈴木 美咲',
+        status: '請求書発行待ち',
+        amount: '2,800,000',
+        date: '2026-03-31'
+      }
+    ];
+
+    function getStoredRecords() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        if (!data) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultRecords));
+          return defaultRecords;
+        }
+        return JSON.parse(data);
+      } catch (e) {
+        console.error('LocalStorage error:', e);
+        return defaultRecords;
+      }
+    }
+
+    function saveRecords(records) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {
+        alert('ローカルストレージへの保存に失敗しました。容量またはプライベートモード設定をご確認ください。');
+      }
+    }
+
+    function render() {
+      const records = getStoredRecords();
+      const listContainer = document.getElementById('record-list');
+      const kpiCount = document.getElementById('kpi-count');
+      const kpiAmount = document.getElementById('kpi-amount');
+
+      listContainer.innerHTML = '';
+
+      if (records.length === 0) {
+        listContainer.innerHTML = `
+          <div class="empty-state">
+            <p>登録された現場レコードはありません。</p>
+            <p style="font-size: 12px; margin-top: 4px;">上のフォームから新しい現場を追加してください。</p>
+          </div>
+        `;
+        kpiCount.textContent = '0件';
+        kpiAmount.textContent = '¥0';
+        return;
+      }
+
+      // Update KPI
+      kpiCount.textContent = records.length + '件';
+      let totalAmount = records.reduce((sum, r) => {
+        const num = parseInt(String(r.amount).replace(/[^0-9]/g, ''), 10) || 0;
+        return sum + num;
+      }, 0);
+      kpiAmount.textContent = '¥' + totalAmount.toLocaleString();
+
+      // Render records
+      records.forEach((record) => {
+        const card = document.createElement('div');
+        card.className = 'record-card';
+        card.setAttribute('data-testid', 'record-item');
+
+        let statusClass = 'status-progress';
+        if (record.status === '請求書発行待ち') statusClass = 'status-review';
+        if (record.status === '完了・入金済') statusClass = 'status-done';
+
+        card.innerHTML = `
+          <div class="record-header">
+            <span class="record-id">${escapeHtml(record.id)}</span>
+            <span class="status-badge ${statusClass}">${escapeHtml(record.status)}</span>
+          </div>
+          <div class="record-body">
+            <h3>${escapeHtml(record.title)}</h3>
+            <div class="record-meta">
+              <span>取引先: ${escapeHtml(record.client)}</span>
+              <span>担当者: ${escapeHtml(record.manager)}</span>
+              <span>対応期限: ${escapeHtml(record.date || '2026-05-30')}</span>
+            </div>
+          </div>
+          <div class="record-footer">
+            <span>見積: ¥${escapeHtml(record.amount)}</span>
+            <button type="button" class="btn-danger-subtle" data-testid="record-delete" data-id="${escapeHtml(record.id)}">削除</button>
+          </div>
+        `;
+        listContainer.appendChild(card);
+      });
+
+      // Bind delete events
+      document.querySelectorAll('[data-testid="record-delete"]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.target.getAttribute('data-id');
+          if (window.confirm('この現場レコードを削除してもよろしいですか？')) {
+            const current = getStoredRecords();
+            const filtered = current.filter(r => r.id !== id);
+            saveRecords(filtered);
+            render();
+          }
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Form submission handling
+    const form = document.getElementById('record-form');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inputEl = document.getElementById('record-input');
+      const title = inputEl.value.trim();
+
+      if (!title) {
+        alert('工事現場名は必須です。');
+        inputEl.focus();
+        return;
+      }
+
+      const client = document.getElementById('client-input').value.trim() || '未設定取引先';
+      const manager = document.getElementById('manager-input').value.trim() || '未割当';
+      const status = document.getElementById('status-input').value;
+      const amount = document.getElementById('amount-input').value.trim() || '0';
+
+      const records = getStoredRecords();
+      const newId = 'REC-2026-' + String(records.length + 1).padStart(3, '0');
+
+      const newRecord = {
+        id: newId,
+        title: title,
+        client: client,
+        manager: manager,
+        status: status,
+        amount: amount,
+        date: '2026-05-30'
+      };
+
+      records.unshift(newRecord);
+      saveRecords(records);
+      form.reset();
+      document.getElementById('client-input').value = '株式会社 商業ビルディング';
+      document.getElementById('manager-input').value = '佐藤 健一';
+      document.getElementById('amount-input').value = '4,200,000';
+      render();
+    });
+
+    // CSV Export
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const records = getStoredRecords();
+      if (records.length === 0) {
+        alert('エクスポートするデータがありません。');
+        return;
+      }
+      let csv = '\uFEFFID,現場名,取引先,担当者,ステータス,金額,期限\n';
+      records.forEach(r => {
+        csv += `"${r.id}","${r.title}","${r.client}","${r.manager}","${r.status}","${r.amount}","${r.date || ''}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'genba_arc_records.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // JSON Backup
+    document.getElementById('btn-backup-json').addEventListener('click', () => {
+      const records = getStoredRecords();
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(records, null, 2));
+      const a = document.createElement('a');
+      a.href = dataStr;
+      a.download = 'genba_arc_backup.json';
+      a.click();
+    });
+
+    // Initial render
+    render();
+  });
+</script>
+</body>
+</html>
