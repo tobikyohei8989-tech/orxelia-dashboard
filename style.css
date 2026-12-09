@@ -511,3 +511,28 @@ main>nav button:focus-visible,button:focus-visible,a:focus-visible{outline:3px s
 .executive-billing-footer small{color:#52647a}
 .executive-goal-note{font-size:13px;color:#52647a;border-top:1px solid #d8dfe8;padding-top:12px;margin:18px 0}
 @media(max-width:720px){.executive-billing{padding:12px}.executive-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.executive-kpi-grid .metric{padding:10px}.executive-kpi-grid .metric:first-child{grid-column:span 2}.executive-kpi-grid .metric b{font-size:25px}}
+
+/* v4: preserve the familiar white / pale-blue dashboard and blue selected tab. */
+:root{--base:#f1f5f9;--card:#fff;--edge:#d2dce8;--text:#17283d;--dim:#52647a}
+body{background:#f1f5f9}
+body>header{background:#fff;border-bottom:1px solid #d2dce8;color:#17283d}
+body>header .brand{min-height:74px}
+body>header .brand img{padding:0;background:transparent;border-radius:0!important}
+body>header .brand small{color:#52647a;font-size:12px;letter-spacing:.13em}
+body>header .signal{background:#edf3fa;color:#234d78;border-color:#c8d8e9}
+main>nav{border-radius:16px;border-color:#d2dce8;box-shadow:0 4px 14px #234d780a}
+main>nav button[aria-current="page"]{background:#1764bc;color:#fff;border-color:#1764bc;box-shadow:none;border-radius:11px}
+.executive-billing{border:1px solid #d2dce8;background:#fff;border-radius:16px;padding:14px;box-shadow:0 4px 14px #234d7808}
+.executive-kpi-grid .metric{border-color:#d2dce8;background:#f7faff;border-radius:12px;padding:12px}
+.executive-kpi-grid .metric b,.overview-card.metric b{color:#183e70}
+.overview-card.metric,.overview-secondary .overview-card{border:1px solid #d2dce8;border-radius:16px;padding:13px;background:#fff;box-shadow:0 4px 14px #234d7808}
+.overview-card.metric[aria-expanded="true"]{background:#eef6ff;border-color:#1764bc;box-shadow:0 0 0 2px #aecdea}
+.overview-card.metric small{font-size:14px}
+.overview-card.metric span{font-size:12px}
+.overview-card::after{display:block;background:#7bcfc4;box-shadow:0 0 0 5px #eaf8f6}
+.partner-product{border-top:1px solid #d2dce8;border-radius:16px}
+.partner-product-links .partner-open{background:#1764bc;border-color:#1764bc}
+#dashboard-update-notice{font-size:14px;padding:8px 12px!important;border-radius:12px!important}
+#dashboard-update-notice summary{min-height:44px;padding:4px 0;color:#15406a;font-weight:700}
+#dashboard-update-notice p{margin:4px 0;color:#15406a;font-size:14px}
+@media(max-width:720px){.hero{padding:12px 0 8px}.executive-billing{padding:12px;margin:12px 0}.executive-kpi-grid .metric{padding:9px}.overview-card.metric{padding:11px}.overview-main,.overview-secondary{gap:8px}.overview-card.metric b{font-size:24px}}
