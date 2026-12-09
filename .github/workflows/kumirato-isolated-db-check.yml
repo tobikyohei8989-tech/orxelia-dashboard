@@ -1,0 +1,39 @@
+name: KUMIRATO isolated workflow database checks
+on:
+  push:
+    branches: [development/kumirato-release-candidate-20261208]
+    paths:
+      - 'database/tests/kumirato_isolated_*.sql'
+      - 'database/changes/kumirato_staging_*_review.sql'
+      - '.github/workflows/kumirato-isolated-db-check.yml'
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: kumirato_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply candidate migrations and execute synthetic workflow
+        env:
+          PGPASSWORD: fixture-only
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: kumirato_fixture
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f database/tests/kumirato_isolated_fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f database/changes/kumirato_staging_schema_review.sql
+          psql -X -v ON_ERROR_STOP=1 -f database/changes/kumirato_staging_constraints_review.sql
+          psql -X -v ON_ERROR_STOP=1 -f database/changes/kumirato_staging_rpc_review.sql
+          psql -X -v ON_ERROR_STOP=1 -f database/tests/kumirato_isolated_workflow.sql
