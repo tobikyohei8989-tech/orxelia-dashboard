@@ -7,7 +7,7 @@ if(endpoint!=='https://yzlxcfncdtojajlhihap.supabase.co'||!serviceKey) throw new
 const db=createClient(endpoint,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'GET, OPTIONS','Vary':'Origin','Cache-Control':'no-store'};
 const fail=(status,message)=>Response.json({error:message},{status,headers});
-const checked=async result=>{if(result.error)throw result.error;return result.data||[];};
+const checked=async query=>{const result=await query;if(result.error)throw result.error;return result.data||[];};
 
 Deno.serve(async request=>{
   if(request.headers.get('origin')&&request.headers.get('origin')!==origin) return fail(403,'Origin is not allowed');
