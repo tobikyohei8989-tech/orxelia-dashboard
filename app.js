@@ -1138,11 +1138,11 @@ async function refreshKumiratoAdminDashboard(force=false) {
     const key=window.ORXELIA_PUBLISHABLE_KEY;
     let session=JSON.parse(localStorage.getItem("orxelia-sync-session")||"null");
     if(!session?.access_token||!session?.user?.id)throw Error("ORXELIAダッシュボードにログインしてください。");
-    if(session.expires_at<Date.now()/1000+60){
+    if(Number(session.expires_at||0)<Date.now()/1000+60){
       if(!session.refresh_token)throw Error("ログインし直してください。");
       const refreshed=await fetch(endpoint+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:session.refresh_token})});
       if(!refreshed.ok)throw Error("ログインし直してください。");
-      session={...await refreshed.json(),expires_at:Date.now()/1000+(await Promise.resolve(3600))};
+      const refreshedSession=await refreshed.json(); session={...refreshedSession,expires_at:refreshedSession.expires_at||Date.now()/1000+Number(refreshedSession.expires_in||3600)};
       localStorage.setItem("orxelia-sync-session",JSON.stringify(session));
     }
     const response=await fetch(endpoint+"/functions/v1/kumirato-admin-dashboard",{headers:{apikey:key,Authorization:"Bearer "+session.access_token},cache:"no-store"});
