@@ -9,8 +9,11 @@ try {
   const page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/products/partner-link/',{waitUntil:'domcontentloaded'});
-  const demo=page.frameLocator('#demo iframe');
-  await demo.locator('#send').scrollIntoViewIfNeeded();
+  const host=page.locator('#demo iframe');
+  await host.scrollIntoViewIfNeeded(); // lazy iframe must enter viewport before querying its contents
+  const demo=host.contentFrame();
+  await demo.locator('[data-date="13"]').waitFor({state:'visible',timeout:15000}).catch(e=>{throw new Error(name+' demo did not initialize; JS errors: '+JSON.stringify(errors),{cause:e})});
+  await demo.locator('#send').waitFor({state:'visible',timeout:10000});
   const start=performance.now();
   await demo.locator('[data-date="13"]').click();
   await demo.locator('#send').click();
