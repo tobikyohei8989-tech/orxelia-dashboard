@@ -1242,7 +1242,7 @@ function home() {
   const revenue=ledger.reduce((sum,row)=>sum+row.revenue,0);
   const financialRows=systems.filter(row=>ledger.some(entry=>entry.project===row.projectId));
   const cards=[
-    ["selling","販売中",selling.length+"件","販売中・収益化済み",selling],
+    ["selling","販売受付中",selling.length+"件","販売中・収益化済み",selling],
     ["developing","開発中",developing.length+"件","開発待ち・試作品確認を含む",developing],
     ["preparing","販売準備中",preparing.length+"件","販売審査・販売保留を含む",preparing],
     ["contracts","顧客・契約","確認","KUMIRATOのStripe連携",null],
@@ -1255,7 +1255,8 @@ function home() {
   const selected=cards.find(([id])=>id===overviewSelection);
   const breakdown=selected ? selected[4] ? executiveQuickMatrix(selected[4],selected[1]+'｜システム別の状況') :
     '<div class="panel"><h2>顧客・契約管理</h2><p>KUMIRATOの確定契約・無料期間・支払状況は収支・顧客管理で確認できます。</p><button type="button" data-tab="finance">顧客・契約を確認する</button></div>' : '';
-  return '<section class="overview"><div class="head"><h2>全体の状況</h2><small>'+esc(period)+'</small></div>'+
+  return '<section class="executive-goal" aria-label="2027年末経営目標"><div><h2>2027年末の経営目標</h2><strong>月間純利益 100万円</strong><p>10事業 × 各月10万円以上</p></div><div><strong>'+selling.length+' / 10</strong><p>販売中の事業数（収益達成数とは異なります）</p><p class="goal-caption">純利益の達成率：確定費用・税情報未登録のため未算定</p></div></section>'+ 
+    '<section class="overview"><div class="head"><h2>全体の状況</h2><small>'+esc(period)+'</small></div>'+
     '<div class="overview-main">'+cards.slice(0,5).map(row=>card(...row)).join('')+'</div>'+
     '<div class="overview-secondary">'+cards.slice(5).map(row=>card(...row)).join('')+'</div>'+
     '<section id="overview-detail" aria-live="polite"'+(selected?'':' hidden')+'>'+breakdown+'</section></section>'+
