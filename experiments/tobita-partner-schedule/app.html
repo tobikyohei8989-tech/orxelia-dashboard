@@ -197,7 +197,7 @@ function downloadReport(kind){
  const period=currentReport();if(!period)return;const report=workReport();let rows;
  if(kind==='summary')rows=[['対象','期間開始','期間終了','パートナー','成立予定人工','実働確認済み人工','実績未確認件数'],...report.rows.map(r=>[period.label,period.from,period.to,r.name,r.planned,r.actual,r.missing])];
  else rows=[['日付','パートナー','現場名','時間帯','予定人数','予定人工','実働1日人数','実働半日人数','実働人工','確認状態','実績メモ','最終更新'],...report.details.map(d=>[d.request.work_date,d.name,d.request.job_name,{all:'終日',am:'午前',pm:'午後'}[d.request.slot],d.request.headcount??1,d.planned,d.attendance?.full_count??'',d.attendance?.half_count??'',d.actual??'',d.actual!==null?'確認済み':d.missing?'未確認':'作業予定',d.attendance?.note||'',d.attendance?.updated_at||''])];
- const url=URL.createObjectURL(new Blob([makeCsv(rows)],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='PartnerLink_'+period.from+'_'+period.to+'_'+kind+'.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const url=URL.createObjectURL(new Blob([makeCsv(rows)],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='KUMIRATO_'+period.from+'_'+period.to+'_'+kind+'.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 function render(){

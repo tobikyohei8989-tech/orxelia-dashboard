@@ -4,6 +4,7 @@ on:
     branches: [development/kumirato-release-candidate-20261208]
     paths:
       - 'database/tests/kumirato_isolated_*.sql'
+      - 'scripts/kumirato-workflow-db-browser.mjs'
       - 'database/changes/kumirato_staging_*_review.sql'
       - '.github/workflows/kumirato-isolated-db-check.yml'
 permissions:
@@ -11,7 +12,7 @@ permissions:
 jobs:
   isolated:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     services:
       postgres:
         image: postgres:16
@@ -37,3 +38,15 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f database/changes/kumirato_staging_constraints_review.sql
           psql -X -v ON_ERROR_STOP=1 -f database/changes/kumirato_staging_rpc_review.sql
           psql -X -v ON_ERROR_STOP=1 -f database/tests/kumirato_isolated_workflow.sql
+      - name: Install isolated browser and PostgreSQL client
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2 pg@8.16.3
+          npx playwright install --with-deps chromium
+      - name: Exercise commercial workflow UI against disposable PostgreSQL
+        env:
+          PGPASSWORD: fixture-only
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: kumirato_fixture
+        run: node scripts/kumirato-workflow-db-browser.mjs
