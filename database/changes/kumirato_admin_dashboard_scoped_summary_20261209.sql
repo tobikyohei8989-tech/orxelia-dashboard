@@ -1,0 +1,21 @@
+create function public.kumirato_admin_dashboard_summary() returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare start_at timestamptz := date_trunc('month',now() at time zone 'Asia/Tokyo') at time zone 'Asia/Tokyo';
+end_at timestamptz := (date_trunc('month',now() at time zone 'Asia/Tokyo')+interval '1 month') at time zone 'Asia/Tokyo';
+paid bigint; refunded bigint;
+begin
+if auth.uid() is null or not exists(select 1 from public.orxelia_billing_admins where user_id=auth.uid()) then raise exception 'permission denied' using errcode='42501'; end if;
+select coalesce(sum(p.paid_jpy),0) into paid from public.orxelia_billing_payments p join public.orxelia_billing_contracts c on c.id=p.contract_id join public.orxelia_partner_link_tenants t on t.customer_id=c.customer_id where c.app_id='partner-link' and p.paid_at>=start_at and p.paid_at<end_at;
+select coalesce(sum(r.refunded_jpy),0) into refunded from public.orxelia_billing_refunds r join public.orxelia_billing_payments p on p.stripe_payment_id=r.stripe_payment_id join public.orxelia_billing_contracts c on c.id=p.contract_id join public.orxelia_partner_link_tenants t on t.customer_id=c.customer_id where c.app_id='partner-link' and r.refunded_at>=start_at and r.refunded_at<end_at;
+return jsonb_build_object('as_of',now(),'month',to_char(now() at time zone 'Asia/Tokyo','YYYY-MM'),'summary',jsonb_build_object(
+'customers',(select count(*) from public.orxelia_partner_link_tenants),
+'active_contracts',(select count(*) from public.orxelia_billing_contracts c join public.orxelia_partner_link_tenants t on t.customer_id=c.customer_id where c.app_id='partner-link' and c.status='active'),
+'trialing_contracts',(select count(*) from public.orxelia_billing_contracts c join public.orxelia_partner_link_tenants t on t.customer_id=c.customer_id where c.app_id='partner-link' and c.status='trialing'),
+'payment_attention',(select count(*) from public.orxelia_billing_contracts c join public.orxelia_partner_link_tenants t on t.customer_id=c.customer_id where c.app_id='partner-link' and c.status in ('past_due','unpaid')),
+'net_revenue_jpy',paid-refunded,'paid_jpy',paid,'refunded_jpy',refunded,
+'requests_30d',(select count(*) from public.tobita_match_requests r join public.orxelia_partner_link_tenants t on t.owner_id=r.owner_id where r.created_at>=now()-interval '30 days')),
+'customers',coalesce((select jsonb_agg(jsonb_build_object('id',c.id,'name',c.name,'contact_name',c.contact_name,'contact_email',c.contact_email,'created_at',c.created_at,
+'contracts',coalesce((select jsonb_agg(jsonb_build_object('status',x.status,'monthly_amount_jpy',x.monthly_amount_jpy,'trial_until',x.trial_until,'paid_until',x.paid_until,'cancel_at',x.cancel_at,'review_required',x.review_required,'reconciled_at',x.reconciled_at)) from public.orxelia_billing_contracts x where x.customer_id=c.id and x.app_id='partner-link'),'[]'::jsonb),
+'usage',jsonb_build_object('partner_users',(select count(*) from public.tobita_match_members m where m.owner_id=t.owner_id and m.role='worker'),'requests_30d',(select count(*) from public.tobita_match_requests r where r.owner_id=t.owner_id and r.created_at>=now()-interval '30 days'),'pending_30d',(select count(*) from public.tobita_match_requests r where r.owner_id=t.owner_id and r.status='pending' and r.created_at>=now()-interval '30 days'),'confirmed_30d',(select count(*) from public.tobita_match_requests r where r.owner_id=t.owner_id and r.status='confirmed' and r.created_at>=now()-interval '30 days'),'future_availability',(select count(*) from public.tobita_match_availability a where a.owner_id=t.owner_id and a.work_date>=(now() at time zone 'Asia/Tokyo')::date))) order by c.created_at desc) from public.orxelia_partner_link_tenants t join public.orxelia_billing_customers c on c.id=t.customer_id),'[]'::jsonb));
+end $$;
+revoke all on function public.kumirato_admin_dashboard_summary() from public,anon,service_role;
+grant execute on function public.kumirato_admin_dashboard_summary() to authenticated;
