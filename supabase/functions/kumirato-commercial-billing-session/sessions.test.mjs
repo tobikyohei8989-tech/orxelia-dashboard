@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSessionHandler} from './sessions.mjs';
 const priceId='price_kumirato';
+const expectedProductId='prod_kumirato';
 const consentSession={id:"cs_test",url:"https://checkout.stripe.com/test",consent_collection:{terms_of_service:"required"}};
 const sub=(id)=>({status:'active',items:{data:[{price:{id}}],has_more:false}});
 async function run(subs,enabled=true,approved="test-v1",submitted="test-v1",open=[],options={}){
  let created=0;
- const stripe={subscriptions:{list:()=>({async *[Symbol.asyncIterator](){yield* subs;}})},checkout:{sessions:{list:async()=>({data:open}),create:async params=>{created++;options.onCreate?.(params);return Object.hasOwn(options,'session')?options.session:consentSession;}}},prices:{retrieve:async()=>({currency:'jpy',unit_amount:3980,recurring:{interval:'month',interval_count:1},tax_behavior:'inclusive',active:true})}};
- const handler=makeSessionHandler({authenticate:async()=>({id:'user'}),loadCustomer:async()=>({id:'customer',stripe_customer_id:'cus_test',checkout_attempt_id:'attempt'}),saveCheckout:async(...args)=>options.onSave?.(...args),stripe,priceId,origin:'https://example.invalid',checkoutEnabled:enabled,approvedTermsVersion:approved});
+ const stripe={subscriptions:{list:()=>({async *[Symbol.asyncIterator](){yield* subs;}})},checkout:{sessions:{list:async()=>({data:open}),create:async params=>{created++;options.onCreate?.(params);return Object.hasOwn(options,'session')?options.session:consentSession;}}},prices:{retrieve:async()=>({livemode:true,product:expectedProductId,currency:'jpy',unit_amount:3980,recurring:{interval:'month',interval_count:1},tax_behavior:'inclusive',active:true})}};
+ const handler=makeSessionHandler({authenticate:async()=>({id:'user'}),loadCustomer:async()=>({id:'customer',stripe_customer_id:'cus_test',checkout_attempt_id:'attempt'}),saveCheckout:async(...args)=>options.onSave?.(...args),stripe,priceId,expectedProductId,origin:'https://example.invalid',checkoutEnabled:enabled,approvedTermsVersion:approved});
  const res=await handler(new Request('https://example.invalid',{method:'POST',body:JSON.stringify({action:'checkout',termsVersion:submitted,requestId:'12345678-1234-1234-1234-123456789012'})}));
  return {status:res.status,created};
 }
@@ -65,5 +66,15 @@ test('portal uses verified configuration and rejects mixed product customers',as
   const handler=makeSessionHandler({authenticate:async()=>({id:'user'}),loadCustomer:async()=>({id:'customer',stripe_customer_id:'cus_test'}),stripe,priceId,origin:'https://example.invalid'});
   const result=await handler(new Request('https://example.invalid',{method:'POST',body:JSON.stringify({action:'portal',requestId:'12345678-1234-1234-1234-123456789012'})}));
   assert.equal(result.status,mixed?409:200);assert.equal(calls,mixed?0:1);
+ }
+});
+
+test('checkout rejects wrong product and test-mode price',async()=>{
+ for (const price of [
+  {livemode:true,product:'prod_other',currency:'jpy',unit_amount:3980,recurring:{interval:'month',interval_count:1},tax_behavior:'inclusive',active:true},
+  {livemode:false,product:expectedProductId,currency:'jpy',unit_amount:3980,recurring:{interval:'month',interval_count:1},tax_behavior:'inclusive',active:true}
+ ]){
+  const result=await run([],true,'test-v1','test-v1',[],{price});
+  assert.deepEqual(result,{status:503,created:1});
  }
 });
