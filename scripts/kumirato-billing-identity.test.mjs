@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../supabase/review/kumirato-billing-session/index.ts',import.meta.url),'utf8');
+test('billing candidate requires explicit mode and account identity and rejects mismatch before customer access',()=>{assert.match(source,/PARTNER_LINK_BILLING_MODE'\)\|\|''/);assert.match(source,/KUMIRATO_STRIPE_ACCOUNT_ID/);assert.match(source,/stripe\.accounts\.retrieve\(\)/);assert.ok(source.indexOf('account.id!==expectedAccount')<source.indexOf('loadCustomer:'));assert.match(source,/KUMIRATO_APPROVED_TERMS_VERSION/);});
