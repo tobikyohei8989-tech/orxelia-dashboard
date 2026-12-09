@@ -1,0 +1,7 @@
+# Shared-target release review (2026-12-09 JST)
+
+- Existing production database read-only: 0 managed tenants/contracts; existing internal scheduling records remain. RLS on seven inspected business/billing tables. Production was not changed.
+- Six distinct `orxelia_kumirato_*` commercial workflow RPCs created in staging only. Original six remain unchanged. Both old and new invite methods worked for the paid synthetic QA owner inside a rollback transaction. Anonymous execute 0/6; invite count after rollback 0.
+- Explicit sharedTargetReview build routes six business writes to namespaced commercial RPCs, keeps managed tenant guard, commercial-only billing route, draft terms, no production publish. Default builder still rejects legacy project unless explicit review flag is given. 89 local tests passed.
+- Private 13-file candidate generated with actual intended production origin and publishable connection configuration, private seller details inserted, draft/noindex retained. Do not deploy this review archive as-is. No credentials or personal details committed.
+- Remaining before actual launch: verify shared-target auth/registration and RLS against real production policies, prepare and verify live-only webhook and customer data mapping; formal legal acceptance and URLs; deployment approval and cost review. The shared target is a proposed zero-cost architecture, not a completed production link. Dashboard update remains unpublished. No additional spend, real payment, or production release.
