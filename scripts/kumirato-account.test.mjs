@@ -20,3 +20,45 @@ test('RPC failure hides account',async()=>{const e=await setup({},null,Error('of
 
 test('legacy internal admin cannot access commercial billing',async()=>{const e=await setup({}, {registered:true,admin:true,managed:false,allowed:true});assert.equal(e('account').hidden,true);assert.equal(e('register').hidden,true);assert.equal(e('logout').hidden,false)});
 test('canceled company with open contract cannot launch or duplicate checkout',async()=>{const e=await setup({}, {registered:true,admin:true,managed:true,allowed:false,has_open_contract:true});assert.equal(e('launch').hidden,true);assert.equal(e('checkout').hidden,true)});
+
+async function signupFixture({valid=true, failure=null, confirmed=false}={}){
+ const nodes=new Map(), events=[];
+ const el=id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,addEventListener(){},textContent:'',value:'',reportValidity:()=>valid});return nodes.get(id)};
+ const db={
+   auth:{
+     getSession:async()=>({data:{session:confirmed?{user:{id:'qa-verified'}}:null}}),
+     signUp:async payload=>{events.push(['signup',JSON.parse(JSON.stringify(payload))]);return {error:failure};},
+   },
+   rpc:async name=>{events.push(['rpc',name]);return {data:{registered:false},error:null};}
+ };
+ const location={origin:'http://127.0.0.1:8765',pathname:'/products/partner-link/account.html',search:'?review=ignored'};
+ await vm.runInNewContext('(async()=>{'+source+'})()', {createClient:()=>db,document:{getElementById:el},location,URLSearchParams,URL,crypto:globalThis.crypto});
+ el('email').value='synthetic@example.invalid';
+ el('password').value='Synthetic-fixture-not-a-secret';
+ return {el,events};
+}
+test('signup requests same-origin confirmation and does not treat the pending email as login',async()=>{
+ const {el,events}=await signupFixture();
+ await el('signup').onclick();
+ assert.deepEqual(events,[['signup',{email:'synthetic@example.invalid',password:'Synthetic-fixture-not-a-secret',options:{emailRedirectTo:'http://127.0.0.1:8765/products/partner-link/account.html'}}]]);
+ assert.match(el('status').textContent,/確認メール/);
+ assert.equal(el('password').value,'');
+ assert.equal(el('register').hidden,true);
+ assert.equal(el('account').hidden,true);
+});
+test('invalid signup never calls auth; a failed signup clears the password and does not advance',async()=>{
+ const bad=await signupFixture({valid:false});
+ await bad.el('signup').onclick();
+ assert.deepEqual(bad.events,[]);
+ const fail=await signupFixture({failure:new Error('fixture rejected')});
+ await fail.el('signup').onclick();
+ assert.match(fail.el('status').textContent,/登録できませんでした/);
+ assert.equal(fail.el('password').value,'');
+ assert.equal(fail.el('account').hidden,true);
+});
+test('a returned verified session reaches company registration, not checkout before company setup',async()=>{
+ const {el,events}=await signupFixture({confirmed:true});
+ assert.deepEqual(events,[['rpc','orxelia_partner_link_billing_status']]);
+ assert.equal(el('register').hidden,false);
+ assert.equal(el('account').hidden,true);
+});
