@@ -21,3 +21,5 @@ test('separate commercial app requires explicit HTTPS config and managed-only ga
 test('rejects legacy or invalid endpoints and unapproved local origins',()=>{
  for(const patch of [{endpoint:'https://yzlxcfncdtojajlhihap.supabase.co'},{endpoint:'https://example.invalid'},{origin:'http://127.0.0.1:8765'},{publishable:'sk_live_fake'}])assert.throws(()=>renderCommercialWorkflow(source,{...cfg,...patch}));
 });
+
+test('explicit shared-target review routes every write to separate commercial RPC names',()=>{const html=renderCommercialWorkflow(source,{...cfg,endpoint:'https://yzlxcfncdtojajlhihap.supabase.co',sharedTargetReview:true});for(const n of ['cancel','claim_invite','create_invite','respond','send_capacity','set_capacity']){assert.ok(html.includes('orxelia_kumirato_'+n));assert.ok(!html.includes('tobita_match_'+n));}assert.ok(html.includes('orxelia_kumirato_workflow_allowed'));});
