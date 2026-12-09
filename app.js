@@ -116,6 +116,10 @@ function canApproveDevelopment(proposal){
 }
 
 function orxeliaReleaseOverview(p){
+ if(isCommercialOpen(p)){
+  const release=p.brief.kumirato_release_review;
+  return `<details class="sales-review-details"><summary>本番販売・稼働記録</summary><p>販売受付中・初回契約待ち（実契約は管理画面で確認）</p><p>本番公開版：${esc(release.production_commit||"未記録")}<br>Stripe・受付関数：${esc(release.sales_intake||"未記録")}</p><ul>${(Array.isArray(release.verification)?release.verification:[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p>未確認：初回本番契約・法務専門家の最終確認</p><p>復旧：${esc(release.recovery||"未記録")}</p></details>`;
+ }
  {
   const b=p.brief||{}, t=p.test_report||{}, stripe=b.stripe_registration||{};
   const product=typeof stripe.product_id==="string"&&/^prod_[A-Za-z0-9]+$/.test(stripe.product_id)?stripe.product_id:"未確認";
@@ -130,7 +134,7 @@ function orxeliaTrialProposalPanel(){
  if(!orxeliaTrialProposals.length)return "";
  const names={awaiting_selection:"Geminiデザイン作成待ち",designing:"Geminiデザイン作成中",awaiting_first_approval:"第1承認待ち",revision_requested:"修正指示受付済み",revising:"Gemini再デザイン中",approved_for_development:"開発待ち",developing:"開発・テスト中",development_ready:"動作試作品完成・操作確認待ち",prototype_revision_requested:"試作品の修正指示受付済み",prototype_revising:"AIが試作品を修正中",sales_review_requested:"販売審査中",awaiting_final_approval:"販売審査：根拠確認中",final_approved:"販売方針承認済み（公開・決済未実行）",on_hold:"保留",failed:"処理失敗"};
  const sorted=[...orxeliaTrialProposals].sort((a,b)=>(Number(a.brief?.priority_rank)||99)-(Number(b.brief?.priority_rank)||99)||proposalPriority(a.status)-proposalPriority(b.status));
- const aiProposals=sorted.filter(p=>!isGenbaArcProposal(p));
+ const aiProposals=sorted.filter(p=>!isGenbaArcProposal(p)&&!isCommercialOpen(p));
  const chosen=aiProposals.find(p=>Number(p.brief?.priority_rank)===1);
  const priorityPicker=`<div class="proposal-priority-picker" style="padding:14px;border:1px solid #d3dce6;border-radius:12px;margin:12px 0"><label for="orxelia-priority-select"><b>最優先で開発する案件（経営者が選択）</b></label><select id="orxelia-priority-select" style="width:100%;padding:10px;margin:8px 0"><option value="">選択してください</option>${aiProposals.map(p=>`<option value="${esc(p.id)}" ${chosen?.id===p.id?"selected":""}>${esc(p.title)}</option>`).join("")}</select><small>AI推奨とは別に開発順を指定します。公開・販売の承認にはなりません。</small></div>`;
  const count=aiProposals.filter(p=>!isPartnerLinkImplemented(p)).filter(p=>p.status==="awaiting_first_approval"||p.status==="development_ready"||(p.status==="awaiting_final_approval"&&p.sales_review?.recommendation==="ready_for_approval")).length;
@@ -1237,7 +1241,7 @@ function home() {
     .sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
   const taskRows=openTasks.map(task=>'<article class="business-progress priority-card"><h3>'+esc(task.title)+'</h3><p>'+esc(data.projects.find(p=>p.id===task.project)?.name||"共通")+' ／ '+esc(task.state)+(task.due?' ／ 期限 '+esc(task.due):'')+'</p><button type="button" data-tab="verification" data-open-tasks>実行タスクを開く</button></article>').join("");
   const proposals=orxeliaTrialProposals.map(p=>({
-    name:p.title, status:isGenbaArcProposal(p)?"非公開プレビュー":isCommercialOpen(p)?"販売中":isPartnerLinkImplemented(p)?"販売状況確認中":p.status, proposal:p
+    name:p.title, status:isGenbaArcProposal(p)?"販売保留":isCommercialOpen(p)?"販売中":isPartnerLinkImplemented(p)?"販売状況確認中":p.status, proposal:p
   }));
   const projects=activeProjects();
   const matched=new Set();
@@ -1251,7 +1255,8 @@ function home() {
   }).concat(proposals.filter(row=>!matched.has(row)));
   const selling=systems.filter(row=>["販売中","収益化済み"].includes(row.status));
   const developing=systems.filter(row=>["開発中","approved_for_development","developing","development_ready","prototype_revision_requested","prototype_revising"].includes(row.status));
-  const preparing=systems.filter(row=>["社内運用中・販売準備中","販売準備中","sales_review_requested","awaiting_final_approval","final_approved"].includes(row.status));
+  const preparing=systems.filter(row=>["販売状況確認中","販売準備中","sales_review_requested","awaiting_final_approval","final_approved"].includes(row.status));
+  const blocked=systems.filter(row=>["failed","on_hold","保留","販売保留"].includes(row.status));
   const period=today().slice(0,7);
   const ledger=data.ledger.filter(r=>r.month===period);
   const revenue=ledger.reduce((sum,row)=>sum+row.revenue,0);
@@ -1264,7 +1269,8 @@ function home() {
     ["revenue","手動売上記録",ledger.length?yen(revenue):"未登録",period+" 入力実績（Stripeとは別）",financialRows],
     ["owner","あなたの操作待ち",owner.length+"件","承認・試作品の判断",systems.filter(row=>owner.includes(row.proposal))],
     ["running","AI作業中・待機",running.length+"件","自動処理の進捗",systems.filter(row=>running.includes(row.proposal))],
-    ["research","販売根拠不足",research.length+"件","販売判断を保留中",systems.filter(row=>research.includes(row.proposal))]
+    ["research","販売根拠不足",research.length+"件","販売判断を保留中",systems.filter(row=>research.includes(row.proposal))],
+    ["blocked","復旧・保留",blocked.length+"件","停止理由の確認",blocked]
   ];
   const card=(id,label,value,note)=>'<button type="button" class="metric overview-card" data-overview="'+id+'" aria-expanded="'+(overviewSelection===id)+'" aria-controls="overview-detail"><small>'+esc(label)+'</small><b>'+esc(value)+'</b><span>'+esc(note)+'</span></button>';
   const selected=cards.find(([id])=>id===overviewSelection);
