@@ -1118,7 +1118,7 @@ function businessRevenueOverview() {
     metric("差引収支",ledger.length?yen(revenue-cost):"未登録","税引前・営業利益ではありません")+
     '</div>'+
     (rows||'<p>システム別の売上・費用はまだ登録されていません。販売開始後、実績を登録するとここに表示されます。</p>')+
-    '<p>※契約数は現在の営業記録に基づく件数で、システム別の正確な契約数や有効契約数ではありません。今後の契約・決済連携が必要です。</p>'+
+    '<p>※上部の契約数・売上はORXELIA全体の手入力台帳です。KUMIRATOの顧客・契約・入金実績は下のStripe連携欄をご確認ください。</p>'+
     '<button type="button" data-tab="finance">売上・費用を登録する</button>')+
     '<section id="kumirato-admin-dashboard" class="panel" aria-live="polite"><h3>KUMIRATO 顧客・契約・利用状況</h3><p>Stripe連携情報を読み込んでいます。</p></section>';
 }
@@ -1239,7 +1239,7 @@ function home() {
     ["selling","販売中",selling.length+"件","販売中・収益化済み",selling],
     ["developing","開発中",developing.length+"件","開発待ち・試作品確認を含む",developing],
     ["preparing","販売準備中",preparing.length+"件","販売審査・販売保留を含む",preparing],
-    ["contracts","月間契約数","未連携","契約日・システムの記録が必要",null],
+    ["contracts","月間契約数","手入力","全事業の営業記録",null],
     ["revenue","月間売上",ledger.length?yen(revenue):"未登録",period+" 入力実績",financialRows],
     ["owner","あなたの操作待ち",owner.length+"件","承認・試作品の判断",systems.filter(row=>owner.includes(row.proposal))],
     ["running","AI作業中・待機",running.length+"件","自動処理の進捗",systems.filter(row=>running.includes(row.proposal))],
