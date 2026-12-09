@@ -4,6 +4,7 @@ import {makeSessionHandler} from './sessions.mjs';
 
 const origin=Deno.env.get('PARTNER_LINK_ORIGIN')||'';
 const priceId=Deno.env.get('PARTNER_LINK_PRICE_ID')||'';
+const expectedProductId='prod_VbLYIKYlpL0Ktx';
 const key=Deno.env.get('PARTNER_LINK_STRIPE_SECRET_KEY')||'';
 const endpoint=Deno.env.get('SUPABASE_URL')||'';
 const serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
@@ -21,7 +22,7 @@ if ((!origin.startsWith('https://') && !testLoopback) || new URL(origin).origin!
 const stripe=new Stripe(key,{httpClient:Stripe.createFetchHttpClient()});
 const db=createClient(endpoint,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
 const handler=makeSessionHandler({
-  origin,priceId,stripe,checkoutEnabled:releaseEnabled,
+  origin,priceId,expectedProductId,stripe,checkoutEnabled:releaseEnabled,
   approvedTermsVersion:releaseEnabled?approvedVersion:null,
   authenticate:async(request:Request)=>{
     const token=request.headers.get('authorization')?.replace(/^Bearer /i,'');
