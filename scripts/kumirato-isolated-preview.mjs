@@ -28,7 +28,7 @@ export function renderIsolated({account,index,sessions,publishable}){
   accountHtml=once(accountHtml,"'2026-12-07-draft'",JSON.stringify(isolated.terms));
   accountHtml=once(accountHtml,'<h1>契約・支払情報</h1>','<h1>契約・支払情報：テスト専用</h1><p role="note">架空企業・テスト用の情報だけを入力してください。販売・実決済は行いません。</p>');
   accountHtml=once(accountHtml,'<a href="./">KUMIRATO 商品ページ</a>','<p>KUMIRATO 隔離レビュー</p>');
-  accountHtml=once(accountHtml,'href="../../experiments/tobita-partner-schedule/app.html"','href="workflow.html"');
+  accountHtml=once(accountHtml,'href="workflow.html"','href="workflow.html"');
   accountHtml=once(accountHtml,"el('signup').onclick=async()=>","el('signup').hidden=true;\nel('signup').onclick=async()=>");
   accountHtml=once(accountHtml,"const db=createClient(","if (location.origin !== "+JSON.stringify(isolated.origin)+") throw new Error('Local test origin only');\nconst db=createClient(");
 

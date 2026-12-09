@@ -38,6 +38,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f database/changes/kumirato_staging_constraints_review.sql
           psql -X -v ON_ERROR_STOP=1 -f database/changes/kumirato_staging_rpc_review.sql
           psql -X -v ON_ERROR_STOP=1 -f database/tests/kumirato_isolated_workflow.sql
+          psql -X -v ON_ERROR_STOP=1 -f database/tests/kumirato_isolated_billing_guard.sql
       - name: Install isolated browser and PostgreSQL client
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2 pg@8.16.3

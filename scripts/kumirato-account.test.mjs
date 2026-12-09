@@ -80,3 +80,12 @@ test('checkout requires a fresh explicit consent and the correct action-specific
  const bad=await checkoutFixture({url:'https://billing.stripe.com/example'});bad.el('terms').checked=true;await bad.el('checkout').onclick();assert.equal(bad.redirects.length,0);
  const closed=await checkoutFixture({info:{registered:true,admin:true,managed:true,allowed:true,has_open_contract:true}});closed.el('terms').checked=true;await closed.el('checkout').onclick();assert.equal(closed.calls.length,0);
 });
+
+test('commercial launch never links to the legacy internal company application',()=>{
+ assert.match(html,/id="launch" href="workflow\.html"/);
+ assert.ok(!html.includes('experiments/tobita-partner-schedule'));
+ const gate=readFileSync(new URL('../products/partner-link/workflow.html',import.meta.url),'utf8');
+ assert.match(gate,/利用開始準備中/);
+ assert.ok(!gate.includes('supabase.co'));
+ assert.ok(!gate.includes('experiments/tobita-partner-schedule'));
+});
