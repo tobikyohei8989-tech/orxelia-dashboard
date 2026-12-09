@@ -4,16 +4,14 @@ import {makeSessionHandler} from './sessions.mjs';
 
 const origin=Deno.env.get('PARTNER_LINK_ORIGIN')||'';
 const priceId=Deno.env.get('PARTNER_LINK_PRICE_ID')||'';
-const expectedProductId='prod_VbLYIKYlpL0Ktx';
+const expectedProductId='prod_VbLYIKYlpL0Ktx'; // This fixed live product is the Stripe account-scope check.
 const key=Deno.env.get('PARTNER_LINK_STRIPE_SECRET_KEY')||'';
 const endpoint=Deno.env.get('SUPABASE_URL')||'';
 const serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const mode=Deno.env.get('PARTNER_LINK_BILLING_MODE')||'live';
-const expectedAccount='acct_1Ua8RjIcxIrtGLMu';
 const approvedVersion='2026-12-09-v1';
-const releaseEnabled=Deno.env.get('KUMIRATO_COMMERCIAL_LAUNCH_ENABLED')==='true';
+const releaseEnabled=false; // Keep production checkout locked until the Stripe business profile is corrected and verified.
 if(endpoint!=='https://yzlxcfncdtojajlhihap.supabase.co'||mode!=='live'||priceId!=='price_1Ua8rmIcxIrtGLMuVxe2xxej'||origin!=='https://phenomenal-basbousa-1200eb.netlify.app')throw Error('Commercial configuration mismatch');
-if(!/^acct_[A-Za-z0-9]+$/.test(expectedAccount)) throw new Error('Stripe account identity required');
 if (!['test','live'].includes(mode) || !new RegExp('^([sr]k)_'+mode+'_').test(key)) throw new Error('Stripe mode mismatch');
 const testLoopback=mode==='test' && /^([sr]k)_test_/.test(key)
   && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
@@ -30,8 +28,7 @@ const handler=makeSessionHandler({
     const {data,error}=await db.auth.getUser(token);
     if(error || !data.user?.email_confirmed_at) return null;
     // The live account read is not required for end-user authentication. The
-    // fixed live price is validated during checkout; account identity remains pinned
-    // in this production-only function and webhook configuration.
+    // fixed live price is validated against its known product before checkout.
     return data.user;
   },
   loadCustomer:async(userId:string)=>{
