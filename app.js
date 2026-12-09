@@ -1313,7 +1313,7 @@ function checkDashboardUpdates(){
       const banner=document.getElementById("dashboard-update-notice");
       if(banner){
         banner.hidden=false;
-        banner.textContent="🔔 更新 "+changes.length+"件： "+changes.slice(0,2).map(p=>p.title+"（第"+p.version+"版）").join("、")+(changes.length>2?" ほか":"");
+        banner.innerHTML="<details><summary>🔔 更新 "+changes.length+"件　詳細を見る</summary>"+changes.map(p=>"<p>"+esc(p.title)+"（第"+esc(p.version)+"版）</p>").join("")+"</details>";
       }
     }
   }
