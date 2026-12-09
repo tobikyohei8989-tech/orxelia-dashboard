@@ -7,6 +7,8 @@ on:
       - 'scripts/kumirato-workflow-db-browser.mjs'
       - 'database/changes/kumirato_staging_*_review.sql'
       - 'database/changes/kumirato_commercial_access_review.sql'
+      - 'database/changes/kumirato_commercial_rpc_review.sql'
+      - 'scripts/kumirato-commercial-rpc.test.mjs'
       - '.github/workflows/kumirato-isolated-db-check.yml'
 permissions:
   contents: read
@@ -39,6 +41,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f database/changes/kumirato_staging_constraints_review.sql
           psql -X -v ON_ERROR_STOP=1 -f database/changes/kumirato_staging_rpc_review.sql
           psql -X -v ON_ERROR_STOP=1 -f database/tests/kumirato_isolated_workflow.sql
+          sed -E '/^(BEGIN|COMMIT);$/d' database/changes/kumirato_commercial_rpc_review.sql > /tmp/kumirato-commercial-rpc-fixture.sql
           psql -X -v ON_ERROR_STOP=1 -f database/tests/kumirato_isolated_billing_guard.sql
       - name: Install isolated browser and PostgreSQL client
         run: |

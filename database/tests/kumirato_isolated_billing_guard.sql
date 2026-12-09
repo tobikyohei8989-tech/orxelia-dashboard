@@ -112,4 +112,18 @@ BEGIN
  IF public.orxelia_partner_link_allowed(a) THEN RAISE EXCEPTION 'deny override ignored'; END IF;
  RAISE NOTICE 'PASS hosted billing predicate snapshot: managed no contract, product isolation, trial/admin/worker, tenant separation, active, cancellation, grace, deny override, legacy commercial separation';
 END $$;
+-- Dedicated RPC variant (transaction wrappers removed by CI in disposable DB only).
+\i /tmp/kumirato-commercial-rpc-fixture.sql
+DO $$
+DECLARE a uuid:='00000000-0000-4000-8000-000000000021'; b uuid:='00000000-0000-4000-8000-000000000023'; token text;
+BEGIN
+ PERFORM set_config('request.jwt.claim.sub',b::text,true);
+ BEGIN PERFORM public.tobita_match_create_invite(); RAISE EXCEPTION 'legacy commercial invite accepted'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%契約%' THEN RAISE; END IF; END;
+ PERFORM set_config('request.jwt.claim.sub',a::text,true);
+ BEGIN PERFORM public.tobita_match_create_invite(); RAISE EXCEPTION 'denied commercial invite accepted'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%契約%' THEN RAISE; END IF; END;
+ DELETE FROM public.orxelia_billing_access_overrides;
+ token:=public.tobita_match_create_invite();
+ IF length(token)<>64 THEN RAISE EXCEPTION 'valid commercial invite failed'; END IF;
+ RAISE NOTICE 'PASS commercial RPC direct access: legacy and denied rejected, active allowed';
+END $$;
 ROLLBACK;
