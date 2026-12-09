@@ -77,4 +77,19 @@ BEGIN
  RAISE NOTICE 'PASS stopped subscription denies read and invite';
 END $$;
 RESET ROLE;
+-- Verify deletion scope against populated synthetic tenants ONLY. Billing/identity and shared subscriptions are not deleted.
+CREATE TEMP TABLE fixture_exit_scope AS SELECT id FROM public.tobita_match_requests WHERE owner_id='00000000-0000-4000-8000-000000000001';
+DO $$
+DECLARE a uuid := '00000000-0000-4000-8000-000000000001'; b uuid := '00000000-0000-4000-8000-000000000002';
+BEGIN
+ IF (SELECT count(*) FROM fixture_exit_scope)<>2 THEN RAISE EXCEPTION 'exit fixture missing'; END IF;
+ DELETE FROM public.tobita_match_events WHERE owner_id=a;
+ DELETE FROM public.tobita_match_requests WHERE owner_id=a;
+ DELETE FROM public.tobita_match_availability WHERE owner_id=a;
+ DELETE FROM public.tobita_match_invites WHERE owner_id=a;
+ DELETE FROM public.tobita_match_members WHERE owner_id=a;
+ IF EXISTS(SELECT 1 FROM public.tobita_match_requests WHERE owner_id=a) OR EXISTS(SELECT 1 FROM public.tobita_match_events WHERE owner_id=a) OR EXISTS(SELECT 1 FROM public.tobita_match_availability WHERE owner_id=a) OR EXISTS(SELECT 1 FROM public.tobita_match_invites WHERE owner_id=a) OR EXISTS(SELECT 1 FROM public.tobita_match_members WHERE owner_id=a) THEN RAISE EXCEPTION 'exit scope remains'; END IF;
+ IF (SELECT count(*) FROM public.tobita_match_members WHERE owner_id=b)<>2 OR (SELECT count(*) FROM public.tobita_match_availability WHERE owner_id=b)<>2 OR (SELECT count(*) FROM public.tobita_match_invites WHERE owner_id=b)<>1 OR (SELECT count(*) FROM auth.users)<>4 OR (SELECT count(*) FROM public.fixture_contract)<>2 THEN RAISE EXCEPTION 'unrelated records affected'; END IF;
+ RAISE NOTICE 'PASS synthetic tenant exit; other tenant, identities and billing fixture preserved';
+END $$;
 ROLLBACK;
