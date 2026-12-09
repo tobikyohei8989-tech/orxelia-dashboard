@@ -32,7 +32,7 @@ export function renderIsolated({account,index,sessions,publishable}){
   accountHtml=once(accountHtml,"el('signup').onclick=async()=>","el('signup').hidden=true;\nel('signup').onclick=async()=>");
   accountHtml=once(accountHtml,"const db=createClient(","if (location.origin !== "+JSON.stringify(isolated.origin)+") throw new Error('Local test origin only');\nconst db=createClient(");
 
-  const testIndex=once(index,"const mode=Deno.env.get('PARTNER_LINK_BILLING_MODE')||'live';",`const mode=Deno.env.get('PARTNER_LINK_BILLING_MODE')||'';
+  const testIndex=once(index,"const mode=Deno.env.get('PARTNER_LINK_BILLING_MODE')||'';",`const mode=Deno.env.get('PARTNER_LINK_BILLING_MODE')||'';
 const terms=Deno.env.get('KUMIRATO_APPROVED_TERMS_VERSION')||'';
 const testUser=Deno.env.get('KUMIRATO_REVIEW_TEST_USER_ID')||'';
 if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(testUser)||
@@ -46,7 +46,7 @@ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(testUs
     .replaceAll("PARTNER_LINK_BILLING_MODE","KUMIRATO_REVIEW_MODE")
     .replaceAll("PARTNER_LINK_BILLING_ENABLED","KUMIRATO_REVIEW_ENABLED")
     .replaceAll("KUMIRATO_APPROVED_TERMS_VERSION","KUMIRATO_REVIEW_TERMS_VERSION");
-  const testAuth=once(scopedIndex,"return error || !data.user?.email_confirmed_at ? null : data.user;","return error || !data.user?.email_confirmed_at || data.user.id!==testUser ? null : data.user;");
+  const testAuth=once(once(scopedIndex,"const expectedAccount=Deno.env.get('KUMIRATO_STRIPE_ACCOUNT_ID')||'';",`const expectedAccount=${JSON.stringify(kumiratoSandbox.accountId)};`),"if(error || !data.user?.email_confirmed_at) return null;","if(error || !data.user?.email_confirmed_at || data.user.id!==testUser) return null;");
   const guardedIndex=once(testAuth,"const db=createClient(endpoint",`const sandboxPrice=await stripe.prices.retrieve(priceId);
 if(sandboxPrice.livemode!==false||sandboxPrice.product!==${JSON.stringify(kumiratoSandbox.productId)}||
    !sandboxPrice.active||sandboxPrice.currency!=='jpy'||sandboxPrice.unit_amount!==3980||
