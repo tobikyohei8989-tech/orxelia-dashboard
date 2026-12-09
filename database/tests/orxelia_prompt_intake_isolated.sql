@@ -24,3 +24,16 @@ do $$declare a public.orxelia_proposals; b public.orxelia_proposals;begin
 end$$;
 reset role;
 do $$begin if (select count(*) from public.orxelia_proposals)<>1 then raise exception 'duplicate or unexpected row'; end if; if has_function_privilege('anon','public.orxelia_register_prompt_proposal(text)','EXECUTE') then raise exception 'anon execute granted';end if;end$$;
+
+\ir ../review/orxelia_proposal_display_name.sql
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$declare a public.orxelia_proposals; b public.orxelia_proposals;begin
+ a:=public.orxelia_register_prompt_proposal('これは新しい点検管理システムの登録を確認する架空のテストです。');
+ b:=public.orxelia_rename_proposal(a.id,'新しい名前');
+ if b.id<>a.id or b.title<>a.title or b.display_name<>'新しい名前' or b.status<>a.status or b.brief<>a.brief then raise exception 'rename altered other data'; end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+ begin perform public.orxelia_rename_proposal(a.id,'不正'); raise exception 'unauthorized accepted';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
+do $$begin if has_function_privilege('anon','public.orxelia_rename_proposal(uuid,text)','EXECUTE') then raise exception 'anon rename granted'; end if;end$$;
