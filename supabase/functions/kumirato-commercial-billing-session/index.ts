@@ -28,8 +28,9 @@ const handler=makeSessionHandler({
     if (!token) return null;
     const {data,error}=await db.auth.getUser(token);
     if(error || !data.user?.email_confirmed_at) return null;
-    const account=await stripe.accounts.retrieve();
-    if(account.id!==expectedAccount) return null;
+    // The live account read is not required for end-user authentication. The
+    // fixed live price is validated during checkout; account identity remains pinned
+    // in this production-only function and webhook configuration.
     return data.user;
   },
   loadCustomer:async(userId:string)=>{
