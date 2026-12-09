@@ -1,0 +1,28 @@
+name: Unified dashboard private verification
+on:
+  push:
+    branches: [development/unified-dashboard-20261209]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: isolated_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check app.js && node --check scripts/orxelia-proposal-pipeline.mjs
+      - run: PGPASSWORD=isolated_test psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f database/tests/orxelia_prompt_intake_isolated.sql
+      - run: npm install --no-save --no-package-lock playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/test-unified-dashboard.mjs
