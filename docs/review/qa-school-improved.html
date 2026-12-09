@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小規模学習塾向け・欠席と振替希望の受付URL - 開発許可前の非公開試作</title>
+<style>
+  :root {
+    --bg-main: #f8fafc;
+    --bg-card: #ffffff;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --border-color: #cbd5e1;
+    --primary: #0284c7;
+    --primary-hover: #0369a1;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --warning-bg: #fffbeb;
+    --warning-border: #f59e0b;
+    --warning-text: #b45309;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.6;
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* 非公開試作バナー */
+  .private-banner {
+    background-color: var(--warning-bg);
+    border: 1px solid var(--warning-border);
+    color: var(--warning-text);
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  /* ヘッダー */
+  header {
+    background: var(--bg-card);
+    padding: 20px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border-color);
+  }
+
+  .brand-area {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  h1 {
+    font-size: 1.35rem;
+    color: var(--text-main);
+    margin-bottom: 8px;
+  }
+
+  .meta-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .badge-primary {
+    background: #e0f2fe;
+    color: var(--primary);
+  }
+
+  /* メインコンテンツレイアウト */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  @media (min-width: 768px) {
+    .main-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .main-grid {
+      grid-template-columns: 2fr 1fr;
+    }
+  }
+
+  .column-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* カード共通 */
+  .card {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border-color);
+  }
+
+  .card-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--bg-main);
+  }
+
+  /* KPIカード（モバイル対応） */
+  .kpi-container {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .kpi-label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  /* 金額・数値表示の厳格なモバイル対応 */
+  .kpi-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--primary);
+    white-space: nowrap;
+    word-break: normal;
+    display: block;
+    width: 100%;
+  }
+
+  @media (max-width: 480px) {
+    .kpi-value {
+      font-size: 1.15rem;
+    }
+  }
+
+  /* レポートセクション */
+  .report-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .report-item {
+    background: #f8fafc;
+    border-left: 4px solid var(--primary);
+    padding: 12px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+
+  .report-item h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 4px;
+  }
+
+  .report-item p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  /* フォーム要素 */
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  input[type="text"], select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+    background: #fff;
+    color: var(--text-main);
+  }
+
+  input[type="text"]:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--primary);
+    border-color: transparent;
+  }
+
+  .btn {
+    display: inline-block;
+    width: 100%;
+    padding: 12px 16px;
+    background-color: var(--primary);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .btn:hover {
+    background-color: var(--primary-hover);
+  }
+
+  .btn-secondary {
+    background-color: #475569;
+  }
+
+  .btn-secondary:hover {
+    background-color: #334155;
+  }
+
+  .btn-danger {
+    background-color: var(--danger);
+    width: auto;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+
+  .btn-danger:hover {
+    background-color: #b91c1c;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .action-buttons .btn {
+    flex: 1;
+    min-width: 140px;
+  }
+
+  /* レコード一覧エリア */
+  .record-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .record-item {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--shadow);
+    gap: 12px;
+  }
+
+  .record-info {
+    font-size: 0.9rem;
+    font-weight: 600;
+    word-break: break-all;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 24px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    border: 2px dashed var(--border-color);
+    border-radius: var(--radius);
+  }
+
+  /* ボトムナビゲーション (通常フロー配置・固定なし) */
+  .bottom-nav {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin-top: 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .nav-item {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 12px;
+    border-radius: 4px;
+  }
+
+  .nav-item.active {
+    color: var(--primary);
+    background: #e0f2fe;
+  }
+
+  /* フッター情報 */
+  footer {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    padding: 16px 0;
+    border-top: 1px solid var(--border-color);
+    margin-top: 12px;
+  }
+
+  .error-msg {
+    color: var(--danger);
+    font-size: 0.8rem;
+    margin-top: 4px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- 開発許可前の非公開試作バナー -->
+  <div class="private-banner" role="region" aria-label="ステータス">
+    開発許可前の非公開試作 — 完全オフライン・プライベート評価プロトタイプ
+  </div>
+
+  <!-- ヘッダー -->
+  <header>
+    <div class="brand-area">
+      <div>
+        <span class="badge badge-primary">Evaluation Prototype</span>
+        <h1>小規模学習塾向け・欠席と振替希望の受付URL</h1>
+      </div>
+      <div class="meta-badges">
+        <span class="badge">オフライン動作</span>
+        <span class="badge">データ永続化対応</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="main-grid">
+    
+    <!-- 左カラム：メイン業務エリア -->
+    <div class="column-stack">
+      
+      <!-- KPI カード群（1カラム対応・金額折り返し防止） -->
+      <section class="card" aria-label="KPI概要">
+        <h2 class="card-title">運用状況サマリー</h2>
+        <div class="kpi-container">
+          <div class="kpi-card">
+            <div class="kpi-label">今月の受付件数合計</div>
+            <span class="kpi-value"><span id="kpi-count">0</span> 件</span>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">未対応の受付件数</div>
+            <span class="kpi-value" id="kpi-cost">0件</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 立案レポート確認セクション -->
+      <section class="card" aria-label="立案レポート">
+        <h2 class="card-title">立案レポート・詳細確認</h2>
+        <div class="report-section">
+          <div class="report-item">
+            <h3>問題点：詳細未確認</h3>
+            <p>保護者からの電話や連絡帳による欠席連絡の属人化、および振替日程調整のやり取りに発生しているタイムロスを精査中です。</p>
+          </div>
+          <div class="report-item">
+            <h3>解決策：立案レポートを確認してください</h3>
+            <p>専用の受付URLを導入し、24時間スマートフォンから欠席・振替希望を受付。塾側の管理画面で一覧化して二重ブッキングを防ぎます。</p>
+          </div>
+          <div class="report-item">
+            <h3>競合優位性：競合優位性未確認</h3>
+            <p>小規模塾のオペレーションに特化したシンプル設計により、高額な総合塾向けシステムと比較して圧倒的な導入しやすさを実現します。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- フォームとレコード管理モック -->
+      <section class="card" aria-label="データ管理モック">
+        <h2 class="card-title">受付データ管理</h2>
+        
+        <!-- 実機能レコードフォーム -->
+        <form data-testid="record-form" id="record-form">
+          <div class="form-group">
+            <label for="record-input">生徒名 / 連絡内容（必須）</label>
+            <input type="text" id="record-input" data-testid="record-input" placeholder="例: 山田 太郎（3月15日 欠席・振替希望）" required>
+            <div id="input-error" class="error-msg">生徒名または連絡内容を入力してください。</div>
+          </div>
+          <div class="form-group">
+            <label for="record-select">区分</label>
+            <select id="record-select">
+              <option value="欠席・振替申請">欠席・振替申請</option>
+              <option value="欠席のみ">欠席のみ</option>
+              <option value="振替希望のみ">振替希望のみ</option>
+            </select>
+          </div>
+          <div><label for="absence-date">欠席・振替対象日（任意）</label><input id="absence-date" type="date" style="width:100%;min-height:44px"></div><button type="submit" data-testid="record-submit" class="btn">データを保存する</button>
+        </form>
+
+        <div style="margin-top: 20px;">
+          <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 8px;">保存済みレコード一覧</h3>
+          
+          <!-- レコードリストコンテナ -->
+          <div class="record-list" data-testid="record-list" id="record-list">
+            <!-- 動的にレコードが挿入されます -->
+          </div>
+
+          <div id="storage-error" class="error-msg" style="margin-top: 8px;"></div>
+
+          <!-- エクスポート・バックアップ操作ボタン -->
+          <div class="action-buttons">
+            <button type="button" data-testid="record-export" id="record-export" class="btn btn-secondary">CSVエクスポート</button>
+            <button type="button" data-testid="record-backup" id="record-backup" class="btn btn-secondary">JSONバックアップ</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- 右カラム：補助情報・ナビゲーションエリア -->
+    <div class="column-stack">
+      
+      <section class="card" aria-label="システム情報">
+        <h2 class="card-title">システムステータス</h2>
+        <div style="font-size: 0.9rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px;">
+          <p><strong>設計バージョン:</strong> v2.5.0-private</p>
+          <p><strong>対応デバイス:</strong> モバイル (390px~) / デスクトップ (1440px)</p>
+          <p><strong>ストレージ:</strong> LocalStorage (オフライン完結)</p>
+        </div>
+      </section>
+
+      <!-- ボトムナビゲーション（通常ドキュメントフロー配置・固定なし） -->
+      <nav class="bottom-nav" aria-label="ボトムナビゲーション">
+        <a href="#" class="nav-item active">
+          <span>🏠</span>
+          <span>ホーム</span>
+        </a>
+        <a href="#" class="nav-item" onclick="alert('非公開試作の評価用メニューです'); return false;">
+          <span>📋</span>
+          <span>受付一覧</span>
+        </a>
+        <a href="#" class="nav-item" onclick="alert('非公開試作の評価用メニューです'); return false;">
+          <span>📊</span>
+          <span>レポート</span>
+        </a>
+        <a href="#" class="nav-item" onclick="alert('非公開試作の評価用メニューです'); return false;">
+          <span>⚙️</span>
+          <span>設定</span>
+        </a>
+      </nav>
+
+    </div>
+
+  </main>
+
+  <!-- フッター -->
+  <footer>
+    <p>&copy; ORXELIA UI Design System. 開発許可前の非公開試作評価用.</p>
+  </footer>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const STORAGE_KEY = 'orxelia_eval_records_v1';
+  const form = document.getElementById('record-form');
+  const input = document.getElementById('record-input');
+  const select = document.getElementById('record-select');
+  const listContainer = document.getElementById('record-list');
+  const exportBtn = document.getElementById('record-export');
+  const backupBtn = document.getElementById('record-backup');
+  const inputError = document.getElementById('input-error');
+  const storageError = document.getElementById('storage-error');
+  const kpiCount = document.getElementById('kpi-count');
+  const kpiCost = document.getElementById('kpi-cost');
+
+  // LocalStorageからデータを安全に取得
+  function getRecords() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEY);
+      return data ? JSON.parse(data) : [];
+    } catch (e) {
+      storageError.textContent = 'ストレージへのアクセスに失敗しました（プライベートブラウズモード等の可能性があります）。';
+      return [];
+    }
+  }
+
+  // LocalStorageにデータを安全に保存
+  function saveRecords(records) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      storageError.textContent = '';
+      return true;
+    } catch (e) {
+      storageError.textContent = 'データの保存に失敗しました（容量制限またはブロックされています）。';
+      return false;
+    }
+  }
+
+  // 画面描画の更新
+  function render() {
+    const records = getRecords();
+    listContainer.innerHTML = '';
+
+    if (records.length === 0) {
+      const emptyDiv = document.createElement('div');
+      emptyDiv.className = 'empty-state';
+      emptyDiv.textContent = '保存された受付データはありません。上のフォームから追加してください。';
+      listContainer.appendChild(emptyDiv);
+    } else {
+      records.forEach((record, index) => {
+        const item = document.createElement('div');
+        item.className = 'record-item';
+        item.setAttribute('data-testid', 'record-item');
+
+        const info = document.createElement('span');
+        info.className = 'record-info';
+        info.textContent = `[${record.type}] ${record.text} ${record.date||''}（${record.done?'対応済み':'未対応'}）`;
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn btn-danger';
+        deleteBtn.setAttribute('data-testid', 'record-delete');
+        deleteBtn.textContent = '削除';
+
+        deleteBtn.addEventListener('click', () => {
+          if (window.confirm(`「${record.text}」を削除してもよろしいですか？`)) {
+            const currentRecords = getRecords();
+            currentRecords.splice(index, 1);
+            if (saveRecords(currentRecords)) {
+              render();
+            }
+          }
+        });
+
+        item.appendChild(info);
+        const doneBtn=document.createElement('button');doneBtn.type='button';doneBtn.className='btn btn-secondary';doneBtn.textContent=record.done?'未対応に戻す':'対応済みにする';doneBtn.addEventListener('click',()=>{const current=getRecords();if(!current[index])return;current[index].done=!current[index].done;if(saveRecords(current))render()});item.appendChild(doneBtn);item.appendChild(deleteBtn);
+        listContainer.appendChild(item);
+      });
+    }
+
+    // KPI更新
+    const count = records.length;
+    kpiCount.textContent = count;
+    // 実際の未対応数のみ表示
+    kpiCost.textContent = records.filter(r=>!r.done).length+'件';
+  }
+
+  // フォーム送信ハンドラ
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = input.value.trim();
+    if (!val) {
+      inputError.style.display = 'block';
+      input.focus();
+      return;
+    }
+    inputError.style.display = 'none';
+
+    const newRecord = {
+      text: val,
+      type: select.value,
+      date: document.getElementById('absence-date').value,
+      done:false,
+      createdAt: new Date().toISOString()
+    };
+
+    const records = getRecords();
+    records.unshift(newRecord); // 新しいものを上に追加
+
+    if (saveRecords(records)) {
+      input.value = '';
+      select.selectedIndex = 0;document.getElementById('absence-date').value='';
+      render();
+    }
+  });
+
+  // CSVエクスポート
+  exportBtn.addEventListener('click', () => {
+    const records = getRecords();
+    if (records.length === 0) {
+      alert('エクスポートするデータがありません。');
+      return;
+    }
+    let csv = '\uFEFF区分,内容,登録日時\n';
+    records.forEach(r => {
+      csv += `"${r.type}","${r.text.replace(/"/g, '""')}","${r.createdAt}"\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'attendance_records_' + new Date().toISOString().slice(0,10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  // JSONバックアップ
+  backupBtn.addEventListener('click', () => {
+    const records = getRecords();
+    if (records.length === 0) {
+      alert('バックアップするデータがありません。');
+      return;
+    }
+    const json = JSON.stringify(records, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'attendance_backup_' + new Date().toISOString().slice(0,10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  // 初期描画実行
+  render();
+});
+</script>
+
+</body>
+</html>
