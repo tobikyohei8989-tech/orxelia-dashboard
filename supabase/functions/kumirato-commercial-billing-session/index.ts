@@ -2,8 +2,8 @@ import Stripe from 'npm:stripe@23.0.0';
 import {createClient} from 'npm:@supabase/supabase-js@2.95.0';
 import {makeSessionHandler} from './sessions.mjs';
 
-const origin=Deno.env.get('PARTNER_LINK_ORIGIN')||'';
-const priceId=Deno.env.get('PARTNER_LINK_PRICE_ID')||'';
+const origin='https://phenomenal-basbousa-1200eb.netlify.app';
+const priceId='price_1Ua8rmIcxIrtGLMuVxe2xxej';
 const expectedProductId='prod_VbLYIKYlpL0Ktx'; // This fixed live product is the Stripe account-scope check.
 const key=Deno.env.get('PARTNER_LINK_STRIPE_SECRET_KEY')||'';
 const endpoint=Deno.env.get('SUPABASE_URL')||'';
