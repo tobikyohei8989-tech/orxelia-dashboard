@@ -7,7 +7,9 @@ const priceId=Deno.env.get('PARTNER_LINK_PRICE_ID')||'';
 const key=Deno.env.get('PARTNER_LINK_STRIPE_SECRET_KEY')||'';
 const endpoint=Deno.env.get('SUPABASE_URL')||'';
 const serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
-const mode=Deno.env.get('PARTNER_LINK_BILLING_MODE')||'live';
+const mode=Deno.env.get('PARTNER_LINK_BILLING_MODE')||'';
+const expectedAccount=Deno.env.get('KUMIRATO_STRIPE_ACCOUNT_ID')||'';
+if(!/^acct_[A-Za-z0-9]+$/.test(expectedAccount)) throw new Error('Stripe account identity required');
 if (!['test','live'].includes(mode) || !new RegExp('^([sr]k)_'+mode+'_').test(key)) throw new Error('Stripe mode mismatch');
 const testLoopback=mode==='test' && /^([sr]k)_test_/.test(key)
   && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
@@ -22,7 +24,10 @@ const handler=makeSessionHandler({
     const token=request.headers.get('authorization')?.replace(/^Bearer /i,'');
     if (!token) return null;
     const {data,error}=await db.auth.getUser(token);
-    return error || !data.user?.email_confirmed_at ? null : data.user;
+    if(error || !data.user?.email_confirmed_at) return null;
+    const account=await stripe.accounts.retrieve();
+    if(account.id!==expectedAccount) return null;
+    return data.user;
   },
   loadCustomer:async(userId:string)=>{
     const {data:customer,error}=await db.from('orxelia_billing_customers').select('*').eq('registered_by',userId).single();
