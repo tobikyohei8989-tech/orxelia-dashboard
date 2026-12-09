@@ -1,0 +1,14 @@
+{
+  "appId": "example-product",
+  "name": "商品名",
+  "origin": "https://example.invalid",
+  "productPath": "/products/example-product/",
+  "stripeMode": "test",
+  "stripeProductId": "",
+  "stripePriceId": "",
+  "stripePortalConfigurationId": "",
+  "monthlyAmountJpy": 3980,
+  "trialDays": 30,
+  "termsVersion": "draft",
+  "checkoutEnabled": false
+}
