@@ -1226,7 +1226,15 @@ document.addEventListener("click",event=>{
   const id=button.dataset.overview;
   overviewSelection=overviewSelection===id?"":id;
   render();
-  document.querySelector('[data-overview="'+id+'"]')?.focus({preventScroll:true});
+  const target=overviewSelection?document.getElementById("overview-detail"):document.querySelector('[data-overview="'+id+'"]');
+  if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"start",behavior:"instant"});}
+
+});
+document.addEventListener("click",event=>{
+  if(!event.target.closest("[data-overview-close]"))return;
+  const id=overviewSelection;overviewSelection="";render();
+  const card=document.querySelector('[data-overview="'+id+'"]');
+  if(card){card.focus({preventScroll:true});card.scrollIntoView({block:"center",behavior:"instant"});}
 });
 function home() {
   const requiresAction=p=>!isPartnerLinkImplemented(p)&&(p.status==="awaiting_first_approval"||p.status==="development_ready"||(p.status==="awaiting_final_approval"&&["ready","ready_for_approval"].includes(p.sales_review?.recommendation)));
@@ -1276,7 +1284,7 @@ function home() {
     ["research","販売根拠不足",proposalSyncState==="ready"?research.length+"件":"未確認","販売判断を保留中",systems.filter(row=>research.includes(row.proposal))],
     ["blocked","復旧・保留",proposalSyncState==="ready"?blocked.length+"件":"未確認","停止理由の確認",blocked]
   ];
-  const card=(id,label,value,note)=>'<button type="button" class="metric overview-card" data-overview="'+id+'" aria-expanded="'+(overviewSelection===id)+'" aria-controls="overview-detail"><small>'+esc(label)+'</small><b>'+esc(value)+'</b><span>'+esc(note)+'</span></button>';
+  const card=(id,label,value,note)=>'<button type="button" class="metric overview-card" data-overview="'+id+'" aria-expanded="'+(overviewSelection===id)+'" aria-controls="overview-detail"><small>'+esc(label)+'</small><b>'+esc(value)+'</b><span>'+esc(note)+'</span><span style="font-size:.82em;font-weight:700;margin-top:6px">'+(overviewSelection===id?"詳細を閉じる ↑":"詳細を見る ↓")+'</span></button>';
   const selected=cards.find(([id])=>id===overviewSelection);
   const breakdown=selected ? selected[4] ? executiveQuickMatrix(selected[4],selected[1]+'｜システム別の状況') :
     '<div class="panel"><h2>顧客・契約管理</h2><p>KUMIRATOの確定契約・無料期間・支払状況は収支・顧客管理で確認できます。</p><button type="button" data-tab="finance">顧客・契約を確認する</button></div>' : '';
@@ -1284,7 +1292,7 @@ function home() {
     '<section class="overview"><div class="head"><h2>全体の状況</h2><small>'+esc(period)+'</small></div>'+
     '<div class="overview-main">'+cards.slice(0,5).map(row=>card(...row)).join('')+'</div>'+
     '<div class="overview-secondary">'+cards.slice(5).map(row=>card(...row)).join('')+'</div>'+
-    '<section id="overview-detail" aria-live="polite"'+(selected?'':' hidden')+'>'+breakdown+'</section></section>'+
+    '<section id="overview-detail" tabindex="-1" style="scroll-margin-top:110px" aria-live="polite"'+(selected?'':' hidden')+'>'+(selected?'<div style="display:flex;justify-content:flex-end;margin:8px 0"><button type="button" data-overview-close>詳細を閉じる ↑</button></div>':'')+breakdown+'</section></section>'+
     '<section class="priority-section"><div class="head"><h2>あなたがやること</h2><span class="count-pill">'+(proposalSyncState==="ready"?owner.length+openTasks.length+"件":"未確認")+'</span></div>'+
     (ownerRows||taskRows?'<div class="priority-list">'+ownerRows+taskRows+'</div>':savedTasks===null?'':'<div class="empty-state"><strong>'+(proposalSyncState==="ready"?"今すぐ必要な操作はありません":"案件情報を確認できていません")+'</strong></div>')+(savedTasks===null?'<p role="status">端末の実行タスクを読み込めませんでした。</p>':'')+'</section>'+'<p class="executive-goal-note">2027年末目標：10事業・月間純利益100万円｜販売受付中 '+(proposalSyncState==='ready'?selling.length+'事業':'未確認')+'・利益達成率未算定</p>';
 }
