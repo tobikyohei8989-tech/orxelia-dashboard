@@ -608,8 +608,9 @@
         <input type="text" class="form-control" id="inputStaff" placeholder="例: 佐藤" autocomplete="off">
       </div>
       <div class="form-group">
-        <label>提出からの経過日数</label>
+        <label for="inputDays">提出からの経過日数</label>
         <input type="number" class="form-control" id="inputDays" required min="0" value="1" placeholder="例: 5" inputmode="numeric">
+        <label for="inputNext">次回連絡日（空欄なら提出4日後）</label><input type="date" class="form-control" id="inputNext">
       </div>
       <div style="display: flex; gap: 8px; margin-top: 10px;">
         <button type="button" class="btn-secondary" style="flex:1;" onclick="closeAddModal()">キャンセル</button>
@@ -629,7 +630,7 @@
     </div>
     <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
       <button class="btn-primary" onclick="copyPromptMessage()">📋 催促メッセージをコピー</button>
-      <button class="btn-secondary" onclick="markAsResolved()">✅ 追客完了（リストから除外/日数リセット）</button>
+      <button class="btn-secondary" onclick="markAsResolved()">✅ 追客完了（対応済みにする）</button>
       <button class="btn-danger" onclick="confirmDeleteRecord()" style="background:none; color:var(--danger); border:1px solid var(--danger);">🗑️ この案件を削除</button>
       <button type="button" class="btn-secondary" onclick="closeActionModal()" style="margin-top: 4px;">閉じる</button>
     </div>
@@ -649,6 +650,12 @@
   let selectedRecordId = null;
   let isComposing = false; // IME入力中フラグ
 
+function todayISO(now=new Date()){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);}
+function shiftISO(iso,days){const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
+function normalizeRecord(r,today=todayISO()){const submitted=r.submittedOn||shiftISO(today,-Math.max(0,Number(r.days)||0));return {...r,submittedOn:submitted,nextContact:r.nextContact||shiftISO(submitted,4)};}
+function isDue(r,today=todayISO()){return !r.resolved&&normalizeRecord(r,today).nextContact<=today;}
+function elapsed(r,today=todayISO()){return Math.max(0,Math.round((Date.parse(today)-Date.parse(normalizeRecord(r,today).submittedOn))/86400000));}
+
   // 初期化
   function initApp() {
     try {
@@ -662,9 +669,11 @@
     } catch(e) {
       records = INITIAL_DATA;
     }
+    records=records.map(r=>normalizeRecord(r));
+    saveStorage();
     render();
     updateClock();
-    setInterval(updateClock, 60000);
+    setInterval(()=>{updateClock();render();},60000);
 
     // IME変換中のフォーム再描画抑止
     document.addEventListener('compositionstart', () => { isComposing = true; });
@@ -704,10 +713,10 @@
   function toggleFilter() {
     if(currentFilter === 'all') {
       currentFilter = 'urgent';
-      document.getElementById('filter-label').textContent = '表示: 要注意(4日以上) ▾';
+      document.getElementById('filter-label').textContent = '表示: 要注意（連絡日到来） ▾';
     } else if(currentFilter === 'urgent') {
       currentFilter = 'warning';
-      document.getElementById('filter-label').textContent = '表示: 注意(3日以内) ▾';
+      document.getElementById('filter-label').textContent = '表示: 連絡予定（未到来） ▾';
     } else {
       currentFilter = 'all';
       document.getElementById('filter-label').textContent = '表示: すべて ▾';
@@ -725,7 +734,7 @@
 
     let urgentCount = 0;
     records.forEach(r => {
-      if(!r.resolved && r.days >= 4) urgentCount++;
+      if(isDue(r)) urgentCount++;
     });
     
     const kpiUrgent = document.getElementById('kpi-urgent');
@@ -735,8 +744,8 @@
 
     // フィルタ適用
     let filtered = records.filter(r => {
-      if(currentFilter === 'urgent') return !r.resolved && r.days >= 4;
-      if(currentFilter === 'warning') return !r.resolved && r.days < 4;
+      if(currentFilter === 'urgent') return isDue(r);
+      if(currentFilter === 'warning') return !r.resolved && !isDue(r);
       return true;
     });
 
@@ -747,15 +756,15 @@
 
     filtered.forEach(r => {
       let statusClass = 'normal';
-      let badgeText = `提出後 ${r.days}日経過`;
+      let badgeText = `提出後 ${elapsed(r)}日経過 ／ 次回 ${normalizeRecord(r).nextContact}`;
       let cardClass = 'normal';
       let icon = 'ℹ️';
 
-      if(r.resolved) { badgeText='対応済み'; } else if(r.days >= 4) {
+      if(r.resolved) { badgeText='対応済み'; } else if(isDue(r)) {
         statusClass = 'danger';
         cardClass = 'urgent';
         icon = '⚠️';
-      } else if(r.days > 0) {
+      } else if(!r.resolved) {
         statusClass = 'warning';
         cardClass = 'warning';
         icon = '❗';
@@ -814,7 +823,9 @@
       project: projectInput,
       amount: Number(amountInput),
       staff: staffInput || '未設定',
-      days: Number(daysInput)
+      days: Number(daysInput),
+      submittedOn:shiftISO(todayISO(),-Number(daysInput)),
+      nextContact:document.getElementById('inputNext').value||shiftISO(todayISO(),4-Number(daysInput))
     };
     
     records.unshift(newRecord);
@@ -829,7 +840,7 @@
     if(!r) return;
 
     document.getElementById('actionModalTitle').textContent = r.client;
-    document.getElementById('actionModalDesc').textContent = `${r.project} (提出後 ${r.days}日経過)`;
+    document.getElementById('actionModalDesc').textContent = `${r.project} (提出後 ${elapsed(r)}日経過・次回連絡 ${normalizeRecord(r).nextContact})`;
     document.getElementById('actionModalTemplate').innerHTML = `
       <strong>【催促メール文面案】</strong><br>
       いつも大変お世話になっております。<br>
@@ -898,7 +909,7 @@
 
   function confirmResetData() {
     if(confirm('すべてのデータを初期状態に戻しますか？この操作は元に戻せません。')) {
-      records = INITIAL_DATA.map(r=>({...r}));
+      records = INITIAL_DATA.map(r=>normalizeRecord(r));
       saveStorage();
       render();
       alert('データを初期化しました。');
@@ -922,10 +933,10 @@
 
   function exportCSV() {
     try {
-      let csv = '\uFEFFID,顧客名,案件名,金額,担当者,経過日数,状態\n';
+      let csv = '\uFEFFID,顧客名,案件名,金額,担当者,経過日数,状態,提出日,次回連絡日\n';
       records.forEach(r => {
         const field=v=>{let t=String(v??"");if(/^[=+\-@\t\r\n]/.test(t))t="\u0027"+t;return '"'+t.replace(/"/g,'""')+'"';};
-        csv += [field(r.id),field(r.client),field(r.project),r.amount,field(r.staff),r.days,r.resolved?"対応済み":"未対応"].join(",")+"\n";
+        csv += [field(r.id),field(r.client),field(r.project),r.amount,field(r.staff),elapsed(r),r.resolved?"対応済み":"未対応",field(normalizeRecord(r).submittedOn),field(normalizeRecord(r).nextContact)].join(",")+"\n";
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
