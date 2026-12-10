@@ -624,7 +624,7 @@
 <div class="modal-overlay" id="actionModal">
   <div class="modal-content">
     <div class="modal-title" id="actionModalTitle">案件アクション</div>
-    <p id="actionModalDesc" style="font-size: 13px; color: var(--text-muted);"></p>
+    <p id="actionModalDesc" style="font-size: 13px; color: var(--text-muted);"></p><label for="editNextContact">次回連絡日を変更・再開</label><input type="date" id="editNextContact" class="form-control"><button type="button" class="btn-secondary" onclick="rescheduleSelected()">予定を保存して追客再開</button>
     <div style="background-color: var(--bg); padding: 10px; border-radius: 8px; font-size: 13px; border: 1px solid var(--border);" id="actionModalTemplate">
       <!-- テンプレート文章 -->
     </div>
@@ -653,6 +653,8 @@
 function todayISO(now=new Date()){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);}
 function shiftISO(iso,days){const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
 function normalizeRecord(r,today=todayISO()){const submitted=r.submittedOn||shiftISO(today,-Math.max(0,Number(r.days)||0));return {...r,submittedOn:submitted,nextContact:r.nextContact||shiftISO(submitted,4)};}
+function validISO(value){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;}
+function rescheduleRecord(r,date,today=todayISO()){if(!validISO(date)||date<today)return null;return {...normalizeRecord(r,today),nextContact:date,resolved:false};}
 function isDue(r,today=todayISO()){return !r.resolved&&normalizeRecord(r,today).nextContact<=today;}
 function elapsed(r,today=todayISO()){return Math.max(0,Math.round((Date.parse(today)-Date.parse(normalizeRecord(r,today).submittedOn))/86400000));}
 
@@ -754,6 +756,7 @@ function elapsed(r,today=todayISO()){return Math.max(0,Math.round((Date.parse(to
       return;
     }
 
+    filtered.sort((a,b)=>Number(!!a.resolved)-Number(!!b.resolved)||normalizeRecord(a).nextContact.localeCompare(normalizeRecord(b).nextContact));
     filtered.forEach(r => {
       let statusClass = 'normal';
       let badgeText = `提出後 ${elapsed(r)}日経過 ／ 次回 ${normalizeRecord(r).nextContact}`;
@@ -839,6 +842,8 @@ function elapsed(r,today=todayISO()){return Math.max(0,Math.round((Date.parse(to
     const r = records.find(item => item.id === id);
     if(!r) return;
 
+    document.getElementById('editNextContact').min=todayISO();
+    document.getElementById('editNextContact').value=normalizeRecord(r).nextContact<todayISO()?todayISO():normalizeRecord(r).nextContact;
     document.getElementById('actionModalTitle').textContent = r.client;
     document.getElementById('actionModalDesc').textContent = `${r.project} (提出後 ${elapsed(r)}日経過・次回連絡 ${normalizeRecord(r).nextContact})`;
     document.getElementById('actionModalTemplate').innerHTML = `
@@ -887,6 +892,7 @@ function elapsed(r,today=todayISO()){return Math.max(0,Math.round((Date.parse(to
     document.body.removeChild(textArea);
   }
 
+  function rescheduleSelected(){const i=records.findIndex(r=>r.id===selectedRecordId);if(i<0)return;const next=rescheduleRecord(records[i],document.getElementById('editNextContact').value);if(!next){alert('本日以降の有効な日付を選択してください。');return;}records[i]=next;saveStorage();closeActionModal();render();}
   function markAsResolved() {
     const r = records.find(item => item.id === selectedRecordId);
     if(r) {
