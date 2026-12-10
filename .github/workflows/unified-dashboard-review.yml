@@ -1,7 +1,7 @@
 name: Unified dashboard private verification
 on:
   push:
-    branches: [development/unified-dashboard-20261209, development/proposal-display-name-20261209]
+    branches: [development/unified-dashboard-20261209, development/proposal-display-name-20261209, development/dashboard-audit-20261210]
 permissions:
   contents: read
 jobs:
