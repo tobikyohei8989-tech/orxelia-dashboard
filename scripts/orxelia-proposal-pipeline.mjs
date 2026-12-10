@@ -289,18 +289,20 @@ try{
  }else if(proposal.status==='awaiting_final_approval'){
   // Research triage is NOT a verified sales approval. Never manufacture evidence.
   const missing=Array.isArray(proposal.sales_review?.items)?[...proposal.sales_review.items]:[];
-  missing.push('顧客獲得経路の一次情報（SEO、SNS、紹介、直販）とその再現性','顧客獲得単価CAC、継続率、解約率、回収期間の実測または明示した仮説','競合の販売導線・無料代替・販売困難時の撤退条件');
+  const postLaunchMetrics=['実契約数','実測CAC','30/90日継続率','実測解約率','実利益','顧客満足度'];
+  const preLaunchEvidence=['公式競合・代替の比較','価格・採算仮説と停止条件','主要機能・実機・法務・決済・権限の必須確認'];
+  missing.push('顧客獲得経路の一次情報（SEO、SNS、紹介、直販）とその再現性','顧客獲得費・継続率・解約率・回収期間の明示した仮説（実測は販売後）','競合の販売導線・無料代替・販売困難時の撤退条件');
   const evidenceFingerprint=createHash('sha256').update(JSON.stringify([brief(proposal),missing,proposal.test_report,proposal.brief?.stripe_registration])).digest('hex');
   if(proposal.sales_review?.research_input_fingerprint===evidenceFingerprint && proposal.sales_review?.research_plan){
    await update(proposal.id,{sales_review:{...proposal.sales_review,last_researched_at:new Date().toISOString()}},'awaiting_final_approval');
    console.log('Unchanged evidence: existing research plan retained; no AI call');
   } else {
   const guidance=await model('You are an internal research planner for ORXELIA. Business: '+brief(proposal)+' Missing evidence: '+JSON.stringify(missing)+'. Return a concise Japanese checklist for each gap: specific primary sources to verify, reproducible tests, and next steps. Include a Japanese pre-sale legal checklist tailored to the proposal: permissions, trademark, copyright, terms, personal data, sales disclosures and security. For each, identify draft documents, official authorities or evidence to check, and unresolved questions. Then propose 2 low-cost acquisition experiments with measurable success and stop conditions, distinguishing facts from hypotheses. Do NOT claim web browsing, tests, customers, legal clearance, or verification. No invented URLs. Do not approve sales.',2500);
-  await update(proposal.id,{sales_review:{...proposal.sales_review,recommendation:'needs_evidence',last_researched_at:new Date().toISOString(),research_input_fingerprint:evidenceFingerprint,research_plan:guidance.slice(0,6000),note:'AIが不足根拠の調査計画を更新しました。実証資料・実機テストは未完了のため販売承認不可。'}},'awaiting_final_approval');
+  await update(proposal.id,{sales_review:{...proposal.sales_review,recommendation:'needs_evidence',pre_launch_evidence:preLaunchEvidence,post_launch_metrics:postLaunchMetrics,last_researched_at:new Date().toISOString(),research_input_fingerprint:evidenceFingerprint,research_plan:guidance.slice(0,6000),note:'AIが不足根拠の調査計画を更新しました。実証資料・実機テストは未完了のため販売承認不可。'}},'awaiting_final_approval');
   console.log('Research plan refreshed; sales remains blocked',proposal.id);
   }
  }else if(proposal.status==='sales_review_requested'){
-  await update(proposal.id,{status:'awaiting_final_approval',sales_review:{...proposal.sales_review,recommendation:'needs_evidence',items:['Distribution channel evidence and low-cost acquisition experiment','CAC, retention, payback and stop conditions','iPhone real-device tests','end-to-end functional testing','customer demand and competitive advantage','legal and privacy review','payment, cancellation and support design','pricing and margin verification'],note:'Sales is NOT ready. Final approval button remains disabled until verified evidence exists.'}},'sales_review_requested');
+  await update(proposal.id,{status:'awaiting_final_approval',sales_review:{...proposal.sales_review,recommendation:'needs_evidence',items:['Distribution channel evidence and low-cost acquisition experiment','Pre-launch CAC and retention assumptions, payback and stop conditions','iPhone real-device tests','end-to-end functional testing','customer demand and competitive advantage','legal and privacy review','payment, cancellation and support design','pricing and margin verification'],post_launch_metrics:['実契約数','実測CAC','30/90日継続率','実測解約率','実利益','顧客満足度'],note:'販売前の必須根拠は未確認。販売後の実測は別管理。安全・法務・決済の承認条件は維持。'}},'sales_review_requested');
   console.log('Sales review saved: evidence missing, not ready for final approval');
  }
 } catch (error) {
