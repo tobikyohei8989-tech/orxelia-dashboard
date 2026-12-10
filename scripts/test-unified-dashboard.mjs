@@ -42,6 +42,13 @@ try {
   await preview.locator('summary').click();assert(await preview.evaluate(e=>e.open));
   await page.getByRole('button',{name:'ホーム',exact:true}).click();
   await page.getByRole('heading',{name:'全体の状況'}).waitFor();
+  await page.locator('[data-overview="developing"]').click();
+  await page.locator('#overview-detail').waitFor({state:'visible'});
+  assert.equal(await page.locator('[data-overview="developing"]').getAttribute('aria-expanded'),'true');
+  assert(await page.locator('#overview-detail').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.top<innerHeight}));
+  await page.locator('[data-overview-close]').click();
+  await page.locator('#overview-detail').waitFor({state:'hidden'});
+  assert.equal(await page.locator('[data-overview="developing"]').getAttribute('aria-expanded'),'false');
   syncFail=true;await page.evaluate(()=>window.orxeliaSync.run());
   await page.locator('#proposal-sync-notice').getByText(/同期に失敗/).waitFor();
   assert.match(await page.locator('[data-overview="selling"]').innerText(),/未確認/);
