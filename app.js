@@ -1850,12 +1850,11 @@ const sync = (() => {
     if(!confirm("「"+chosen.title+"」を最優先にしますか？ 販売・公開は承認しません。")){render();return}
     event.target.disabled=true;
     try{
-      for(const p of orxeliaTrialProposals.filter(p=>!isCommercialOpen(p))){
-        const newRank=p.id===selectedId?1:(Number(p.brief?.priority_rank)===1?2:Number(p.brief?.priority_rank)||99);
-        if(Number(p.brief?.priority_rank)===newRank)continue;
-        const brief={...p.brief,priority_rank:newRank,priority_mode:"user_selected",priority_updated_at:new Date().toISOString()};
-        await request("/rest/v1/orxelia_proposals?id=eq."+encodeURIComponent(p.id)+"&owner_id=eq."+encodeURIComponent(session.user.id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({brief})});
-        p.brief=brief;
+      const changed=await request("/rest/v1/rpc/orxelia_set_proposal_priority",{method:"POST",body:JSON.stringify({p_id:selectedId})});
+      if(!Array.isArray(changed)||!changed.some(p=>p.id===selectedId&&Number(p.brief?.priority_rank)===1))throw Error("Priority save not confirmed");
+      for(const row of changed){
+        const p=orxeliaTrialProposals.find(p=>p.id===row.id);
+        if(p)p.brief=row.brief;
       }
       render();
     }catch(error){alert("優先順位の保存に失敗しました。同期を再読み込みしてください。");console.error(error);render()}
