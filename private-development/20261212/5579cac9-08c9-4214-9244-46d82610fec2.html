@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>蔵右衛門風 施工写真台帳・撮影管理システム</title>
+<style>
+  :root {
+    --primary: #1b3b6f;
+    --primary-dark: #122645;
+    --accent: #218380;
+    --bg-main: #f4f6f9;
+    --surface: #ffffff;
+    --text-main: #22252a;
+    --text-muted: #5c6b73;
+    --border: #ccd6dd;
+    --danger: #d9534f;
+    --success: #28a745;
+    --warning: #f0ad4e;
+    --radius: 8px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.5;
+    padding: 12px;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    background: var(--surface);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  header.app-header {
+    background: var(--primary);
+    color: white;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .app-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .app-subtitle {
+    font-size: 12px;
+    opacity: 0.9;
+  }
+
+  .app-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  @media (min-width: 900px) {
+    .app-body {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+      padding: 16px;
+      align-items: start;
+    }
+  }
+
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 2px solid var(--bg-main);
+    padding-bottom: 6px;
+  }
+
+  .form-group {
+    margin-bottom: 10px;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: var(--text-main);
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text-main);
+    min-height: 42px;
+  }
+
+  .form-control:focus {
+    outline: 2px solid var(--primary);
+    border-color: var(--primary);
+  }
+
+  .btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    background-color: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .btn:hover {
+    background-color: var(--primary-dark);
+  }
+
+  .btn-accent {
+    background-color: var(--accent);
+  }
+  .btn-accent:hover {
+    background-color: #17605d;
+  }
+
+  .btn-secondary {
+    background-color: #6c757d;
+  }
+  .btn-secondary:hover {
+    background-color: #5a6268;
+  }
+
+  .btn-danger {
+    background-color: var(--danger);
+  }
+  .btn-danger:hover {
+    background-color: #bd2130;
+  }
+
+  .btn-success {
+    background-color: var(--success);
+  }
+  .btn-success:hover {
+    background-color: #1e7e34;
+  }
+
+  .btn-sm {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 12px;
+    width: auto;
+  }
+
+  .record-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .record-item {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  @media (min-width: 481px) {
+    .record-item {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+    }
+  }
+
+  .record-info h4 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  .record-info p {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .record-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 20px 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+    background: var(--bg-main);
+    border-radius: 6px;
+    border: 2px dashed var(--border);
+  }
+
+  .notice-box {
+    background-color: #fff8e1;
+    border: 1px solid #ffe0b2;
+    border-left: 4px solid var(--warning);
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #5d4037;
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+
+  .notice-box ul {
+    margin-left: 18px;
+    margin-top: 4px;
+  }
+
+  .notice-box li {
+    margin-bottom: 2px;
+  }
+
+  .camera-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+
+  .camera-viewfinder {
+    width: 100%;
+    max-width: 600px;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  .blackboard-overlay {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    background: rgba(0, 40, 80, 0.85);
+    border: 2px solid #ffcc00;
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    pointer-events: none;
+  }
+
+  .blackboard-row {
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .error-message {
+    background-color: #f8d7da;
+    color: #721c24;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 10px;
+    border: 1px solid #f5c6cb;
+  }
+
+  .bottom-nav {
+    background: var(--primary-dark);
+    color: #fff;
+    padding: 12px;
+    margin-top: 16px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+    gap: 4px;
+    border-radius: 0 0 10px 10px;
+  }
+
+  .nav-item {
+    font-size: 11px;
+    color: #b0c4de;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 4px;
+  }
+
+  .nav-item.active {
+    color: #fff;
+    background: rgba(255,255,255,0.15);
+    font-weight: 700;
+  }
+
+  .checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin-top: 6px;
+    cursor: pointer;
+  }
+
+  .checkbox-group input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <header class="app-header">
+    <h1 class="app-title">蔵右衛門風 施工写真管理システム</h1>
+    <p class="app-subtitle">現場名・会社名・作業内容を写真黒板として合成・簡単撮影</p>
+  </header>
+
+  <div class="app-body">
+    
+    <!-- Left Column: Setup & Export -->
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+      
+      <!-- Global Meta Information -->
+      <div class="section-card">
+        <h2 class="section-title"><span>🏢</span> 現場・会社情報設定 (黒板用)</h2>
+        <div class="form-group">
+          <label class="form-label" for="global-site-name">現場名（工事名称）</label>
+          <input type="text" id="global-site-name" class="form-control" placeholder="例: 〇〇ビル空調設備改修工事">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="global-company-name">施工会社名</label>
+          <input type="text" id="global-company-name" class="form-control" placeholder="例: 株式会社 〇〇冷熱">
+        </div>
+      </div>
+
+      <!-- General Guidelines & Custom Notes -->
+      <div class="section-card">
+        <h2 class="section-title"><span>⚠️</span> 公共工事・施工撮影の注意事項</h2>
+        <div class="notice-box">
+          <strong>【共通遵守事項】</strong>
+          <ul>
+            <li>作業員のヘルメット・安全帯・手袋の着用を確認</li>
+            <li>新設機器の撮影時は必ず<strong>ブルーシートの上</strong>で撮影すること</li>
+            <li>耐圧試験等の項目では、圧力計の数値および<strong>24時間経過後</strong>の状態がわかるように撮影</li>
+          </ul>
+        </div>
+        
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label" for="global-custom-note">備考・現場独自ルール（黒板追加用）</label>
+          <input type="text" id="global-custom-note" class="form-control" placeholder="例: 指定カラーコーン配置必須・特記事項あり">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="checkbox-group">
+            <input type="checkbox" id="global-show-timestamp" checked>
+            <span>黒板に撮影日時（日時秒）を記載する</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- System Status / Export & Backup -->
+      <div class="section-card">
+        <h2 class="section-title"><span>💾</span> データ出力・バックアップ</h2>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <button type="button" id="record-export" data-testid="record-export" class="btn btn-secondary btn-sm">CSVエクスポート</button>
+          <button type="button" id="record-backup" data-testid="record-backup" class="btn btn-accent btn-sm">JSONバックアップ</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Record Form & List -->
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+
+      <!-- Record Form -->
+      <div class="section-card">
+        <h2 class="section-title"><span>📝</span> 撮影リスト項目 追加</h2>
+        <div id="form-error" class="error-message" style="display: none;" role="alert"></div>
+        
+        <form id="record-form" data-testid="record-form">
+          <div class="form-group">
+            <label class="form-label" for="record-input">作業内容（写真黒板・部位名） <span style="color:var(--danger)">*必須</span></label>
+            <input type="text" id="record-input" data-testid="record-input" class="form-control" placeholder="例: 1F 既存室内機 撤去前状況" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="work-category">工種カテゴリ</label>
+            <select id="work-category" class="form-control">
+              <option value="施工前現況">施工前現況</option>
+              <option value="配管・機器据付">配管・機器据付</option>
+              <option value="試験・検査">試験・検査（耐圧・気密等）</option>
+              <option value="施工完了">施工完了</option>
+            </select>
+          </div>
+          <button type="submit" id="record-submit" data-testid="record-submit" class="btn">撮影リストへ追加する</button>
+        </form>
+      </div>
+
+      <!-- Record List & Direct Camera Trigger -->
+      <div class="section-card">
+        <h2 class="section-title"><span>📸</span> 撮影対象リスト（リストから直接撮影）</h2>
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+          リストの「撮影する」ボタンを押すと、注意事項や現場情報を網羅した黒板付きカメラが起動します。
+        </p>
+        
+        <div id="record-list" data-testid="record-list" class="record-list">
+          <!-- Dynamically populated records -->
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation in Normal Document Flow -->
+  <nav class="bottom-nav" aria-label="ボトムナビゲーション">
+    <a href="#" class="nav-item active" aria-current="page">
+      <span>🏠</span>
+      <span>ホーム</span>
+    </a>
+    <a href="#" class="nav-item">
+      <span>☑️</span>
+      <span>撮影リスト</span>
+    </a>
+    <a href="#" class="nav-item">
+      <span>⚙️</span>
+      <span>設定</span>
+    </a>
+  </nav>
+
+</div>
+
+<!-- Camera Modal Overlay (Hidden by default) -->
+<div id="camera-modal" class="camera-overlay" style="display: none;">
+  <div class="camera-viewfinder">
+    <div style="background:#111; color:#fff; padding:8px 12px; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
+      <span>蔵右衛門風 黒板合成カメラ (注意事項・独自ルール反映)</span>
+      <button type="button" id="camera-close" class="btn btn-sm btn-danger" style="min-height:28px; padding:2px 8px;">閉じる</button>
+    </div>
+    <div style="position: relative; width: 100%; background: #000; min-height: 240px; display: flex; justify-content: center; align-items: center;">
+      <video id="camera-video" autoplay playsinline style="width: 100%; max-height: 50vh; object-fit: cover;"></video>
+      <canvas id="camera-snapshot-canvas" style="display: none;"></canvas>
+      
+      <!-- Live Blackboard Overlay on Camera -->
+      <div class="blackboard-overlay" id="live-blackboard">
+        <div class="blackboard-row" id="bb-site">現場名: --</div>
+        <div class="blackboard-row" id="bb-company">会社名: --</div>
+        <div class="blackboard-row" id="bb-work">作業内容: --</div>
+        <div class="blackboard-row" id="bb-note">注意事項: ヘルメット・手袋着用/ブルーシート上</div>
+        <div class="blackboard-row" id="bb-custom" style="display:none;">備考: --</div>
+        <div class="blackboard-row" id="bb-date">撮影日時: --</div>
+      </div>
+    </div>
+    <div style="background:#222; padding:12px; text-align:center;">
+      <button type="button" id="camera-shutter" class="btn btn-success" style="font-size:16px;">📷 この内容で写真を撮影・保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const STORAGE_KEY = 'orxelia_kurayemon_records_v2';
+    const META_STORAGE_KEY = 'orxelia_kurayemon_meta_v2';
+    
+    const DEFAULT_RECORDS = [
+      { id: 'rec-1', name: '1F 既存室内機 撤去前全景 (ヘルメット・手袋確認)', category: '施工前現況', status: '未撮影', photoData: '' },
+      { id: 'rec-2', name: '新設室内機据付 (ブルーシート上での作業確認)', category: '配管・機器据付', status: '未撮影', photoData: '' },
+      { id: 'rec-3', name: '耐圧気密試験 圧力保持24時間後確認', category: '試験・検査', status: '未撮影', photoData: '' }
+    ];
+
+    let currentActiveRecordId = null;
+    let videoStream = null;
+
+    let storageReadable=true;
+    function getRecords() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        if (!data) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_RECORDS));
+          return DEFAULT_RECORDS;
+        }
+        const parsed=JSON.parse(data);if(!Array.isArray(parsed))throw Error("invalid records");return parsed;
+      } catch (e) {
+        storageReadable=false;showError("保存データを読み込めません。上書きを停止しました。");return [];
+      }
+    }
+
+    function saveRecords(records) {
+      if(!storageReadable)return false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));return true;
+      } catch (e) {
+        showError('ストレージへの保存に失敗しました。');return false;
+      }
+    }
+
+    function getMeta() {
+      try {
+        const data = localStorage.getItem(META_STORAGE_KEY);
+        if (!data) return { siteName: '〇〇ビル空調設備改修工事', companyName: '株式会社 〇〇冷熱', customNote: '', showTimestamp: true };
+        return JSON.parse(data);
+      } catch (e) {
+        return { siteName: '', companyName: '', customNote: '', showTimestamp: true };
+      }
+    }
+
+    function saveMeta(meta) {
+      try {
+        localStorage.setItem(META_STORAGE_KEY, JSON.stringify(meta));
+      } catch (e) {}
+    }
+
+    function showError(msg) {
+      const errBox = document.getElementById('form-error');
+      if (errBox) {
+        errBox.textContent = msg;
+        errBox.style.display = 'block';
+        setTimeout(() => { errBox.style.display = 'none'; }, 5000);
+      }
+    }
+
+    function renderApp() {
+      const records = getRecords();
+      const listContainer = document.getElementById('record-list');
+      if (!listContainer) return;
+
+      if (records.length === 0) {
+        listContainer.innerHTML = '<div class="empty-state">撮影リストがありません。上のフォームから項目を追加してください。</div>';
+        return;
+      }
+
+      listContainer.innerHTML = '';
+      records.forEach((record) => {
+        const item = document.createElement('div');
+        item.className = 'record-item';
+        item.setAttribute('data-testid', 'record-item');
+
+        const isShot = record.status === '撮影済';
+        const statusColor = isShot ? 'var(--success)' : 'var(--danger)';
+        const statusText = isShot ? '✓ 撮影済' : '❌ 未撮影';
+
+        let thumbnailHTML = '';
+        if (isShot && record.photoData) {
+          thumbnailHTML = `<div style="margin-top:4px;"><img src="${record.photoData}" alt="撮影写真" style="width:60px; height:45px; object-fit:cover; border-radius:4px; border:1px solid var(--border);"></div>`;
+        }
+
+        item.innerHTML = `
+          <div class="record-info">
+            <h4>${escapeHTML(record.name)}</h4>
+            <p>工種: ${escapeHTML(record.category)} | 状態: <span style="color: ${statusColor}; font-weight:700;">${statusText}</span></p>
+            ${thumbnailHTML}
+          </div>
+          <div class="record-actions">
+            <button type="button" data-testid="record-shoot" data-id="${record.id}" class="btn btn-sm btn-success">📸 撮影する</button>
+            <button type="button" data-testid="record-delete" data-id="${record.id}" class="btn btn-sm btn-danger">削除</button>
+          </div>
+        `;
+        listContainer.appendChild(item);
+      });
+
+      // Bind shoot buttons
+      listContainer.querySelectorAll('[data-testid="record-shoot"]').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const id = this.getAttribute('data-id');
+          openCameraModal(id);
+        });
+      });
+
+      // Bind delete buttons
+      listContainer.querySelectorAll('[data-testid="record-delete"]').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const id = this.getAttribute('data-id');
+          const target = records.find(r => r.id === id);
+          const nameStr = target ? `「${target.name}」` : 'この項目';
+          
+          if (window.confirm(`${nameStr} を削除してもよろしいですか？`)) {
+            const updated = records.filter(r => r.id !== id);
+            if(!saveRecords(updated))return;
+            renderApp();
+          }
+        });
+      });
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str.replace(/[&<>'"]/g, 
+        tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+      );
+    }
+
+    // Initialize meta inputs
+    const siteInput = document.getElementById('global-site-name');
+    const compInput = document.getElementById('global-company-name');
+    const noteInput = document.getElementById('global-custom-note');
+    const timestampCheck = document.getElementById('global-show-timestamp');
+
+    const meta = getMeta();
+    if (siteInput) siteInput.value = meta.siteName || '';
+    if (compInput) compInput.value = meta.companyName || '';
+    if (noteInput) noteInput.value = meta.customNote || '';
+    if (timestampCheck) timestampCheck.checked = meta.showTimestamp !== false;
+
+    // CRITICAL: Prevent re-rendering during typing to ensure reliable iPhone IME composition & input
+    if (siteInput) {
+      siteInput.addEventListener('input', function() {
+        const m = getMeta();
+        m.siteName = siteInput.value;
+        saveMeta(m);
+      });
+    }
+
+    if (compInput) {
+      compInput.addEventListener('input', function() {
+        const m = getMeta();
+        m.companyName = compInput.value;
+        saveMeta(m);
+      });
+    }
+
+    if (noteInput) {
+      noteInput.addEventListener('input', function() {
+        const m = getMeta();
+        m.customNote = noteInput.value;
+        saveMeta(m);
+      });
+    }
+
+    if (timestampCheck) {
+      timestampCheck.addEventListener('change', function() {
+        const m = getMeta();
+        m.showTimestamp = timestampCheck.checked;
+        saveMeta(m);
+      });
+    }
+
+    // Form Submit Handler
+    const form = document.getElementById('record-form');
+    if (form) {
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const input = document.getElementById('record-input');
+        const categorySelect = document.getElementById('work-category');
+
+        const nameValue = input.value.trim();
+        if (!nameValue) {
+          showError('作業内容を入力してください。');
+          input.focus();
+          return;
+        }
+
+        const newRecord = {
+          id: 'rec-' + Date.now() + '-' + Math.floor(Math.random()*1000),
+          name: nameValue,
+          category: categorySelect ? categorySelect.value : '施工前現況',
+          status: '未撮影',
+          photoData: ''
+        };
+
+        const records = getRecords();
+        records.unshift(newRecord);
+        if(!saveRecords(records))return;
+
+        input.value = '';
+        renderApp();
+      });
+    }
+
+    // Camera Modal Functions
+    async function openCameraModal(recordId) {
+      currentActiveRecordId = recordId;
+      const records = getRecords();
+      const record = records.find(r => r.id === recordId);
+      const metaInfo = getMeta();
+
+      // Update live blackboard text
+      document.getElementById('bb-site').textContent = '現場名: ' + (metaInfo.siteName || '未設定');
+      document.getElementById('bb-company').textContent = '会社名: ' + (metaInfo.companyName || '未設定');
+      document.getElementById('bb-work').textContent = '作業内容: ' + (record ? record.name : '未設定');
+      document.getElementById('bb-note').textContent = '注意事項: ヘルメット・手袋着用 / ブルーシート上 / 24h確認';
+
+      const customRow = document.getElementById('bb-custom');
+      if (metaInfo.customNote && metaInfo.customNote.trim() !== '') {
+        customRow.textContent = '備考(独自): ' + metaInfo.customNote;
+        customRow.style.display = 'block';
+      } else {
+        customRow.style.display = 'none';
+      }
+
+      const dateRow = document.getElementById('bb-date');
+      if (metaInfo.showTimestamp !== false) {
+        const now = new Date();
+        const dateStr = now.getFullYear() + '/' + (now.getMonth()+1) + '/' + now.getDate() + ' ' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
+        dateRow.textContent = '撮影日時: ' + dateStr;
+        dateRow.style.display = 'block';
+      } else {
+        dateRow.style.display = 'none';
+      }
+
+      const modal = document.getElementById('camera-modal');
+      modal.style.display = 'flex';
+
+      const video = document.getElementById('camera-video');
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        video.srcObject = videoStream;
+      } catch (err) {
+        console.warn('Camera access denied or unavailable, using simulation canvas.');
+      }
+    }
+
+    function closeCameraModal() {
+      const modal = document.getElementById('camera-modal');
+      modal.style.display = 'none';
+      if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        videoStream = null;
+      }
+    }
+
+    document.getElementById('camera-close').addEventListener('click', closeCameraModal);
+
+    document.getElementById('camera-shutter').addEventListener('click', function() {
+      const video = document.getElementById('camera-video');
+      const canvas = document.getElementById('camera-snapshot-canvas');
+      const metaInfo = getMeta();
+      const records = getRecords();
+      const record = records.find(r => r.id === currentActiveRecordId);
+
+      canvas.width = 640;
+      canvas.height = 480;
+      const ctx = canvas.getContext('2d');
+
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = '#333';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#fff';
+        ctx.font = '20px sans-serif';
+        ctx.fillText('【施工写真シミュレーション画像】', 160, 220);
+      }
+
+      // Calculate dynamic blackboard height based on active rows
+      const hasCustom = metaInfo.customNote && metaInfo.customNote.trim() !== '';
+      const showTime = metaInfo.showTimestamp !== false;
+      const bbHeight = 130 + (hasCustom ? 25 : 0) + (showTime ? 25 : 0);
+      const bbTop = 480 - bbHeight - 15;
+
+      // Draw Blackboard Box onto Canvas (Kurayemon style)
+      ctx.fillStyle = 'rgba(0, 30, 60, 0.9)';
+      ctx.fillRect(20, bbTop, 600, bbHeight);
+      ctx.strokeStyle = '#ffcc00';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(20, bbTop, 600, bbHeight);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px sans-serif';
+      
+      let currentY = bbTop + 28;
+      ctx.fillText('現場名: ' + (metaInfo.siteName || '未設定'), 35, currentY);
+      
+      currentY += 25;
+      ctx.fillText('会社名: ' + (metaInfo.companyName || '未設定'), 35, currentY);
+
+      currentY += 25;
+      ctx.fillText('作業内容: ' + (record ? record.name : '未設定'), 35, currentY);
+
+      currentY += 25;
+      ctx.font = '14px sans-serif';
+      ctx.fillStyle = '#ffeb3b';
+      ctx.fillText('注意事項: ヘルメット・手袋着用 / ブルーシート上 / 24h確認', 35, currentY);
+
+      if (hasCustom) {
+        currentY += 25;
+        ctx.fillText('備考(独自): ' + metaInfo.customNote, 35, currentY);
+      }
+
+      if (showTime) {
+        currentY += 25;
+        ctx.fillStyle = '#ffffff';
+        const now = new Date();
+        const dateStr = now.getFullYear() + '/' + (now.getMonth()+1) + '/' + now.getDate() + ' ' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
+        ctx.fillText('撮影日時: ' + dateStr, 35, currentY);
+      }
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+      if (record) {
+        record.status = '撮影済';
+        record.photoData = dataUrl;
+        if(!saveRecords(records))return;
+        renderApp();
+      }
+
+      closeCameraModal();
+      alert('写真を撮影し、注意事項および黒板情報を合成して保存しました！');
+    });
+
+    // CSV Export
+    const exportBtn = document.getElementById('record-export');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', function() {
+        const records = getRecords();
+        const metaInfo = getMeta();
+        if (records.length === 0) {
+          alert('エクスポートするデータがありません。');
+          return;
+        }
+        
+        let csv = '\uFEFF現場名,施工会社名,備考・独自ルール,ID,作業内容,工種カテゴリ,撮影ステータス\n';
+        records.forEach(r => {
+          csv += `"${metaInfo.siteName || ''}","${metaInfo.companyName || ''}","${(metaInfo.customNote || '').replace(/"/g, '""')}","${r.id}","${r.name.replace(/"/g, '""')}","${r.category}","${r.status}"\n`;
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'kurayemon_photo_ledger.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    // JSON Backup
+    const backupBtn = document.getElementById('record-backup');
+    if (backupBtn) {
+      backupBtn.addEventListener('click', function() {
+        const records = getRecords();
+        const metaInfo = getMeta();
+        const backupData = { meta: metaInfo, records: records };
+        const jsonStr = JSON.stringify(backupData, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'kurayemon_photo_backup.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', renderApp);
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      renderApp();
+    }
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工事写真整理・一括リネーム／圧縮 — ORXELIA Prototype</title>
+<style>
+  :root {
+    --bg: #f1f5fa;
+    --surface: #ffffff;
+    --surface-sub: #f8fafc;
+    --border: #ccd8e4;
+    --border-focus: #165d9b;
+    --text: #172d46;
+    --text-muted: #52667a;
+    --primary: #165d9b;
+    --primary-hover: #0f4473;
+    --danger: #b91c1c;
+    --danger-hover: #991b1b;
+    --success-bg: #f0fdf4;
+    --success-border: #bbf7d0;
+    --success-text: #166534;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 16px -2px rgba(23, 45, 70, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, sans-serif;
+    word-break: normal;
+  }
+
+  header.prototype-banner {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 8px 16px;
+    font-size: 13px;
+    text-align: center;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .badge {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  h1 { font-size: 26px; margin: 0 0 8px; color: var(--text); }
+  h2 { font-size: 20px; margin: 0 0 12px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  p { margin: 8px 0; color: var(--text-muted); }
+
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media(max-width: 640px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  /* Form & Inputs */
+  .form-group {
+    margin-bottom: 14px;
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  input[type="text"], select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 16px;
+    background: var(--surface);
+    color: var(--text);
+  }
+  input[type="text"]:focus, select:focus {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px rgba(22, 93, 155, 0.15);
+  }
+
+  .file-drop-area {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 24px;
+    text-align: center;
+    background: var(--surface-sub);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .file-drop-area:hover {
+    border-color: var(--primary);
+    background: #f0f7ff;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    background: var(--primary);
+    color: white;
+    text-align: center;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background 0.2s;
+  }
+  .btn:hover { background: var(--primary-hover); }
+  .btn-secondary {
+    background: #475569;
+  }
+  .btn-secondary:hover { background: #334155; }
+  .btn-danger {
+    background: var(--danger);
+    width: auto;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .btn-danger:hover { background: var(--danger-hover); }
+
+  .actions-bar {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  @media(max-width: 480px) {
+    .actions-bar { flex-direction: column; }
+  }
+
+  /* List & Items */
+  .record-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .record-item {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .record-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .record-title {
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text);
+    word-break: break-all;
+  }
+  .record-meta {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .tag {
+    display: inline-block;
+    background: #e2e8f0;
+    color: #334155;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin-right: 6px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--text-muted);
+    background: var(--surface-sub);
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--border);
+  }
+
+  /* Notice Box */
+  .notice {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+
+  footer.app-footer {
+    text-align: center;
+    margin-top: 32px;
+    color: var(--text-muted);
+    font-size: 14px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+</style>
+</head>
+<body>
+
+<header class="prototype-banner">
+  [ORXELIA PROTOTYPE] 設計・仮説検証モデル — 商用認証・決済・法的保証なし
+</header>
+
+<main>
+  <div class="hero">
+    <div class="badge">建設・設備現場向け</div>
+    <h1>工事写真整理・一括リネーム／圧縮</h1>
+    <p>黒板の内容に沿ったファイル名自動生成、Windows安全リネーム用スクリプト出力（BOM付き）、および端末内での一括画像圧縮を行います。元画像は変更されません。</p>
+  </div>
+
+  <div class="notice">
+    ⚠️ <strong>プロトタイプ版のご注意</strong>: このアプリケーションはフロントエンド（LocalStorage）のみで動作します。実際のOSファイル書き込みやAI OCRのクラウド連携はシミュレーションです。
+  </div>
+
+  <!-- Section 1: 写真追加＆新規レコード登録 -->
+  <section>
+    <h2>1. 写真メモと新規登録</h2>
+    <p>現場の黒板メモを入力し、整理リストへ追加します。（※必須項目）</p>
+    
+    <form id="record-form" data-testid="record-form">
+      <div class="form-group">
+        <label for="record-input">黒板メモ・管理名称 <span style="color:var(--danger)">*</span></label>
+        <input type="text" id="record-input" data-testid="record-input" required placeholder="例：室外機周り 配管接続前 (G001.jpg)">
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="category-select">工種カテゴリ</label>
+          <select id="category-select">
+            <option value="電気設備">電気設備</option>
+            <option value="空調換気">空調換気</option>
+            <option value="給排水衛生">給排水衛生</option>
+            <option value="建築躯体">建築躯体</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="process-select">工程段階</label>
+          <select id="process-select">
+            <option value="工事前">工事前</option>
+            <option value="施工中">施工中</option>
+            <option value="完了・検査">完了・検査</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="file-drop-area" onclick="document.getElementById('file-fake').click()">
+          <p style="margin:0; font-weight:600; color:var(--primary)">📁 画像ファイルを選択（複数可）</p>
+          <p class="muted" style="margin:4px 0 0; font-size:13px;">JPG / PNG / WebP対応</p>
+          <input type="file" id="file-fake" multiple accept="image/*" style="display:none" onchange="handleFileSelect(event)">
+        </div>
+        <div id="file-selected-name" class="record-meta" style="margin-top:6px;">選択されたファイル: なし (自動採番サンプル適用)</div>
+      </div>
+
+      <button type="submit" class="btn" data-testid="record-submit">リストに追加して名前を整える</button>
+    </form>
+  </section>
+
+  <!-- Section 2: 登録済み写真・リネームリスト -->
+  <section>
+    <h2>2. 整理・リネームリスト</h2>
+    <p>生成されたファイル名と確認モード付きデータ一覧です。</p>
+    
+    <div id="record-list" data-testid="record-list" class="record-list">
+      <!-- 動的挿入 -->
+    </div>
+  </section>
+
+  <!-- Section 3: 圧縮・出力・バックアップ -->
+  <section>
+    <h2>3. 圧縮・スクリプト・データ出力</h2>
+    <p>Windows用PowerShellリネームスクリプト出力、JSONバックアップ、CSV出力が可能です。</p>
+    
+    <div class="actions-bar">
+      <button type="button" class="btn btn-secondary" id="record-backup" data-testid="record-backup" onclick="exportJSON()">JSONバックアップ</button>
+      <button type="button" class="btn btn-secondary" id="record-export" data-testid="record-export" onclick="exportCSV()">CSV出力</button>
+    </div>
+    <div style="margin-top: 12px;">
+      <button type="button" class="btn" onclick="alert('【シミュレーション】メール添付用 1280px 圧縮ZIPを出力しました。元画像は変更されていません。')">ZIPで一括保存（圧縮・確認モード）</button>
+    </div>
+  </section>
+
+  <footer class="app-footer">
+    工事写真整理 — by ORXELIA Prototype System
+  </footer>
+</main>
+
+<script>
+  // 初期データまたはLocalStorageからの復元
+  const STORAGE_KEY = 'orx_construction_photos_v1';
+  
+  let records = [];
+  let storageReadable=true;
+
+  function loadRecords() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        records = JSON.parse(saved);if(!Array.isArray(records))throw Error("invalid records");
+        renderRecords();
+      } else {
+        // 初期デモデータ
+        records = [
+          { id: '1', title: '室外機 工事前', category: '空調換気', process: '工事前', filename: '01_室外機_工事前.jpg', date: '2025-05-10' },
+          { id: '2', title: '分電盤 接続完了', category: '電気設備', process: '完了・検査', filename: '02_分電盤_接続完了.jpg', date: '2025-05-10' }
+        ];
+        saveRecords(false);
+      }
+    } catch (e) {
+      storageReadable=false;console.error('LocalStorage load error:', e);alert('保存データを読み込めません。上書きを停止します。');
+      records = [];
+    }
+  }
+
+  function saveRecords(showAlert = true) {
+    if(!storageReadable)return false;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      renderRecords();return true;
+    } catch (e) {
+      alert('データの保存に失敗しました（容量制限やブラウザ設定をご確認ください）。');return false;
+    }
+  }
+
+  function handleFileSelect(event) {
+    const files = event.target.files;
+    if (files && files.length > 0) {
+      document.getElementById('file-selected-name').textContent = `選択中: ${files.length}件のファイル (${files[0].name} 他)`;
+      // 自動的にインプットのタイトルに反映（空の場合）
+      const input = document.getElementById('record-input');
+      if (!input.value) {
+        const cleanName = files[0].name.replace(/\.[^/.]+$/, "");
+        input.value = cleanName;
+      }
+    }
+  }
+
+  // フォーム送信ハンドラ
+  document.getElementById('record-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const inputEl = document.getElementById('record-input');
+    const categoryEl = document.getElementById('category-select');
+    const processEl = document.getElementById('process-select');
+
+    const val = inputEl.value.trim();
+    if (!val) {
+      alert('黒板メモ・管理名称を入力してください。');
+      inputEl.focus();
+      return;
+    }
+
+    const seqNo = String(Math.max(0,...records.map(r=>Number.parseInt(r.filename,10)||0))+1).padStart(2, '0');
+    const sanitizedTitle = val.replace(/[\s\/\\:*?"<>|]/g, '_');
+    const generatedFilename = `${seqNo}_${sanitizedTitle}.jpg`;
+
+    const newRecord = {
+      id: 'rec_' + Date.now() + Math.random().toString(36).substr(2, 4),
+      title: val,
+      category: categoryEl.value,
+      process: processEl.value,
+      filename: generatedFilename,
+      date: new Date().toISOString().split('T')[0]
+    };
+
+    records.push(newRecord);
+    if(!saveRecords()){records.pop();return;}
+
+    // フォームリセット
+    inputEl.value = '';
+    document.getElementById('file-selected-name').textContent = '選択されたファイル: なし';
+  });
+
+  // レコード削除
+  function deleteRecord(id) {
+    if (window.confirm('この写真整理レコードを削除してもよろしいですか？')) {
+      const previous=records;records=records.filter(r=>r.id!==id);
+      if(!saveRecords())records=previous;
+    }
+  }
+
+  // レコード描画
+  function renderRecords() {
+    const container = document.getElementById('record-list');
+    if (!container) return;
+
+    if (records.length === 0) {
+      container.innerHTML = `<div class="empty-state">登録された写真レコードがありません。上のフォームから追加してください。</div>`;
+      return;
+    }
+
+    container.innerHTML = records.map((r, index) => `
+      <div class="record-item" data-testid="record-item">
+        <div class="record-header">
+          <div>
+            <div class="record-title">${escapeHTML(r.filename)}</div>
+            <div class="record-meta" style="margin-top:4px;">
+              <span class="tag">${escapeHTML(r.category)}</span>
+              <span class="tag">${escapeHTML(r.process)}</span>
+              <span>黒板メモ: ${escapeHTML(r.title)}</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-danger" data-testid="record-delete" onclick="deleteRecord('${r.id}')">削除</button>
+        </div>
+        <div class="record-meta">PowerShell安全リネーム命令: <code>Rename-Item "G00${index+1}.jpg" "${escapeHTML(r.filename)}"</code></div>
+      </div>
+    `).join('');
+  }
+
+  // JSONバックアップ
+  function exportJSON() {
+    try {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(records, null, 2));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("download", `orx_construction_photos_backup_${new Date().toISOString().slice(0,10)}.json`);
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+    } catch(e) {
+      alert('JSONバックアップのエクスポートに失敗しました。');
+    }
+  }
+
+  // CSVエクスポート
+  function exportCSV() {
+    try {
+      let csvContent = "\uFEFFID,黒板メモ,カテゴリ,工程段階,生成ファイル名,登録日\r\n";
+      records.forEach(r => {
+        csvContent += `"${r.id}","${r.title.replace(/"/g, '""')}","${r.category}","${r.process}","${r.filename}","${r.date}"\r\n`;
+      });
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", url);
+      dlAnchor.setAttribute("download", `orx_construction_photos_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+    } catch(e) {
+      alert('CSVエクスポートに失敗しました。');
+    }
+  }
+
+  function escapeHTML(str) {
+    return str.replace(/[&<>'"]/g, 
+      tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+    );
+  }
+
+  // 初期ロード実行
+  window.addEventListener('DOMContentLoaded', () => {
+    loadRecords();
+  });
+</script>
+
+</body>
+</html>

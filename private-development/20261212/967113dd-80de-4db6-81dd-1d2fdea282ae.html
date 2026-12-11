@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GENBA RECEPTION - ORXELIA 商用プロトタイプ</title>
+<style>
+  :root {
+    --primary: #0A2540;
+    --primary-light: #635BFF;
+    --accent: #00D4B2;
+    --bg-main: #F4F6F8;
+    --bg-card: #FFFFFF;
+    --text-main: #1A1F36;
+    --text-muted: #3C4252; /* WCAG AA 準拠の濃いトーン */
+    --border: #E3E8EE;
+    --danger: #DF1B41;
+    --success: #057A55;
+    --warning: #D97706;
+    --radius: 12px;
+    --shadow: 0 4px 12px rgba(10, 37, 64, 0.05);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.5;
+    padding-bottom: 40px;
+  }
+
+  /* Prototype Notice Banner */
+  .prototype-banner {
+    background-color: var(--warning);
+    color: #FFFFFF;
+    text-align: center;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  /* Header */
+  header {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--primary);
+    letter-spacing: 0.05em;
+  }
+
+  .brand-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .status-badge {
+    background: #E8F5E9;
+    color: var(--success);
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    background-color: var(--success);
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Main Container */
+  .container {
+    padding: 16px;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
+  @media (min-width: 768px) {
+    .container {
+      padding: 24px;
+    }
+  }
+
+  /* KPI Section */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  @media (min-width: 768px) {
+    .kpi-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .kpi-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .kpi-value {
+    font-size: clamp(20px, 5vw, 28px);
+    font-weight: 800;
+    color: var(--primary);
+    white-space: nowrap;
+    word-break: normal;
+    overflow-x: auto;
+    letter-spacing: -0.01em;
+  }
+
+  /* Section Title */
+  .section-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--primary);
+    margin: 28px 0 14px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* Form Section */
+  .form-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  @media (min-width: 768px) {
+    .form-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .form-grid .full-width {
+      grid-column: span 2;
+    }
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .form-label {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .required-badge {
+    background-color: var(--danger);
+    color: #FFF;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    background: #FAFBFC;
+    color: var(--text-main);
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: var(--primary-light);
+    background: #FFF;
+    box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.15);
+  }
+
+  /* Buttons & Touch Targets */
+  .btn {
+    min-height: 44px; /* タップターゲット最小44px確保 */
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--primary-light);
+    color: #FFF;
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  .btn-primary:hover {
+    background: #5149E5;
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: #FFF;
+    padding: 8px 16px;
+    font-size: 13px;
+    min-height: 40px;
+  }
+
+  .btn-danger:hover {
+    background: #C51437;
+  }
+
+  .btn-secondary {
+    background: #E3E8EE;
+    color: var(--text-main);
+    padding: 8px 16px;
+    font-size: 13px;
+    min-height: 40px;
+    font-weight: 600;
+  }
+
+  .btn-secondary:hover {
+    background: #D4DC84;
+    color: var(--primary);
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Record Cards List */
+  .record-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .record-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-left: 4px solid var(--primary-light);
+  }
+
+  .record-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .record-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--primary);
+    word-break: break-all;
+  }
+
+  .record-meta {
+    font-size: 13px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .status-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .status-tag.unattended {
+    background: #FEE2E2;
+    color: #991B1B;
+  }
+
+  .status-tag.in-progress {
+    background: #FEF3C7;
+    color: #92400E;
+  }
+
+  .status-tag.completed {
+    background: #D1FAE5;
+    color: #065F46;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    font-size: 14px;
+    background: var(--bg-card);
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    font-weight: 600;
+  }
+
+  /* Bottom Navigation (Document Flow) */
+  .bottom-nav {
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+    padding: 16px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+  }
+
+  .nav-item {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+  }
+
+  .nav-item.active {
+    color: var(--primary-light);
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 24px 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    margin-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    background: var(--bg-card);
+  }
+
+  /* Alert / Error Message */
+  .error-msg {
+    color: var(--danger);
+    font-size: 12px;
+    margin-top: 4px;
+    font-weight: 700;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Prototype Notice -->
+  <div class="prototype-banner">
+    ⚠️ ORXELIA新規事業プロトタイプ（商談前検証環境｜実決済・契約・金銭授受は発生しません）
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <span class="brand-title">GENBA RECEPTION</span>
+      <span class="brand-subtitle">ORXELIA SaaS Platform</span>
+    </div>
+    <div class="status-badge" aria-label="システム稼働状態">
+      <span class="status-dot"></span>24H 稼働中
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- KPI Section (Outside record-list) -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">今月のお問合せ総数</div>
+        <div class="kpi-value" id="kpi-total">0 件</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">未対応案件数</div>
+        <div class="kpi-value" id="kpi-unattended">0 件</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">推定月額売上 (標準プラン)</div>
+        <div class="kpi-value">¥4,980</div>
+      </div>
+    </div>
+
+    <!-- Record Form Section -->
+    <div class="section-title">新規お問合せ・現場受付登録</div>
+    <div class="form-card">
+      <form data-testid="record-form" id="inquiryForm" onsubmit="event.preventDefault(); addRecord();">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label class="form-label">
+              顧客名 / 現場名 
+              <span class="required-badge">必須</span>
+            </label>
+            <input type="text" class="form-input" data-testid="record-input" id="recordInput" placeholder="例: 渋谷区テナントビル - 空調設備点検" required>
+            <div class="error-msg" id="inputError">現場名・顧客名を入力してください。</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">担当者氏名</label>
+            <input type="text" class="form-input" id="clientName" placeholder="担当者氏名">
+          </div>
+          <div class="form-group">
+            <label class="form-label">連絡先電話番号</label>
+            <input type="text" class="form-input" id="clientPhone" placeholder="連絡先">
+          </div>
+          <div class="form-group full-width">
+            <label class="form-label">不具合・故障状況</label>
+            <input type="text" class="form-input" id="inquiryDetail" placeholder="不具合の内容">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" data-testid="record-submit">受付を登録する</button>
+      </form>
+    </div>
+
+    <!-- Record List & Export Section -->
+    <div class="section-title">
+      <span>受付データ一覧・管理</span>
+      <div class="action-buttons">
+        <button type="button" class="btn btn-secondary" data-testid="record-export" onclick="exportCSV()">CSV出力</button>
+        <button type="button" class="btn btn-secondary" data-testid="record-backup" onclick="exportJSON()">JSONバックアップ</button>
+      </div>
+    </div>
+
+    <!-- Record List Container -->
+    <div class="record-list" data-testid="record-list" id="recordListContainer">
+      <!-- JavaScript will dynamically render records here -->
+    </div>
+
+  </main>
+
+  <!-- Bottom Navigation in Normal Document Flow (Never fixed/sticky/absolute on mobile) -->
+  <nav class="bottom-nav" aria-label="ナビゲーション">
+    <a href="#" class="nav-item active">
+      <span>🏠</span>
+      <span>ホーム</span>
+    </a>
+    <a href="#" class="nav-item">
+      <span>📋</span>
+      <span>一覧</span>
+    </a>
+    <a href="#" class="nav-item">
+      <span>⚙️</span>
+      <span>設定</span>
+    </a>
+    <a href="#" class="nav-item">
+      <span>📊</span>
+      <span>分析</span>
+    </a>
+  </nav>
+
+  <!-- Footer -->
+  <footer>
+    <span>GENBA RECEPTION v2.4</span>
+    <span>by ORXELIA</span>
+  </footer>
+
+<script>
+  const STORAGE_KEY = 'orxelia_genba_reception_records_v1';
+
+  // Initial sample data if storage is empty
+  function getInitialRecords() {
+    return [
+      {
+        id: 'rec_1',
+        title: '新宿区商業施設 - 冷凍冷蔵庫停止',
+        name: '鈴木 一郎',
+        phone: '03-3333-4444',
+        detail: 'ショーケースの温度が上昇。緊急点検希望。',
+        status: '未対応',
+        date: '2026-11-28 14:10'
+      },
+      {
+        id: 'rec_2',
+        title: '横浜市オフィスビル - 水道配管漏水',
+        name: '高橋 浩',
+        phone: '045-111-2222',
+        detail: '3階給湯室の蛇口付近から水漏れ。',
+        status: '対応中',
+        date: '2026-11-28 11:05'
+      }
+    ];
+  }
+
+  function loadRecords() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEY);
+      if (!data) {
+        return [];
+      }
+      const parsed=JSON.parse(data);if(!Array.isArray(parsed)||!parsed.every(r=>r&&typeof r.id==="string"&&typeof r.title==="string"))throw Error("invalid records");return parsed;
+    } catch (e) {
+      console.error('LocalStorage error:', e);
+      alert('ストレージへのアクセスに失敗しました。プライベートブラウジングモード等をご確認ください。');
+      return null;
+    }
+  }
+
+  function saveRecords(records) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      return true;
+    } catch (e) {
+      console.error('LocalStorage save error:', e);
+      alert('データの保存に失敗しました。入力は保持されています。再試行してください。');
+      return false;
+    }
+  }
+
+  function renderRecords() {
+    const container = document.getElementById('recordListContainer');
+    const records = loadRecords();
+    if (!records) { container.textContent = '保存データを読み込めません。再読み込みしてください。'; return; }
+
+    // Update KPIs
+    document.getElementById('kpi-total').textContent = records.length + ' 件';
+    const unattendedCount = records.filter(r => r.status === '未対応').length;
+    document.getElementById('kpi-unattended').textContent = unattendedCount + ' 件';
+
+    if (!records || records.length === 0) {
+      container.innerHTML = '<div class="empty-state">現在、登録されているお問合せデータはありません。上のフォームから新規登録を行ってください。</div>';
+      return;
+    }
+
+    container.innerHTML = '';
+    records.forEach((record) => {
+      const item = document.createElement('div');
+      item.className = 'record-item';
+      item.setAttribute('data-testid', 'record-item');
+
+      let statusClass = 'unattended';
+      if (record.status === '対応中') statusClass = 'in-progress';
+      if (record.status === '対応完了') statusClass = 'completed';
+
+      item.innerHTML = `
+        <div class="record-header">
+          <div>
+            <div class="record-title">${escapeHTML(record.title)}</div>
+            <div class="record-meta" style="margin-top: 4px;">
+              <span>担当: ${escapeHTML(record.name)}</span>
+              <span>TEL: ${escapeHTML(record.phone)}</span>
+              <span>日時: ${escapeHTML(record.date)}</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-danger" data-testid="record-delete" data-record-id="${escapeHTML(record.id)}">削除</button>
+        </div>
+        <div class="record-meta" style="align-items: center; justify-content: space-between;">
+          <span>内容: ${escapeHTML(record.detail)}</span>
+          <span class="status-tag ${statusClass}">● ${escapeHTML(record.status)}</span>
+        </div>
+      `;
+      item.querySelector("[data-record-id]").addEventListener("click",()=>deleteRecord(record.id));container.appendChild(item);
+    });
+  }
+
+  function addRecord() {
+    const input = document.getElementById('recordInput');
+    const titleVal = input.value.trim();
+    const errorMsg = document.getElementById('inputError');
+
+    if (!titleVal) {
+      errorMsg.style.display = 'block';
+      input.focus();
+      return;
+    }
+    errorMsg.style.display = 'none';
+
+    const clientName = document.getElementById('clientName').value.trim() || '未設定';
+    const clientPhone = document.getElementById('clientPhone').value.trim() || '未設定';
+    const inquiryDetail = document.getElementById('inquiryDetail').value.trim() || '特記事項なし';
+
+    const now = new Date();
+    const dateStr = now.getFullYear() + '-' +
+      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0') + ' ' +
+      String(now.getHours()).padStart(2, '0') + ':' +
+      String(now.getMinutes()).padStart(2, '0');
+
+    const newRecord = {
+      id: 'rec_' + crypto.randomUUID(),
+      title: titleVal,
+      name: clientName,
+      phone: clientPhone,
+      detail: inquiryDetail,
+      status: '未対応',
+      date: dateStr
+    };
+
+    const records = loadRecords();
+    if (!records) return;
+    records.unshift(newRecord);
+    if (!saveRecords(records)) return;
+
+    input.value = '';
+    renderRecords();
+  }
+
+  function deleteRecord(id) {
+    if (!window.confirm('本当にこの受付データを削除しますか？')) {
+      return;
+    }
+    let records = loadRecords();
+    if (!records) return;
+    records = records.filter(r => r.id !== id);
+    if (!saveRecords(records)) return;
+    renderRecords();
+  }
+
+  function csvCell(value){let s=String(value??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+  function exportCSV() {
+    const records = loadRecords();
+    if (!records || records.length === 0) {
+      alert('出力するデータがありません。');
+      return;
+    }
+
+    let csv = '\uFEFFID,現場・顧客名,担当者,連絡先,内容,ステータス,受付日時\n';
+    records.forEach(r => {
+      csv += [r.id,r.title,r.name,r.phone,r.detail,r.status,r.date].map(csvCell).join(",")+"\n";
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `genba_reception_${Date.now()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportJSON() {
+    const records = loadRecords();
+    if (!records || records.length === 0) {
+      alert('バックアップするデータがありません。');
+      return;
+    }
+
+    const jsonStr = JSON.stringify(records, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `genba_reception_backup_${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function escapeHTML(str) {
+    return String(str??"").replace(/[&<>'"]/g, 
+      tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+    );
+  }
+
+  // Initial load on page ready
+  document.addEventListener('DOMContentLoaded', () => {
+    renderRecords();
+  });
+</script>
+</body>
+</html>
