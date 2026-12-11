@@ -13,3 +13,8 @@ let writes=0;
 run('ff5','let readable=true;','// Navigation & Screen switching',`check(getStoredItems().length,0);check(saveStoredItems([{id:'x'}]),false);`,{localStorage:{getItem:()=>'{',setItem:()=>writes++},defaultData:[]});check(writes,0);
 run('40a','let readable=true;','// 画面描画の更新',`check(getRecords().length,0);check(saveRecords([{text:'架空'}]),false);`,{STORAGE_KEY:'x',storageError:{},localStorage:{getItem:()=>'{',setItem:()=>writes++}});check(writes,0);
 console.log('PASS '+n+' checks (10 syntax checks included; no actual browser/layout claim)');
+run('ff5','function getRelativeDate','// Safe HTML Escape',`check(getRelativeDate(0),'2026-12-12');check(getRelativeDate(-1),'2026-12-11');check(getRelativeDate(1),'2026-12-13');`,{Date:class extends Date{constructor(...args){super(...(args.length?args:['2026-12-11T15:01:00Z']))}}});
+const shot=src('557');check(shot.includes("video.srcObject.getVideoTracks()"),true);check(shot.includes('施工写真シミュレーション画像'),false);
+check(src('b71').includes('records.splice(idx,0,...removed)'),true);
+check(src('b71').includes('newRecord.amount<0'),true);
+console.log('PASS '+n+' total checks; includes static guards, not real devices');

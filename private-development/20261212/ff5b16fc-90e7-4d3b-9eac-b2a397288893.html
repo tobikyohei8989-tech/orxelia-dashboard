@@ -655,8 +655,8 @@
     ];
 
     function getRelativeDate(daysAhead) {
-        const d = new Date();
-        d.setDate(d.getDate() + daysAhead);
+        const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+        const d = new Date(today+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+daysAhead);
         return d.toISOString().split('T')[0];
     }
 
@@ -738,8 +738,7 @@
         container.innerHTML = '';
 
         let urgentCount = 0;
-        const today = new Date();
-        today.setHours(0,0,0,0);
+        const today = Date.parse(getRelativeDate(0)+'T00:00:00Z');
 
         if (items.length === 0) {
             container.innerHTML = `
@@ -750,8 +749,7 @@
             `;
         } else {
             items.forEach(item => {
-                const deadlineDate = new Date(item.deadline);
-                deadlineDate.setHours(0,0,0,0);
+                const deadlineDate = Date.parse(item.deadline+'T00:00:00Z');
                 const diffTime = deadlineDate - today;
                 const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
@@ -793,10 +791,12 @@
                         <div><span>期限：</span>${safeDeadline}</div>
                     </div>
                     <div class="card-actions">
-                        <button class="btn-text" type="button" onclick="editItem('${safeId}')">編集</button>
-                        <button class="btn-text delete" type="button" onclick="openDeleteModal('${safeId}', '${safeName.replace(/'/g, "\\'")}')">削除</button>
+                        <button class="btn-text" type="button" data-action="edit">編集</button>
+                        <button class="btn-text delete" type="button" data-action="delete">削除</button>
                     </div>
                 `;
+                card.querySelector('[data-action=edit]').addEventListener('click',()=>editItem(item.id));
+                card.querySelector('[data-action=delete]').addEventListener('click',()=>openDeleteModal(item.id,item.name));
                 container.appendChild(card);
             });
         }

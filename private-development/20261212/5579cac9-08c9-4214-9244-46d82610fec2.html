@@ -527,8 +527,7 @@
       try {
         const data = localStorage.getItem(STORAGE_KEY);
         if (!data) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_RECORDS));
-          return DEFAULT_RECORDS;
+          return [];
         }
         const parsed=JSON.parse(data);if(!Array.isArray(parsed))throw Error("invalid records");return parsed;
       } catch (e) {
@@ -592,7 +591,7 @@
 
         let thumbnailHTML = '';
         if (isShot && record.photoData) {
-          thumbnailHTML = `<div style="margin-top:4px;"><img src="${record.photoData}" alt="撮影写真" style="width:60px; height:45px; object-fit:cover; border-radius:4px; border:1px solid var(--border);"></div>`;
+          thumbnailHTML = `<div style="margin-top:4px;"><img src="${escapeHTML(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(record.photoData)?record.photoData:"")}" alt="撮影写真" style="width:60px; height:45px; object-fit:cover; border-radius:4px; border:1px solid var(--border);"></div>`;
         }
 
         item.innerHTML = `
@@ -602,7 +601,7 @@
             ${thumbnailHTML}
           </div>
           <div class="record-actions">
-            <button type="button" data-testid="record-shoot" data-id="${record.id}" class="btn btn-sm btn-success">📸 撮影する</button>
+            <button type="button" data-testid="record-shoot" data-id="${escapeHTML(record.id)}" class="btn btn-sm btn-success">📸 撮影する</button>
             <button type="button" data-testid="record-delete" data-id="${record.id}" class="btn btn-sm btn-danger">削除</button>
           </div>
         `;
@@ -782,14 +781,9 @@
       canvas.height = 480;
       const ctx = canvas.getContext('2d');
 
-      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+      if (!record || !video.srcObject || !video.srcObject.getVideoTracks().some(t=>t.readyState==='live') || video.readyState < video.HAVE_CURRENT_DATA || !video.videoWidth) { alert('カメラ映像が取得できません。撮影済みには変更しません。'); return; }
+      if (video.readyState >= video.HAVE_CURRENT_DATA) {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      } else {
-        ctx.fillStyle = '#333';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#fff';
-        ctx.font = '20px sans-serif';
-        ctx.fillText('【施工写真シミュレーション画像】', 160, 220);
       }
 
       // Calculate dynamic blackboard height based on active rows

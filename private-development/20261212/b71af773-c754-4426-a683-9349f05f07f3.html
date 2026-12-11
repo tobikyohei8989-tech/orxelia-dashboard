@@ -812,10 +812,10 @@
           const confirmMsg = `現場「${targetRecord ? targetRecord.title : 'このレコード'}」を削除してもよろしいですか？`;
           
           if (window.confirm(confirmMsg)) {
-            records.splice(idx, 1);
+            const removed=records.splice(idx, 1);
             if (saveRecords()) {
               renderList();
-            }
+            } else { records.splice(idx,0,...removed); }
           }
         });
       });
@@ -848,17 +848,18 @@
         title: val,
         client: clientInput.value.trim() || '未設定',
         manager: managerInput.value.trim() || '未設定',
-        amount: Number(amountInput.value) || 0,
+        amount: Number(amountInput.value),
         status: statusInput.value,
         date: new Date().toISOString().split('T')[0]
       };
 
+      if(!Number.isFinite(newRecord.amount)||newRecord.amount<0){alert('金額を確認してください。');return;}
       records.unshift(newRecord);
       if (saveRecords()) {
         input.value = '';
-        amountInput.value = '3500000';
+        amountInput.value = '';
         renderList();
-      }
+      } else { records.shift(); }
     });
 
     // JSON Backup Download
