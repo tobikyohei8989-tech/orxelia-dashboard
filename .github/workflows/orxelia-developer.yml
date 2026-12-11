@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'scripts/orxelia-proposal-pipeline.mjs'
+      - 'scripts/ai-fallback.mjs'
+      - 'scripts/test-ai-fallback.mjs'
       - 'scripts/orxelia-developer.mjs'
       - 'scripts/development-checkpoint.mjs'
       - 'scripts/test-development-checkpoint.mjs'
@@ -45,8 +47,8 @@ jobs:
         run: node scripts/test-prototype-quality.mjs
       - name: Verify development resume regression tests
         id: resume-regression
-        run: node --test scripts/test-development-checkpoint.mjs
-      - name: Generate preapproval Gemini designs and approved prototypes by proposal ID
+        run: node --test scripts/test-development-checkpoint.mjs scripts/test-ai-fallback.mjs
+      - name: Generate preapproval AI designs and approved prototypes by proposal ID
         run: node scripts/orxelia-proposal-pipeline.mjs --development-only
       - name: Process legacy date-based jobs without changing their history
         if: ${{ !cancelled() && steps.resume-regression.outcome == 'success' }}

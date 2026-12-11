@@ -1,5 +1,5 @@
+import {infer} from './ai-fallback.mjs';
 import {completeDevelopment} from './development-checkpoint.mjs';
-import {setTimeout as delay} from 'node:timers/promises';
 import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {qualityBrief,checkPrototypeQuality} from './prototype-quality.mjs';
@@ -11,21 +11,7 @@ const headers={apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'appl
 async function api(path,options={}){const r=await fetch(base+'/rest/v1/'+path,{...options,headers:{...headers,...options.headers}});if(!r.ok)throw Error('DB HTTP '+r.status+' '+(await r.text()).slice(0,240));const body=await r.text();return body?JSON.parse(body):null}
 const idFilter=id=>'orxelia_proposals?id=eq.'+encodeURIComponent(id);
 async function update(id,fields,expected){const rows=await api(idFilter(id)+'&status=eq.'+encodeURIComponent(expected)+'&brief->>dashboard_deleted_at=is.null',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({...fields,updated_at:new Date().toISOString()})});if(rows.length!==1)throw Error('Stage changed concurrently');return rows[0]}
-async function model(prompt,max=5500){if(!gemini)throw Error('Gemini key missing');const names=['gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.8-flash'];let failures=[];for(const name of names){for(let attempt=0;attempt<2;attempt++){try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+name+':generateContent',{method:'POST',headers:{'x-goog-api-key':gemini,'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.25,maxOutputTokens:max}}),signal:AbortSignal.timeout(45000)});if(!r.ok){
-   failures.push(name+' HTTP '+r.status);
-   await r.body?.cancel().catch(()=>{});
-   if(![429,500,502,503,504].includes(r.status))break;
-   const retryAfter=r.headers.get('retry-after');
-   const retryMs=retryAfter===null?0:/^\d+$/.test(retryAfter)?Number(retryAfter)*1000:Date.parse(retryAfter)-Date.now();
-   if(retryMs>30000)throw Error('Gemini retry deferred: HTTP '+r.status);
-   if(attempt===0 || name!==names.at(-1)){
-    const backoff=Math.min(16000,2000*2**(failures.length-1));
-    await delay(Math.max(retryMs||0,backoff+Math.floor(Math.random()*1000)));
-   }
-   if(attempt===0)continue;
-   break;
-  }
-  const j=await r.json();if(j.candidates?.[0]?.finishReason==='MAX_TOKENS')throw Error('truncated');const text=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('');if(text?.trim())return text;throw Error('empty model response')}catch(e){if(e.message.startsWith('Gemini retry deferred:'))throw e;failures.push(name+' '+String(e).slice(0,90))}}}throw Error('Gemini unavailable: '+failures.join('; '))}
+const model=infer;
 const htmlFrom=(t,allowScripts=false)=>{const m=t.match(/<!doctype html[\s\S]*?<\/html>/i)||t.match(/<html[\s\S]*?<\/html>/i);if(!m)throw Error('AI did not return complete HTML');const h=m[0];if(h.length>120000)throw Error('HTML too large');if(new RegExp(allowScripts?'(<iframe\\b|<object\\b|<embed\\b|<form[^>]*action\\s*=|https?:\\/\\/)':'(<script\\b|<iframe\\b|<object\\b|<embed\\b|<form[^>]*action\\s*=|https?:\\/\\/)','i').test(h))throw Error(allowScripts?'Prototype must be offline: external URLs, embedded documents and form actions are forbidden':'Design preview must be static and offline: scripts, external URLs, embedded documents and form actions are forbidden');return h};
 let latestQuality=null;
 let failedCheck=null;
@@ -225,7 +211,7 @@ try{
    const normalized=Object.fromEntries(fields.map(k=>[k,obj[k].trim().slice(0,k==='title'?140:4000)]));
    proposal=await update(proposal.id,{title:normalized.title,brief:{...proposal.brief,problem:normalized.problem,target:normalized.target,solution:normalized.solution,competitive_position:normalized.competitive_position,pricing_hypothesis:normalized.pricing_hypothesis,intake_state:'normalized'}},'designing');
   }
-  const h=await generateHtml('You are Gemini, the ORXELIA UI designer. Produce ONLY complete standalone Japanese HTML/CSS for a STATIC MOBILE-FIRST DESIGN MOCKUP. No JavaScript, no external URLs, no remote assets. Clearly label as デザイン案（操作できません）. Show KPI card, record cards, and bottom navigation as visual mockup. Never invent real customer results or actual approval. This is NOT a functional app. Business: '+brief(proposal),7000);
+  const h=await generateHtml('You are the ORXELIA UI designer. Produce ONLY complete standalone Japanese HTML/CSS for a STATIC MOBILE-FIRST DESIGN MOCKUP. No JavaScript, no external URLs, no remote assets. Clearly label as デザイン案（操作できません）. Show KPI card, record cards, and bottom navigation as visual mockup. Never invent real customer results or actual approval. This is NOT a functional app. Business: '+brief(proposal),7000);
   const t=await test(h);
   if(!t.passed)throw Error('Design browser check failed '+JSON.stringify(t));
   const feedback=await model('You are an independent Gemini UX reviewer. In Japanese give up to 5 concrete improvements to this mobile design; prioritize clarity and accessibility. No claim of functional testing. HTML: '+h.slice(0,18000),1100);
@@ -238,13 +224,13 @@ try{
   if(feedback.length<3)throw Error('Missing revision feedback');
   await update(proposal.id,{status:'revising'},'revision_requested');
   claimedStage='revising';
-  const revised=await generateHtml('You are Gemini, revising a PRE-APPROVAL STATIC MOBILE DESIGN MOCKUP. Follow user feedback while preserving the original business purpose. Output ONLY complete standalone Japanese HTML/CSS; no JavaScript, URLs, or remote assets. Clearly label デザイン案（操作できません）. User feedback: '+feedback+' ORIGINAL DESIGN: '+(proposal.design_html||'').slice(0,21000)+' ORIGINAL BUSINESS: '+brief(proposal),10000,false,async html=>{const checked=await test(html);if(!checked.passed)throw Error('Revised design browser check failed '+JSON.stringify(checked));},proposal.design_html);
+  const revised=await generateHtml('You are revising a PRE-APPROVAL STATIC MOBILE DESIGN MOCKUP. Follow user feedback while preserving the original business purpose. Output ONLY complete standalone Japanese HTML/CSS; no JavaScript, URLs, or remote assets. Clearly label デザイン案（操作できません）. User feedback: '+feedback+' ORIGINAL DESIGN: '+(proposal.design_html||'').slice(0,21000)+' ORIGINAL BUSINESS: '+brief(proposal),10000,false,async html=>{const checked=await test(html);if(!checked.passed)throw Error('Revised design browser check failed '+JSON.stringify(checked));},proposal.design_html);
   const checked=await test(revised);
   if(!checked.passed)throw Error('Revised design browser check failed '+JSON.stringify(checked));
   const review=await model('You are an independent Gemini UX reviewer. In Japanese briefly evaluate whether the requested changes were reflected, identify unresolved items, and list concrete UX concerns. User request: '+feedback+' Revised design: '+revised.slice(0,18000),1600);
   const history=Array.isArray(proposal.revision_history)?proposal.revision_history:[];
   const revision=(proposal.revision_number||1)+1;
-  const summary='修正指示：'+feedback.slice(0,700)+' / Geminiレビュー：'+review.slice(0,1200);
+  const summary='修正指示：'+feedback.slice(0,700)+' / AIレビュー：'+review.slice(0,1200);
   const designQuality = latestQuality;
   const trial = await buildPreapprovalTrial(proposal,revised,revision);
   await update(proposal.id,{status:'awaiting_first_approval',design_status:'ready',error_message:null,design_html:revised,design_review:review,revision_number:revision,revision_summary:summary,revision_request:null,revision_history:[...history,{revision,feedback,review,at:new Date().toISOString()}].slice(-30),prototype_html:trial.html,test_report:{design_preview:checked,submission_quality:designQuality,preapproval_trial:trial.report}},'revising');
@@ -255,7 +241,7 @@ try{
   const {html:h,browser:t,quality:prototypeQuality,productPage}=await completeDevelopment({
    proposal,
    generate:async()=>{
-    const h=await generateHtml('You are ORXELIA engineer implementing the user-approved business. Produce ONLY complete standalone functional Japanese HTML, CSS and inline JS (no external dependencies or network). Mobile-first clear design inspired by this Gemini-reviewed visual mockup, preserve its visual hierarchy and make buttons actually work. Use localStorage, validated forms, list, delete confirmation, JSON backup and CSV export. Clearly label prototype, no real approval/contract or payment claims. Business: '+brief(proposal)+' DESIGN REVIEW: '+(proposal.design_review||'')+' DESIGN HTML: '+(proposal.design_html||'').slice(0,12000),16000,true);
+    const h=await generateHtml('You are ORXELIA engineer implementing the user-approved business. Produce ONLY complete standalone functional Japanese HTML, CSS and inline JS (no external dependencies or network). Mobile-first clear design inspired by this AI-reviewed visual mockup, preserve its visual hierarchy and make buttons actually work. Use localStorage, validated forms, list, delete confirmation, JSON backup and CSV export. Clearly label prototype, no real approval/contract or payment claims. Business: '+brief(proposal)+' DESIGN REVIEW: '+(proposal.design_review||'')+' DESIGN HTML: '+(proposal.design_html||'').slice(0,12000),16000,true);
     return {html:h,browser:await test(h,true),quality:latestQuality};
    },
    save:checkpoint=>update(proposal.id,checkpoint,'developing'),
@@ -314,7 +300,7 @@ try{
   && current?.test_report?.development_checkpoint?.quality?.passed === true;
  if (pending === proposal.status
      && ![revisionRetryPrefix,stageRetryPrefix].some(prefix=>proposal.error_message?.startsWith(prefix))
-     && (isProductPageFailure || ((/^Error: Gemini (?:unavailable|retry deferred):/.test(message) || message.includes('Visual review unavailable'))
+     && (isProductPageFailure || ((/^Error: Gemini (?:unavailable|retry deferred):/.test(message) || message.includes('AI providers unavailable') || message.includes('Visual review unavailable'))
           && /HTTP (?:429|50[0234])|timeout/i.test(message)))) {
   await update(proposal.id,{
    status:pending,
