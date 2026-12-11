@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#123d3a">
+  <title>ROOM READY｜非公開デモ</title>
+  <style>
+    :root{color-scheme:light;--ink:#183b38;--muted:#5d7470;--teal:#175c54;--teal2:#e6f1ee;--line:#d8e3e0;--paper:#fff;--bg:#f3f7f6;--amber:#8b5700;--amberbg:#fff4d9;--red:#a23535;--redbg:#fff0ed;--green:#216a4c;--greenbg:#e9f5ed;--shadow:0 8px 28px #153e3710}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button{min-height:48px;border:0;border-radius:10px;padding:10px 16px;background:var(--teal);color:white;font-weight:700;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d18c00;outline-offset:2px}button.secondary{background:white;color:var(--teal);border:1px solid #8aa9a2}button.danger{background:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1px solid #9bb3ae;border-radius:9px;background:white;color:var(--ink)}textarea{min-height:90px;resize:vertical}label{display:block;font-weight:650;margin:12px 0 6px}small,.subtle{font-size:14px;color:var(--muted)}header{background:var(--ink);color:white;padding:14px max(18px,calc((100vw - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}header strong{font-size:21px;letter-spacing:.02em}header small{color:#d3e4df}header .badge{border:1px solid #87aaa2;border-radius:999px;padding:5px 10px;font-size:13px;white-space:nowrap}main{max-width:1180px;margin:auto;padding:20px 18px 42px}.notice{background:#fff8e7;border:1px solid #efd391;border-radius:12px;padding:11px 14px;margin:0 0 16px;color:#654809;font-size:14px}.topline{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}.topline h1{margin:0;font-size:26px}.topline .date{color:var(--muted)}.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.metric,.panel,.room{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.metric{padding:14px 16px}.metric span{display:block;color:var(--muted);font-size:14px}.metric strong{font-size:27px}.metric.warn strong{color:var(--amber)}.metric.alert strong{color:var(--red)}.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(290px,.9fr);gap:16px;align-items:start}.panel{padding:17px;margin-bottom:16px}.panel h2{font-size:20px;margin:0 0 12px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row>*{flex:1}.row .fit{flex:0 0 auto}.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.room{padding:14px;border-left:5px solid var(--line)}.room[data-status="清掃待ち"]{border-left-color:#c68100}.room[data-status="清掃中"]{border-left-color:#347b9b}.room[data-status="完了・確認待ち"]{border-left-color:#397653}.room[data-status="利用中"]{border-left-color:#596e67}.room[data-status="設備停止"]{border-left-color:#a23535}.room-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.room-head h3{font-size:22px;margin:0}.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;background:#eef2f1;color:#3e5752}.pill.wait{background:var(--amberbg);color:var(--amber)}.pill.done{background:var(--greenbg);color:var(--green)}.pill.bad{background:var(--redbg);color:var(--red)}.room p{margin:8px 0;color:var(--muted);font-size:15px}.room .progress{height:8px;background:#e8eeec;border-radius:5px;overflow:hidden;margin:10px 0}.progress i{display:block;height:100%;background:#38836f}.room-actions{display:flex;gap:8px}.room-actions button{flex:1;padding:8px;font-size:15px}.check-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.check{display:flex;align-items:center;gap:8px;background:#f4f8f7;border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-height:48px}.check input{width:23px;height:23px;min-height:auto;margin:0;accent-color:var(--teal)}.empty{padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}.incident{border-top:1px solid var(--line);padding:12px 0}.incident:first-of-type{border-top:0}.incident strong{display:inline-block;margin-right:6px}.incident .meta{font-size:14px;color:var(--muted)}.tabs{display:flex;gap:6px;margin:0 0 12px}.tabs button{background:#e8efed;color:var(--ink);padding:7px 12px;min-height:42px}.tabs button[aria-pressed="true"]{background:var(--teal);color:white}.hint{padding:10px 12px;background:var(--teal2);border-radius:10px;font-size:14px}.foot{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:12px;padding-top:14px;color:var(--muted);font-size:14px}.hide{display:none!important}
+    @media(max-width:760px){body{font-size:17px}header{padding:12px 16px}main{padding:16px 12px 30px}.layout{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:11px 12px}.metric strong{font-size:24px}.rooms{grid-template-columns:1fr}.topline h1{font-size:23px}.check-list{grid-template-columns:1fr}.row.stack-mobile{align-items:stretch}.row.stack-mobile>*{flex-basis:100%}.foot{display:block}.foot span{display:block;margin:3px 0}}
+    @media(min-width:761px) and (max-width:980px){.layout{grid-template-columns:1.15fr .85fr}.rooms{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header><div><strong>ROOM READY</strong><br><small>客室の清掃・忘れ物・設備不良を、ひとつの画面で</small></div><span class="badge">非公開デモ｜DEMO ONLY</span></header>
+  <main>
+    <div class="notice">このデモは架空データを端末内に保存します。実際の施設・スタッフ・宿泊者の情報は入力しないでください。ログイン、施設間分離、サーバー同期、画像保管、契約・決済は未接続です。</div>
+    <div class="topline"><div><h1>客室の状態</h1><span class="subtle">Room status · 操作はこの画面で完結</span></div><span class="date" id="today"></span></div>
+    <div class="summary" aria-label="客室集計">
+      <div class="metric warn"><span>清掃待ち · To clean</span><strong id="waitCount">0</strong></div>
+      <div class="metric"><span>清掃中 · Cleaning</span><strong id="cleanCount">0</strong></div>
+      <div class="metric"><span>確認待ち · Ready</span><strong id="readyCount">0</strong></div>
+      <div class="metric"><span>利用中 · Occupied</span><strong id="inUseCount">0</strong></div><div class="metric alert"><span>設備不良 · Defects</span><strong id="defectCount">0</strong></div>
+    </div>
+    <div class="layout">
+      <section class="panel" aria-labelledby="roomsTitle">
+        <div class="row stack-mobile"><div><h2 id="roomsTitle">客室一覧 · Rooms</h2><small>同じ部屋の連続利用を、清掃サイクルごとに記録します。</small></div><button id="addRoom" class="secondary fit">＋ 客室を追加 / Add room</button></div>
+        <div id="roomGrid" class="rooms" style="margin-top:14px"></div>
+      </section>
+      <aside>
+        <section class="panel" id="workPanel">
+          <h2>清掃チェック · Checklist</h2>
+          <div id="selectedHint" class="hint">客室カードの「清掃を開始」を押してください。</div>
+          <div id="checkArea" class="hide"><p id="workRoom" class="subtle"></p><label for="cleanerName">清掃担当者 · Cleaner</label><input id="cleanerName" maxlength="60" autocomplete="name" placeholder="担当者名を入力"><div id="checkList" class="check-list"></div><button id="finishCleaning" disabled>担当者名と全項目を確認して完了</button><p id="workStatus" role="status" aria-live="polite" class="subtle"></p></div>
+        </section>
+        <section class="panel">
+          <h2>忘れ物・設備不良 · Report</h2>
+          <small>気づいた状態を写真と内容で記録します。発生・発見日時はカメラ映像を確認する際の時刻の目安です。映像の取得・閲覧・責任判定・自動請求は行いません。</small>
+          <label for="reportRoom">客室 · Room</label><select id="reportRoom"></select>
+          <label for="reportType">記録の種類 · Type</label><select id="reportType"><option value="lost">忘れ物 · Lost item</option><option value="defect">設備不良 · Defect</option></select>
+          <label for="reportPhase">確認時点 · Observed</label><select id="reportPhase"><option>利用前 · Before stay</option><option>利用後 · After stay</option><option>不明 · Unknown</option></select>
+          <label for="occurredAt">発生・発見日時 · Occurred</label><input id="occurredAt" type="datetime-local" required><small>防犯カメラの該当箇所を探す時刻の目安です。記録日時は保存時に別途残します。カメラと端末の時計のずれは施設側で確認してください。</small>
+          <label for="reportText">内容 · Details</label><textarea id="reportText" maxlength="240" placeholder="例：洗面台の水栓から水が漏れている"></textarea>
+          <label for="reportPhoto">写真 · Photo（必須・1枚）</label><input id="reportPhoto" type="file" accept="image/*" capture="environment" required><small>忘れ物や不具合の対象だけ撮影してください。人物・身分証・画面に不要な個人情報が写らないよう確認してください。</small>
+          <button id="saveReport">記録する / Save report</button><p id="reportStatus" role="status" aria-live="polite" class="subtle"></p>
+        </section>
+      </aside>
+    </div>
+    <section class="panel">
+      <div class="row stack-mobile"><div><h2>最近の記録 · Recent records</h2><small>忘れ物の電話問い合わせは、客室・品目・日付で絞り込めます。</small></div><div class="row fit" style="max-width:620px"><select id="historyRoom" aria-label="客室で絞り込み"><option value="all">すべての客室</option></select><select id="historyType" aria-label="種類で絞り込み"><option value="all">すべての種類</option><option value="lost">忘れ物</option><option value="defect">設備不良</option><option value="clean">清掃</option><option value="usage">利用</option></select><input id="historyQuery" placeholder="日付・品目・内容で検索" aria-label="日付や内容を検索"></div></div>
+      <div class="row" style="justify-content:flex-end;margin:8px 0"><button id="exportCsv" class="secondary fit">時系列CSV</button><button id="export" class="secondary fit">写真付きJSON</button></div>
+      <details id="timelineDetails" style="margin-top:12px"><summary style="cursor:pointer;min-height:48px;padding:10px 2px;font-weight:750">リアルタイム時系列履歴を開く · Open live timeline</summary><p class="hint">発生日時順です。清掃担当者、利用開始・終了、忘れ物・設備不良を客室・サイクル単位で確認できます。</p><div id="history"></div></details>
+      <div class="foot"><span>ROOM READY · by ORXELIA（販売前の試作）</span><span>デモは端末内に保存。商用版の写真保存・権限・保存期間は未実装</span></div>
+    </section>
+    <dialog id="photoDialog" style="max-width:min(92vw,760px);border:1px solid #ccdcd8;border-radius:14px;padding:18px;color:#183b38"><form method="dialog"><button class="secondary" style="float:right;width:auto">閉じる / Close</button></form><h2 id="photoTitle">記録写真</h2><p id="photoMeta" class="subtle"></p><img id="photoImage" alt="記録に添付された写真" style="display:block;max-width:100%;max-height:65vh;margin:auto;border-radius:8px"><p id="photoDetails"></p></dialog>
+  </main>
+<script>
+(()=>{
+  const KEY='room-ready-demo-20261211-v1';
+  const TASKS=['ベッド・寝具 / Bed & linen','浴室 / Bathroom','トイレ / Toilet','床・ごみ / Floor & waste','備品 / Amenities','設備・忘れ物の確認 / Defects & lost items'];
+  const $=id=>document.getElementById(id);
+  const iso=()=>new Date().toISOString();
+  const seed={rooms:['101','102','201'],cycles:{},records:[]};
+  let state,storageReadable=true,deviceId='未確定';
+  try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw!==null&&(!Array.isArray(raw.rooms)||!raw.cycles||!Array.isArray(raw.records)))throw Error('invalid state');state=raw||seed;deviceId=localStorage.getItem(KEY+'-device')||crypto.randomUUID();localStorage.setItem(KEY+'-device',deviceId)}catch{state=seed;storageReadable=false;alert('保存データを確認できません。上書きを停止しました。')}
+  let activeRoom=null;
+  const save=()=>{if(!storageReadable)return false;try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch{return false}};
+  const latestCycle=id=>(state.cycles[id]||[]).at(-1);
+  const statusOf=id=>{const c=latestCycle(id);if(!c||c.outAt)return '清掃待ち';if(c.inUseAt)return '利用中';if(c.doneAt)return '完了・確認待ち';return c.startedAt?'清掃中':'清掃待ち'};
+  const fmt=t=>new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(t));
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function draw(){
+    $('today').textContent=new Intl.DateTimeFormat('ja-JP',{dateStyle:'full',timeZone:'Asia/Tokyo'}).format(new Date());
+    const rooms=[...state.rooms].sort((a,b)=>a.localeCompare(b,'ja',{numeric:true}));
+    $('roomGrid').replaceChildren();
+    let waiting=0,cleaning=0,ready=0,inUse=0;
+    for(const id of rooms){
+      const st=statusOf(id);if(st==='清掃待ち')waiting++;else if(st==='清掃中')cleaning++;else if(st==='利用中')inUse++;else ready++;
+      const c=latestCycle(id),checks=c?.checks||[];const pct=Math.round(checks.filter(Boolean).length/TASKS.length*100);
+      const card=document.createElement('article');card.className='room';card.dataset.status=st;
+      const head=document.createElement('div');head.className='room-head';
+      const h=document.createElement('h3');h.textContent=`${id} 号室`;
+      const pill=document.createElement('span');pill.className='pill '+(st==='清掃待ち'?'wait':st==='完了・確認待ち'?'done':'');pill.textContent=st;
+      head.append(h,pill);card.append(head);
+      const p=document.createElement('p');p.textContent=c?`サイクル ${c.number} · ${c.outAt?'利用終了':c.inUseAt?'利用中':c.doneAt?'清掃完了':c.startedAt?'清掃開始':'待機'} ${fmt(c.outAt||c.inUseAt||c.doneAt||c.startedAt||c.createdAt)}${c.cleaner?' · 担当 '+c.cleaner:''}`:'新しい記録はありません';card.append(p);
+      const bar=document.createElement('div');bar.className='progress';const fill=document.createElement('i');fill.style.width=(st==='完了・確認待ち'?'100%':pct+'%');bar.append(fill);card.append(bar);
+      const actions=document.createElement('div');actions.className='room-actions';
+      const start=document.createElement('button');start.textContent=st==='清掃待ち'?'清掃を開始':st==='清掃中'?'チェックを見る':st==='完了・確認待ち'?'利用開始':'利用中';start.className=st==='清掃待ち'?'':'secondary';start.disabled=st==='利用中';start.onclick=()=>st==='完了・確認待ち'?markInUse(id):begin(id);actions.append(start);
+      if(st==='利用中'){const end=document.createElement('button');end.textContent='利用終了';end.className='secondary';end.onclick=()=>markOut(id);actions.append(end)}
+      card.append(actions);$('roomGrid').append(card);
+    }
+    $('waitCount').textContent=waiting;$('cleanCount').textContent=cleaning;$('readyCount').textContent=ready;$('inUseCount').textContent=inUse;
+    $('defectCount').textContent=state.records.filter(r=>r.type==='defect'&&r.open).length;
+    fillSelects(rooms);drawHistory();drawChecks();
+  }
+  function fillSelects(rooms){
+    for(const select of [$('reportRoom'),$('historyRoom')]){const old=select.value;select.replaceChildren();if(select===$('historyRoom')){const o=document.createElement('option');o.value='all';o.textContent='すべての客室';select.append(o)}for(const id of rooms){const o=document.createElement('option');o.value=id;o.textContent=id+' 号室';select.append(o)}if([...select.options].some(o=>o.value===old))select.value=old}
+  }
+  function drawChecks(){
+    const c=activeRoom&&latestCycle(activeRoom);
+    $('checkArea').classList.toggle('hide',!c||!!c.doneAt);
+    $('selectedHint').classList.toggle('hide',!!c&&!c.doneAt);
+    if(!c||c.doneAt)return;
+    $('workRoom').textContent=`${activeRoom} 号室 · サイクル ${c.number} · ${c.checks.filter(Boolean).length}/${TASKS.length} 項目確認済み`;$('cleanerName').value=c.cleaner||'';
+    const list=$('checkList');list.replaceChildren();
+    TASKS.forEach((task,i)=>{const label=document.createElement('label');label.className='check';const input=document.createElement('input');input.type='checkbox';input.checked=!!c.checks[i];input.onchange=()=>{c.checks[i]=input.checked;if(!save()){$('workStatus').textContent='保存できません。端末の空き容量を確認してください。';input.checked=!input.checked;c.checks[i]=input.checked;return}drawChecks()};label.append(input,document.createTextNode(task));list.append(label)});
+    $('finishCleaning').disabled=!c.checks.every(Boolean)||!c.cleaner?.trim();$('workStatus').textContent='';
+    $('cleanerName').onchange=()=>{const old=c.cleaner;c.cleaner=$('cleanerName').value.trim();if(!save()){c.cleaner=old;$('cleanerName').value=old||'';$('workStatus').textContent='担当者名を保存できません。';return}drawChecks()};
+  }
+  function begin(id){
+    let c=latestCycle(id);
+    if(!c||c.outAt){c={id:crypto.randomUUID(),number:(state.cycles[id]||[]).length+1,createdAt:iso(),startedAt:iso(),startedDeviceId:deviceId,checks:TASKS.map(()=>false),doneAt:null,inUseAt:null,outAt:null};(state.cycles[id]??=[]).push(c);if(!save()){state.cycles[id].pop();alert('保存できませんでした。');return}}
+    activeRoom=id;draw();$('workPanel').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  function markInUse(id){const c=latestCycle(id);if(!c?.doneAt||c.outAt||c.inUseAt)return;c.inUseAt=iso();state.records.push({id:crypto.randomUUID(),room:id,cycle:c.number,type:'利用開始',phase:'清掃後',detail:'フロントが利用開始を記録',at:c.inUseAt,occurredAt:c.inUseAt,cleaner:c.cleaner||'',deviceId,submittedBy:'未認証（端末内試作）'});if(!save()){state.records.pop();c.inUseAt=null;alert('保存できませんでした。');return}draw()}
+  function markOut(id){const c=latestCycle(id);if(!c?.inUseAt||c.outAt)return;c.outAt=iso();state.records.push({id:crypto.randomUUID(),room:id,cycle:c.number,type:'利用終了',phase:'利用後',detail:'フロントが利用終了を記録',at:c.outAt,occurredAt:c.outAt,cleaner:c.cleaner||'',deviceId,submittedBy:'未認証（端末内試作）'});if(!save()){state.records.pop();c.outAt=null;alert('保存できませんでした。');return}draw()}
+  function drawHistory(){
+    const list=state.records.filter(r=>$('historyRoom').value==='all'||r.room===$('historyRoom').value).slice().reverse().slice(0,30);const out=$('history');out.replaceChildren();
+    if(!list.length){const p=document.createElement('div');p.className='empty';p.textContent='記録はまだありません / No records yet';out.append(p);return}
+    for(const r of list){const div=document.createElement('div');div.className='incident';const strong=document.createElement('strong');strong.textContent=`${r.room} 号室 · ${r.type==='lost'?'忘れ物':r.type==='defect'?'設備不良':r.type}`;const meta=document.createElement('span');meta.className='meta';meta.textContent=`${fmt(r.at)} · ${r.phase||`サイクル ${r.cycle||'-'}`}`;div.append(strong,meta);if(r.detail){const p=document.createElement('div');p.textContent=r.detail;div.append(p)}out.append(div)}
+  }
+  $('addRoom').onclick=()=>{const id=prompt('客室番号を入力してください / Enter a room number');if(id===null)return;const value=id.trim();if(!/^[A-Za-z0-9ぁ-んァ-ヶ一-龯-]{1,20}$/.test(value)||state.rooms.includes(value)){alert('客室番号を確認してください。重複は登録できません。');return}state.rooms.push(value);if(!save()){state.rooms.pop();alert('保存できませんでした。');return}draw()};
+  $('finishCleaning').onclick=()=>{const c=activeRoom&&latestCycle(activeRoom);if(!c||!c.checks.every(Boolean)){ $('workStatus').textContent='全項目を確認してください。';return}c.doneAt=iso();c.completedDeviceId=deviceId;if(!save()){c.doneAt=null;delete c.completedDeviceId;$('workStatus').textContent='保存できませんでした。完了記録は残していません。';return}draw()};
+  $('saveReport').onclick=()=>{const detail=$('reportText').value.trim();if(!detail){$('reportStatus').textContent='内容を入力してください。';return}const report={id:crypto.randomUUID(),room:$('reportRoom').value,cycle:latestCycle($('reportRoom').value)?.number||null,type:$('reportType').value,phase:$('reportPhase').value,detail,at:iso(),open:$('reportType').value==='defect'};state.records.push(report);if(!save()){state.records.pop();$('reportStatus').textContent='保存できませんでした。記録は完了していません。';return}$('reportText').value='';$('reportStatus').textContent='記録しました。';draw()};
+  $('historyRoom').onchange=drawHistory;
+  $('export').onclick=()=>{const blob=new Blob([JSON.stringify({exportedAt:iso(),rooms:state.rooms,cycles:state.cycles,records:state.records},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='room-ready-demo-records.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+  const localDateTime=()=>{const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};
+  async function imageData(file){
+    if(!file||!file.type.startsWith('image/'))throw new Error('写真を選択してください。');if(file.size>10*1024*1024)throw new Error('写真は10MB以下にしてください。');
+    const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('写真を読み込めません。'));reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file)});
+    const img=new Image();img.src=source;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('画像形式を読み込めません。'))});
+    const scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    for(const quality of [.78,.62,.48]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));if(blob&&blob.size<=850*1024)return await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob)})}
+    throw new Error('写真を圧縮できません。小さい写真を選び直してください。');
+  }
+  function timelineEvents(){
+    const rows=[];
+    for(const [room,cycles] of Object.entries(state.cycles))for(const c of cycles){
+      if(c.startedAt)rows.push({room,cycle:c.number,group:'clean',kind:'清掃開始',occurredAt:c.startedAt,at:c.startedAt,cleaner:c.cleaner||'',deviceId:c.startedDeviceId||'',detail:'清掃サイクル開始'});
+      if(c.doneAt)rows.push({room,cycle:c.number,group:'clean',kind:'清掃完了',occurredAt:c.doneAt,at:c.doneAt,cleaner:c.cleaner||'',deviceId:c.completedDeviceId||'',detail:`確認項目 ${TASKS.length}/${TASKS.length} 完了`});
+    }
+    for(const r of state.records){const group=r.type==='lost'?'lost':r.type==='defect'?'defect':r.type==='利用開始'||r.type==='利用終了'?'usage':'other';rows.push({...r,group,kind:r.type==='lost'?'忘れ物':r.type==='defect'?'設備不良':r.type,occurredAt:r.occurredAt||r.at})}
+    return rows.sort((a,b)=>Date.parse(a.occurredAt)-Date.parse(b.occurredAt)||String(a.room).localeCompare(String(b.room),'ja',{numeric:true}));
+  }
+  function drawHistory(){
+    const query=$('historyQuery').value.trim().toLocaleLowerCase('ja'),type=$('historyType').value,room=$('historyRoom').value,out=$('history');out.replaceChildren();
+    const list=timelineEvents().filter(r=>{const day=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.occurredAt));return (room==='all'||r.room===room)&&(type==='all'||r.group===type)&&(!query||[r.room,r.kind,r.detail,r.cleaner,r.phase,r.occurredAt,day].join(' ').toLocaleLowerCase('ja').includes(query))});
+    if(!list.length){const p=document.createElement('div');p.className='empty';p.textContent='該当する記録はありません / No matching records';out.append(p);return}
+    for(const r of list){const div=document.createElement('div');div.className='incident';const strong=document.createElement('strong');strong.textContent=`${r.room} 号室 · ${r.kind}`;const meta=document.createElement('span');meta.className='meta';meta.textContent=`発生・発見 ${fmt(r.occurredAt)} · 記録 ${fmt(r.at||r.occurredAt)} · サイクル ${r.cycle||'-'}${r.cleaner?' · 清掃担当 '+r.cleaner:''}${r.phase?' · '+r.phase:''}${r.group==='defect'?(r.open?' · 未対応':' · 対応済み'):''}`;div.append(strong,meta);if(r.detail){const p=document.createElement('div');p.textContent=r.detail;div.append(p)}
+      if(r.photoData){const b=document.createElement('button');b.className='secondary';b.style.width='auto';b.style.marginTop='8px';b.textContent='写真を開く · '+fmt(r.occurredAt);b.onclick=()=>openPhoto(r);div.append(b)}
+      if(r.group==='defect'&&r.open){const b=document.createElement('button');b.className='secondary';b.style.width='auto';b.style.marginTop='8px';b.textContent='対応済みにする';b.onclick=()=>{if(resolveDefect(r.id))draw()};div.append(b)}out.append(div);
+    }
+  }
+  function resolveDefect(id){const r=state.records.find(x=>x.id===id&&x.type==='defect'&&x.open);if(!r)return false;const old={...r};r.open=false;r.resolvedAt=iso();r.resolvedDeviceId=deviceId;if(!save()){Object.assign(r,old);delete r.resolvedDeviceId;if(!('resolvedAt' in old))delete r.resolvedAt;alert('保存できませんでした。');return false}return true}
+  function openPhoto(r){$('photoTitle').textContent=`${r.room} 号室 · ${r.kind}`;$('photoMeta').textContent=`発生・発見 ${fmt(r.occurredAt||r.at)} ／ 記録 ${fmt(r.at)} · サイクル ${r.cycle||'-'}`;$('photoDetails').textContent=r.detail||'';$('photoImage').src=r.photoData;$('photoDialog').showModal()}
+  $('finishCleaning').onclick=()=>{const c=activeRoom&&latestCycle(activeRoom);const cleaner=$('cleanerName').value.trim();if(!c||!cleaner||!c.checks.every(Boolean)){$('workStatus').textContent='担当者名を入力し、全項目を確認してください。';return}const oldCleaner=c.cleaner;c.cleaner=cleaner;c.doneAt=iso();c.completedDeviceId=deviceId;if(!save()){c.cleaner=oldCleaner;c.doneAt=null;delete c.completedDeviceId;$('workStatus').textContent='保存できませんでした。完了記録は残していません。';return}draw()};
+  $('saveReport').onclick=async()=>{const detail=$('reportText').value.trim(),file=$('reportPhoto').files[0],occurred=$('occurredAt').value;if(!detail){$('reportStatus').textContent='内容を入力してください。';return}if(!file){$('reportStatus').textContent='写真を撮影または選択してください。';return}if(!occurred||Number.isNaN(new Date(occurred).getTime())){$('reportStatus').textContent='発生・発見日時を確認してください。';return}const room=$('reportRoom').value,type=$('reportType').value,phase=$('reportPhase').value,cycle=latestCycle(room)?.number||null;const button=$('saveReport');button.disabled=true;$('reportStatus').textContent='写真を圧縮しています…';try{const photoData=await imageData(file),at=iso(),report={id:crypto.randomUUID(),room,cycle,type,phase,detail,occurredAt:new Date(occurred).toISOString(),at,photoData,deviceId,submittedBy:'未認証（端末内試作）',open:type==='defect'};state.records.push(report);if(!save()){state.records.pop();throw new Error('端末の保存容量が足りません。写真を小さくしてください。')}$('reportText').value='';$('reportPhoto').value='';$('occurredAt').value=localDateTime();$('reportStatus').textContent='写真と内容を記録しました。';draw()}catch(e){$('reportStatus').textContent=e.message||'記録できませんでした。'}finally{button.disabled=false}};
+  $('historyRoom').onchange=drawHistory;$('historyType').onchange=drawHistory;$('historyQuery').oninput=drawHistory;
+  const download=(name,type,data)=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+  $('export').onclick=()=>download('room-ready-timeline-with-photos.json','application/json',JSON.stringify({exportedAt:iso(),events:timelineEvents(),rooms:state.rooms,cycles:state.cycles},null,2));
+  function csvCell(value){let s=String(value??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
+  $('exportCsv').onclick=()=>{const rows=[['発生・発見日時','記録日時','客室','サイクル','出来事','清掃担当者','利用前後','内容','写真あり','対応状況','端末識別（本人認証ではない）'],...timelineEvents().map(r=>[r.occurredAt,r.at||r.occurredAt,r.room,r.cycle||'',r.kind,r.cleaner||'',r.phase||'',r.detail||'',r.photoData?'あり':'なし',r.group==='defect'?(r.open?'未対応':'対応済み'):'',r.deviceId||''])];const csv='\uFEFF'+rows.map(row=>row.map(v=>csvCell(v)).join(',')).join('\r\n');download('room-ready-timeline.csv','text/csv;charset=utf-8',csv)};
+  $('occurredAt').value=localDateTime();
+  draw();
+})();
+</script>
+</body>
+</html>
+
