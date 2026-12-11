@@ -18,5 +18,16 @@ runInNewContext(script + `
   assert.equal(needsFollowUp({status:"未対応",nextDate:"2026-11-07"},day), false);
   assert.equal(needsFollowUp({status:"未対応",nextDate:day},day), true);
   assert.equal(needsFollowUp({status:"対応済み",nextDate:day},day), false);
+  for(let age=0;age<20;age++){
+    const submitted=new Date(Date.parse(day)-age*86400000).toISOString().slice(0,10);
+    assert.equal(elapsedDays(submitted,day),age);
+    assert.equal(elapsedDays(submitted,"2026-11-07"),age+1);
+  }
+  assert.equal(elapsedDays("2026-11-07",day),null);
+  assert.equal(elapsedDays("",day),null);
+  assert.equal(elapsedDays("2026-02-30",day),null);
+  assert.equal(elapsedDays("2026-12-31","2027-01-01"),1);
+  assert.equal(elapsedDays("2028-02-28","2028-03-01"),2);
+  console.log("45 elapsed-day checks passed, including year and leap-day boundaries.");
   console.log("20 synthetic cases: 6 expected follow-ups, 0 missed, 0 false positives, 1 missing date.");
 `, {assert, console});
