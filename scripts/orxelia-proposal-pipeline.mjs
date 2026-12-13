@@ -1,5 +1,5 @@
-import {completeDevelopment} from './development-checkpoint.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
+import {completeDevelopment} from './development-checkpoint.mjs';
 import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {qualityBrief,checkPrototypeQuality} from './prototype-quality.mjs';
@@ -98,6 +98,7 @@ async function buildPreapprovalTrial(proposal, design, designRevision) {
 const readyStages = new Set(['prototype_revision_requested', 'approved_for_development', 'sales_review_requested', 'revision_requested']);
 const revisionRetryPrefix = 'Gemini revision retry scheduled: ';
 const stageRetryPrefix = 'Gemini stage retry scheduled: ';
+const reusesSavedDesign = candidate => candidate.status === 'awaiting_selection' && candidate.design_status === 'ready';
 const retryStage = {
  designing:'awaiting_selection',revising:'revision_requested',
  developing:'approved_for_development',prototype_revising:'prototype_revision_requested'
@@ -107,7 +108,7 @@ function isReady(candidate, now) {
   return now - Date.parse(candidate.updated_at) >= 30 * 60 * 1000;
  }
  if (readyStages.has(candidate.status)) return true;
- if (candidate.status === 'awaiting_selection') return candidate.design_status === 'pending';
+ if (candidate.status === 'awaiting_selection') return ['pending','ready'].includes(candidate.design_status);
  if (candidate.status !== 'awaiting_final_approval' || candidate.recommendation !== 'needs_evidence') return false;
  return !candidate.last_researched_at || now - Date.parse(candidate.last_researched_at) > 20 * 60 * 60 * 1000;
 }
@@ -213,8 +214,32 @@ if (!process.argv.includes('--development-only') && (!proposal || proposal.statu
 if(!proposal){console.log('No proposal stage work pending');process.exit(0)}
 console.log('Processing proposal',proposal.id,'stage',proposal.status);
 let claimedStage=null;
+const reuseSavedDesign = reusesSavedDesign(proposal);
 try{
- if(proposal.status==='awaiting_selection'){
+ if(reuseSavedDesign){
+  await update(proposal.id,{status:'designing'},'awaiting_selection');
+  claimedStage='designing';
+  const design = htmlFrom(proposal.design_html || '');
+  const designCheck = await test(design);
+  if (!designCheck.passed) throw Error('Saved design browser check failed');
+  const revision = proposal.revision_number || 1;
+  let trial;
+  if (proposal.prototype_html) {
+   const html = htmlFrom(proposal.prototype_html, true);
+   const browser = await test(html, true, 1);
+   if (!browser.passed) throw Error('Saved prototype browser check failed: '+JSON.stringify(browser));
+   const quality = await checkPrototypeQuality(html,{artifactDir:'build/prototype-quality/saved-'+proposal.id});
+   if (!quality.passed) {
+    failedCheck = {type:'saved_prototype_quality',errors:quality.errors};
+    throw Error('Saved prototype quality verification failed: '+quality.errors.join(' / '));
+   }
+   trial = {html,report:{passed:true,design_revision:revision,browser,submission_quality:quality}};
+  } else {
+   trial = await buildPreapprovalTrial(proposal,design,revision);
+  }
+  await update(proposal.id,{status:'awaiting_first_approval',error_message:null,...(proposal.prototype_html?{}:{prototype_html:trial.html}),test_report:{...proposal.test_report,failure:null,design_preview:designCheck,preapproval_trial:trial.report}},'designing');
+  console.log('Saved design verified, awaiting first approval');
+ }else if(proposal.status==='awaiting_selection'){
   await update(proposal.id,{status:'designing',design_status:'generating'},'awaiting_selection');
   claimedStage='designing';
   if(proposal.brief?.source==='manual_prompt'&&proposal.brief?.intake_state==='queued'){
@@ -225,7 +250,7 @@ try{
    const normalized=Object.fromEntries(fields.map(k=>[k,obj[k].trim().slice(0,k==='title'?140:4000)]));
    proposal=await update(proposal.id,{title:normalized.title,brief:{...proposal.brief,problem:normalized.problem,target:normalized.target,solution:normalized.solution,competitive_position:normalized.competitive_position,pricing_hypothesis:normalized.pricing_hypothesis,intake_state:'normalized'}},'designing');
   }
-  const h=await generateHtml('You are Gemini, the ORXELIA UI designer. Produce ONLY complete standalone Japanese HTML/CSS for a STATIC MOBILE-FIRST DESIGN MOCKUP. No JavaScript, no external URLs, no remote assets. Clearly label as デザイン案（操作できません）. Show KPI card, record cards, and bottom navigation as visual mockup. Never invent real customer results or actual approval. This is NOT a functional app. Business: '+brief(proposal),7000);
+  const h=await generateHtml('You are the ORXELIA UI designer. Produce ONLY complete standalone Japanese HTML/CSS for a STATIC MOBILE-FIRST DESIGN MOCKUP. No JavaScript, no external URLs, no remote assets. Clearly label as デザイン案（操作できません）. Show KPI card, record cards, and bottom navigation as visual mockup. Never invent real customer results or actual approval. This is NOT a functional app. Business: '+brief(proposal),7000);
   const t=await test(h);
   if(!t.passed)throw Error('Design browser check failed '+JSON.stringify(t));
   const feedback=await model('You are an independent Gemini UX reviewer. In Japanese give up to 5 concrete improvements to this mobile design; prioritize clarity and accessibility. No claim of functional testing. HTML: '+h.slice(0,18000),1100);
@@ -238,13 +263,13 @@ try{
   if(feedback.length<3)throw Error('Missing revision feedback');
   await update(proposal.id,{status:'revising'},'revision_requested');
   claimedStage='revising';
-  const revised=await generateHtml('You are Gemini, revising a PRE-APPROVAL STATIC MOBILE DESIGN MOCKUP. Follow user feedback while preserving the original business purpose. Output ONLY complete standalone Japanese HTML/CSS; no JavaScript, URLs, or remote assets. Clearly label デザイン案（操作できません）. User feedback: '+feedback+' ORIGINAL DESIGN: '+(proposal.design_html||'').slice(0,21000)+' ORIGINAL BUSINESS: '+brief(proposal),10000,false,async html=>{const checked=await test(html);if(!checked.passed)throw Error('Revised design browser check failed '+JSON.stringify(checked));},proposal.design_html);
+  const revised=await generateHtml('You are revising a PRE-APPROVAL STATIC MOBILE DESIGN MOCKUP. Follow user feedback while preserving the original business purpose. Output ONLY complete standalone Japanese HTML/CSS; no JavaScript, URLs, or remote assets. Clearly label デザイン案（操作できません）. User feedback: '+feedback+' ORIGINAL DESIGN: '+(proposal.design_html||'').slice(0,21000)+' ORIGINAL BUSINESS: '+brief(proposal),10000,false,async html=>{const checked=await test(html);if(!checked.passed)throw Error('Revised design browser check failed '+JSON.stringify(checked));},proposal.design_html);
   const checked=await test(revised);
   if(!checked.passed)throw Error('Revised design browser check failed '+JSON.stringify(checked));
   const review=await model('You are an independent Gemini UX reviewer. In Japanese briefly evaluate whether the requested changes were reflected, identify unresolved items, and list concrete UX concerns. User request: '+feedback+' Revised design: '+revised.slice(0,18000),1600);
   const history=Array.isArray(proposal.revision_history)?proposal.revision_history:[];
   const revision=(proposal.revision_number||1)+1;
-  const summary='修正指示：'+feedback.slice(0,700)+' / Geminiレビュー：'+review.slice(0,1200);
+  const summary='修正指示：'+feedback.slice(0,700)+' / AIレビュー：'+review.slice(0,1200);
   const designQuality = latestQuality;
   const trial = await buildPreapprovalTrial(proposal,revised,revision);
   await update(proposal.id,{status:'awaiting_first_approval',design_status:'ready',error_message:null,design_html:revised,design_review:review,revision_number:revision,revision_summary:summary,revision_request:null,revision_history:[...history,{revision,feedback,review,at:new Date().toISOString()}].slice(-30),prototype_html:trial.html,test_report:{design_preview:checked,submission_quality:designQuality,preapproval_trial:trial.report}},'revising');
@@ -255,7 +280,7 @@ try{
   const {html:h,browser:t,quality:prototypeQuality,productPage}=await completeDevelopment({
    proposal,
    generate:async()=>{
-    const h=await generateHtml('You are ORXELIA engineer implementing the user-approved business. Produce ONLY complete standalone functional Japanese HTML, CSS and inline JS (no external dependencies or network). Mobile-first clear design inspired by this Gemini-reviewed visual mockup, preserve its visual hierarchy and make buttons actually work. Use localStorage, validated forms, list, delete confirmation, JSON backup and CSV export. Clearly label prototype, no real approval/contract or payment claims. Business: '+brief(proposal)+' DESIGN REVIEW: '+(proposal.design_review||'')+' DESIGN HTML: '+(proposal.design_html||'').slice(0,12000),16000,true);
+    const h=await generateHtml('You are ORXELIA engineer implementing the user-approved business. Produce ONLY complete standalone functional Japanese HTML, CSS and inline JS (no external dependencies or network). Mobile-first clear design inspired by this AI-reviewed visual mockup, preserve its visual hierarchy and make buttons actually work. Use localStorage, validated forms, list, delete confirmation, JSON backup and CSV export. Clearly label prototype, no real approval/contract or payment claims. Business: '+brief(proposal)+' DESIGN REVIEW: '+(proposal.design_review||'')+' DESIGN HTML: '+(proposal.design_html||'').slice(0,12000),16000,true);
     return {html:h,browser:await test(h,true),quality:latestQuality};
    },
    save:checkpoint=>update(proposal.id,checkpoint,'developing'),
@@ -318,7 +343,7 @@ try{
           && /HTTP (?:429|50[0234])|timeout/i.test(message)))) {
   await update(proposal.id,{
    status:pending,
-   ...(state==='designing'?{design_status:'pending'}:{}),
+   ...(state==='designing'&&!reuseSavedDesign?{design_status:'pending'}:{}),
    ...(failedCheck?{test_report:{...current.test_report,failure:failedCheck}}:{}),
    error_message:(stageRetryPrefix+message).slice(0,350)
   },state);
@@ -326,7 +351,7 @@ try{
  } else if (pending) {
   await update(proposal.id,{
    status:'failed',
-   design_status:state==='designing'||state==='revising'?'failed':proposal.design_status,
+   design_status:!reuseSavedDesign&&(state==='designing'||state==='revising')?'failed':proposal.design_status,
    ...(failedCheck?{test_report:{...current.test_report,failure:failedCheck}}:{}),
    error_message:message.slice(0,350)
   },state);
