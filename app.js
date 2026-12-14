@@ -1186,17 +1186,17 @@ async function refreshKumiratoAdminDashboard(force=false) {
 function renderBillingForCurrentTab(payload){
  if(tab!=="home")return renderKumiratoAdminPanel(payload);
  const s=payload?.summary;
- if(!s)return '<section id="kumirato-admin-dashboard" class="panel executive-billing"><h2>売上・契約</h2><p>実績未取得</p><button type="button" id="kumirato-admin-refresh">再読み込み</button></section>';
+ if(!s)return '<section id="kumirato-admin-dashboard" class="panel executive-billing"><h2>KUMIRATOの売上・契約</h2><p>実績未取得</p><button type="button" id="kumirato-admin-refresh">再読み込み</button></section>';
  const number=v=>Number.isFinite(Number(v))&&v!==null&&v!==undefined?Number(v):null;
  const amount=v=>number(v)===null?"未取得":yen(number(v));
  const count=v=>number(v)===null?"未取得":number(v)+"件";
- return '<section id="kumirato-admin-dashboard" class="panel executive-billing"><div class="head"><h2>売上・契約</h2><small>'+esc(payload.month||"")+' ／ KUMIRATO</small></div><div class="executive-kpi-grid">'+
+ return '<section id="kumirato-admin-dashboard" class="panel executive-billing"><div class="head"><h2>KUMIRATOの売上・契約</h2><small>'+esc(payload.month||"")+'</small></div><div class="executive-kpi-grid">'+
  metric("当月決済額",amount(s.paid_jpy),"Stripe支払記録")+
- metric("当月決済額−返金",amount(s.net_revenue_jpy),"手数料控除前")+
  metric("有料契約",count(s.active_contracts),"現在の契約")+
+ metric("当月決済額−返金",amount(s.net_revenue_jpy),"手数料控除前")+
  metric("無料期間",count(s.trialing_contracts),"現在の試用契約")+
  metric("決済要確認",count(s.payment_attention),"未払い等")+
- '</div><div class="executive-billing-footer"><small>連携済み商品の確定記録。全事業の売上・利益とは区別。</small><button type="button" data-tab="finance">顧客・収支の詳細 →</button></div></section>';
+ '</div><div class="executive-billing-footer"><small>KUMIRATOのStripe確定実績</small><button type="button" data-tab="finance">顧客・収支の詳細 →</button></div></section>';
 }
 function renderKumiratoAdminPanel(data){
   const statusLabel={active:"契約中",trialing:"無料期間",past_due:"支払確認",unpaid:"支払停止",canceled:"解約済み",incomplete:"申込処理中",incomplete_expired:"申込期限切れ",paused:"一時停止"};
@@ -1301,13 +1301,13 @@ function home() {
   const selected=cards.find(([id])=>id===overviewSelection);
   const breakdown=selected ? selected[4] ? executiveQuickMatrix(selected[4],selected[1]+'｜システム別の状況') :
     '<div class="panel"><h2>顧客・契約管理</h2><p>KUMIRATOの確定契約・無料期間・支払状況は収支・顧客管理で確認できます。</p><button type="button" data-tab="finance">顧客・契約を確認する</button></div>' : '';
-  return '<section id="kumirato-admin-dashboard" class="panel executive-billing" aria-live="polite"><h2>売上・契約</h2><p>Stripe連携を確認中です。</p></section>'+ 
+  return '<section id="kumirato-admin-dashboard" class="panel executive-billing" aria-live="polite"><h2>KUMIRATOの売上・契約</h2><p>Stripe連携を確認中です。</p></section>'+
+    '<section class="priority-section"><div class="head"><h2>あなたがやること</h2><span class="count-pill">'+(proposalSyncState==="ready"?owner.length+openTasks.length+"件":"未確認")+'</span></div>'+
+    (ownerRows||taskRows?'<div class="priority-list">'+ownerRows+taskRows+'</div>':savedTasks===null?'':'<div class="empty-state"><strong>'+(proposalSyncState==="ready"?"今すぐ必要な操作はありません":"案件情報を確認できていません")+'</strong></div>')+(savedTasks===null?'<p role="status">端末の実行タスクを読み込めませんでした。</p>':'')+'</section>'+renderDashboardUpdates()+
     '<section class="overview"><div class="head"><h2>全体の状況</h2><small>'+esc(period)+'</small></div>'+
     '<div class="overview-main">'+cards.slice(0,5).map(row=>card(...row)).join('')+'</div>'+
     '<div class="overview-secondary">'+cards.slice(5).map(row=>card(...row)).join('')+'</div>'+
-    '<section id="overview-detail" tabindex="-1" style="scroll-margin-top:110px" aria-live="polite"'+(selected?'':' hidden')+'>'+(selected?'<div style="display:flex;justify-content:flex-end;margin:8px 0"><button type="button" data-overview-close>詳細を閉じる ↑</button></div>':'')+breakdown+'</section></section>'+
-    '<section class="priority-section"><div class="head"><h2>あなたがやること</h2><span class="count-pill">'+(proposalSyncState==="ready"?owner.length+openTasks.length+"件":"未確認")+'</span></div>'+
-    (ownerRows||taskRows?'<div class="priority-list">'+ownerRows+taskRows+'</div>':savedTasks===null?'':'<div class="empty-state"><strong>'+(proposalSyncState==="ready"?"今すぐ必要な操作はありません":"案件情報を確認できていません")+'</strong></div>')+(savedTasks===null?'<p role="status">端末の実行タスクを読み込めませんでした。</p>':'')+'</section>'+'<p class="executive-goal-note">2027年末目標：10事業・月間純利益100万円｜販売受付中 '+(proposalSyncState==='ready'?selling.length+'事業':'未確認')+'・利益達成率未算定</p>';
+    '<section id="overview-detail" tabindex="-1" style="scroll-margin-top:110px" aria-live="polite"'+(selected?'':' hidden')+'>'+(selected?'<div style="display:flex;justify-content:flex-end;margin:8px 0"><button type="button" data-overview-close>詳細を閉じる ↑</button></div>':'')+breakdown+'</section></section>'+'<p class="executive-goal-note">2027年末目標：10事業・月間純利益100万円｜販売受付中 '+(proposalSyncState==='ready'?selling.length+'事業':'未確認')+'・利益達成率未算定</p>';
 }
 
 function expandedDetailPaths(root){
@@ -1332,23 +1332,28 @@ function restoreDetailPaths(root,paths){
 
 // Local-only dashboard update notifications. No external push or personal data transmission.
 const orxeliaNoticeKey="orxelia-notification-snapshot-v1";
+let dashboardUpdates = [];
 function checkDashboardUpdates(){
-  const items=orxeliaTrialProposals.map(p=>({id:p.id,title:proposalDisplayName(p),status:p.status,version:p.prototype_revision_number||1,updated:p.updated_at||""}));
-  if(!items.length)return;
+  if(proposalSyncState==="unloaded") dashboardUpdates=[];
+  if(proposalSyncState!=="ready") return;
+  const archivedIds=new Set(orxeliaArchivedProposals.map(p=>p.id));
+  const items=orxeliaTrialProposals
+    .filter(p=>!archivedIds.has(p.id)&&!p.brief?.dashboard_deleted_at)
+    .map(p=>({id:p.id,title:proposalDisplayName(p),status:p.status,version:p.prototype_revision_number||1,updated:p.updated_at||""}));
   const current=Object.fromEntries(items.map(p=>[p.id,p]));
   let previous=null;
   try{previous=JSON.parse(localStorage.getItem(orxeliaNoticeKey)||"null")}catch{}
-  if(previous&&typeof previous==="object"){
-    const changes=items.filter(p=>!previous[p.id]||JSON.stringify(previous[p.id])!==JSON.stringify(p));
-    if(changes.length){
-      const banner=document.getElementById("dashboard-update-notice");
-      if(banner){
-        banner.hidden=false;
-        banner.innerHTML="<details><summary>🔔 更新 "+changes.length+"件　詳細を見る</summary>"+changes.map(p=>"<p>"+esc(proposalDisplayName(p))+"（第"+esc(p.version)+"版）</p>").join("")+"</details>";
-      }
-    }
-  }
+  const pendingIds=new Set(dashboardUpdates.map(p=>p.id));
+  dashboardUpdates=items.filter(p=>pendingIds.has(p.id)||
+    (previous&&typeof previous==="object"&&JSON.stringify(previous[p.id])!==JSON.stringify(p)));
   try{localStorage.setItem(orxeliaNoticeKey,JSON.stringify(current))}catch{}
+}
+
+function renderDashboardUpdates(){
+  if(!dashboardUpdates.length) return "";
+  return '<div id="dashboard-update-notice" class="panel"><details><summary>最近の更新 '+dashboardUpdates.length+'件</summary><ul>'+
+    dashboardUpdates.map(p=>'<li>'+esc(p.title.replace(/^【第\d+件・本番検証】\s*/,""))+' <small>第'+esc(p.version)+'版</small></li>').join("")+
+    '</ul></details></div>';
 }
 
 
@@ -1396,6 +1401,7 @@ function render() {
   });
   const expandedPaths = tab==="home"||renderedTab!==tab?[]:expandedDetailPaths($("view"));
   renderedTab=tab;proposalSyncNotice();
+  const updateDetailsOpen=$("dashboard-update-notice")?.querySelector("details")?.open||false;
   $("view").innerHTML = {
     home, portfolio:() => portfolio(activities) + details("日次候補",daily()),
     verification:() => heading("承認・販売") + orxeliaTrialProposalPanel() + details("過去の経営判断",decisions()) + ideaReviewPanel() + existingResearchPanel() + details("検証記録・取り込み",verification()) + details("作業記録・タスク", (window.orxeliaSync?.dailyReportView()||"")+pendingDecisionSummary()+'<details id="execution-tasks" class="panel"><summary>実行タスク</summary>'+tasks()+'</details>'+details("作業進捗",progress())),
@@ -1403,6 +1409,8 @@ function render() {
     settings
   }[tab]();
   restoreDetailPaths($("view"),expandedPaths);
+  const updateDetails=$("dashboard-update-notice")?.querySelector("details");
+  if(updateDetails) updateDetails.open=updateDetailsOpen;
   showValidationStatus();
   refreshValidationStatus();
   if ($("offline")) $("offline").textContent = offlineStatus;
