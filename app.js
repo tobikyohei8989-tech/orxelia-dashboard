@@ -100,7 +100,8 @@ function salesReviewChecklist(p) {
   ["mobile_core","主要操作とスマホ実機"],
   ["access","データ保存・閲覧権限"],
   ["terms","料金・提供条件・問い合わせ"],
-  ["billing","テスト環境の申込・解約"]
+  ["billing","テスト環境の申込・解約"],
+  ["name","名称の事前調査・公開時の表記一致"]
  ];
  const checks=p.sales_review?.launch_checks||{};
  return '<ul>'+items.map(([key,label])=>{
@@ -1242,6 +1243,7 @@ function renderBillingForCurrentTab(payload){
  metric("当月決済額−返金",amount(s.net_revenue_jpy),"手数料控除前")+
  metric("無料期間",count(s.trialing_contracts),"現在の試用契約")+
  metric("決済要確認",count(s.payment_attention),"未払い等")+
+ (number(s.payment_attention)>0?'<p role="status"><strong>販売中の要確認：</strong> KUMIRATOに決済確認が必要な契約があります。顧客・収支の詳細を確認してください。</p>':"")+
  '</div><div class="executive-billing-footer"><small>KUMIRATOのStripe確定実績</small><button type="button" data-tab="finance">顧客・収支の詳細 →</button></div></section>';
 }
 function renderKumiratoAdminPanel(data){
@@ -1325,6 +1327,12 @@ function home() {
     const label=design?"デザインを確認":prototype?"試作品を確認":"販売判断を確認";
     return '<article class="business-progress priority-card owner-action-card"><div class="priority-top"><span class="priority-label">あなたの操作が必要</span><span class="priority-state">'+esc(label)+'</span></div><h3>'+cleanTitle(p)+'</h3><p><b>やること：</b>'+esc(task)+'</p><button class="primary" type="button" data-open-proposal="'+esc(p.id)+'">案件の確認・操作へ →</button></article>';
   }).join("");
+  const priorityStage={sales_review_requested:0,awaiting_final_approval:0,development_ready:1,prototype_revising:2,prototype_revision_requested:2,developing:3,approved_for_development:3};
+  const priorityRank=p=>Number(p.brief?.priority_rank)>0?Number(p.brief.priority_rank):99;
+  const active=orxeliaTrialProposals.filter(p=>!isPartnerLinkImplemented(p)&&!isGenbaArcProposal(p)&&p.approved_at&&Object.hasOwn(priorityStage,p.status)&&!proposalRetryAt(p))
+    .sort((a,b)=>priorityRank(a)-priorityRank(b)||priorityStage[a.status]-priorityStage[b.status]||String(a.created_at||a.id).localeCompare(String(b.created_at||b.id)));
+  const priorityRows=active.slice(0,2).map((p,index)=>'<article class="business-progress priority-card"><h3>'+(index===0?"今仕上げる候補":"その次の候補")+'：'+cleanTitle(p)+'</h3><p>'+esc(p.sales_review?.next_check?.next||proposalDisplayStatus(p,proposalNext(p.status)))+'</p><button type="button" data-open-proposal="'+esc(p.id)+'">案件詳細へ →</button></article>').join("");
+  const prioritySection=priorityRows?'<section class="priority-section" aria-label="開発・販売準備の優先案件"><div class="head"><h2>優先して仕上げる案件</h2></div><div class="priority-list">'+priorityRows+'</div></section>':"";
   const savedTasks=loadTasks();
   const openTasks=(savedTasks||[]).filter(task=>task.state!=="完了")
     .sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
@@ -1368,7 +1376,7 @@ function home() {
     '<div class="panel"><h2>顧客・契約管理</h2><p>KUMIRATOの確定契約・無料期間・支払状況は収支・顧客管理で確認できます。</p><button type="button" data-tab="finance">顧客・契約を確認する</button></div>' : '';
   return '<section id="kumirato-admin-dashboard" class="panel executive-billing" aria-live="polite"><h2>KUMIRATOの売上・契約</h2><p>Stripe連携を確認中です。</p></section>'+
     '<section class="priority-section"><div class="head"><h2>あなたがやること</h2><span class="count-pill">'+(proposalSyncState==="ready"?owner.length+openTasks.length+"件":"未確認")+'</span></div>'+
-    (ownerRows||taskRows?'<div class="priority-list">'+ownerRows+taskRows+'</div>':savedTasks===null?'':'<div class="empty-state"><strong>'+(proposalSyncState==="ready"?"今すぐ必要な操作はありません":"案件情報を確認できていません")+'</strong></div>')+(savedTasks===null?'<p role="status">端末の実行タスクを読み込めませんでした。</p>':'')+'</section>'+renderDashboardUpdates()+
+    (ownerRows||taskRows?'<div class="priority-list">'+ownerRows+taskRows+'</div>':savedTasks===null?'':'<div class="empty-state"><strong>'+(proposalSyncState==="ready"?"今すぐ必要な操作はありません":"案件情報を確認できていません")+'</strong></div>')+(savedTasks===null?'<p role="status">端末の実行タスクを読み込めませんでした。</p>':'')+'</section>'+prioritySection+renderDashboardUpdates()+
     '<section class="overview"><div class="head"><h2>全体の状況</h2><small>'+esc(period)+'</small></div>'+
     '<div class="overview-main">'+cards.slice(0,5).map(row=>card(...row)).join('')+'</div>'+
     '<div class="overview-secondary">'+cards.slice(5).map(row=>card(...row)).join('')+'</div>'+
