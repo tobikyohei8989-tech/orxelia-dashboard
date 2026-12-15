@@ -1,0 +1,53 @@
+import datetime
+import json
+import os
+import smtplib
+import ssl
+import urllib.request
+from email.message import EmailMessage
+
+base = os.environ["ORXELIA_MONITOR_SUPABASE_URL"].rstrip("/")
+key = os.environ["ORXELIA_MONITOR_SERVICE_KEY"]
+target = os.environ["KUMIRATO_HEALTH_URL"]
+sender = os.environ["ORXELIA_SMTP_USER"]
+password = os.environ["ORXELIA_SMTP_APP_PASSWORD"]
+if not base.startswith("https://") or not target.startswith("https://"):
+    raise SystemExit("HTTPS endpoints required")
+
+def rest(path, method="GET", payload=None):
+    req = urllib.request.Request(
+        base + "/rest/v1/" + path,
+        data=None if payload is None else json.dumps(payload).encode(),
+        headers={"apikey": key, "Authorization": "Bearer " + key,
+                 "Content-Type": "application/json"},
+        method=method,
+    )
+    with urllib.request.urlopen(req, timeout=10) as reply:
+        body = reply.read()
+        return json.loads(body) if body else None
+
+try:
+    with urllib.request.urlopen(target, timeout=5) as reply:
+        healthy = reply.status == 200
+except (OSError, ValueError):
+    healthy = False
+
+now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+rest("rpc/orxelia_record_probe", "POST", {
+    "p_key": "kumirato:public-entry", "p_ok": healthy, "p_at": now,
+})
+pending = rest("orxelia_alert_outbox?sent_at=is.null&order=id.asc&limit=10")
+if pending:
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=12,
+                          context=ssl.create_default_context()) as smtp:
+        smtp.login(sender, password)
+        for event in pending:
+            msg = EmailMessage()
+            msg["From"] = sender
+            msg["To"] = "orxelia.office@gmail.com"
+            msg["Subject"] = "ORXELIA: KUMIRATO " + ("障害" if event["kind"] == "down" else "復旧")
+            msg["Message-ID"] = f"<orxelia-monitor-{event['id']}@{sender.split('@')[-1]}>"
+            msg.set_content(f"対象: {event['check_key']}\n検知時刻: {event['created_at']}")
+            smtp.send_message(msg)
+            rest(f"orxelia_alert_outbox?id=eq.{int(event['id'])}&sent_at=is.null",
+                 "PATCH", {"sent_at": datetime.datetime.now(datetime.timezone.utc).isoformat()})
