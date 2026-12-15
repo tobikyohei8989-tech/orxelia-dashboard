@@ -10,7 +10,7 @@ if(new URL(base).hostname.split('.')[0]!=='yzlxcfncdtojajlhihap')throw Error('Su
 const headers={apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json'};
 async function api(path,options={}){const r=await fetch(base+'/rest/v1/'+path,{...options,headers:{...headers,...options.headers}});if(!r.ok)throw Error('DB HTTP '+r.status+' '+(await r.text()).slice(0,240));const body=await r.text();return body?JSON.parse(body):null}
 const idFilter=id=>'orxelia_proposals?id=eq.'+encodeURIComponent(id);
-async function update(id,fields,expected){const rows=await api(idFilter(id)+'&status=eq.'+encodeURIComponent(expected)+'&brief->>dashboard_deleted_at=is.null',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({...fields,updated_at:new Date().toISOString()})});if(rows.length!==1)throw Error('Stage changed concurrently');return rows[0]}
+async function update(id,fields,expected,expectedUpdatedAt){const version=expectedUpdatedAt?'&updated_at=eq.'+encodeURIComponent(expectedUpdatedAt):'';const rows=await api(idFilter(id)+'&status=eq.'+encodeURIComponent(expected)+version+'&brief->>dashboard_deleted_at=is.null',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({...fields,updated_at:new Date().toISOString()})});if(rows.length!==1)throw Error('Stage changed concurrently');return rows[0]}
 async function model(prompt,max=5500){if(!gemini)throw Error('Gemini key missing');const names=['gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.8-flash'];let failures=[];for(const name of names){for(let attempt=0;attempt<2;attempt++){try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+name+':generateContent',{method:'POST',headers:{'x-goog-api-key':gemini,'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.25,maxOutputTokens:max}}),signal:AbortSignal.timeout(45000)});if(!r.ok){
    failures.push(name+' HTTP '+r.status);
    await r.body?.cancel().catch(()=>{});
@@ -109,14 +109,14 @@ function isReady(candidate, now) {
  if (readyStages.has(candidate.status)) return true;
  if (candidate.status === 'awaiting_selection') return candidate.design_status === 'pending';
  if (candidate.status !== 'awaiting_final_approval' || candidate.recommendation !== 'needs_evidence') return false;
- return !candidate.last_researched_at || now - Date.parse(candidate.last_researched_at) > 20 * 60 * 60 * 1000;
+ return candidate.sales_review_basis_version !== '1';
 }
 function rank(candidate) {
  const value = Number(candidate.priority_rank);
  return Number.isSafeInteger(value) && value > 0 ? value : 99;
 }
 async function selectProposal() {
- const query = 'orxelia_proposals?select=id,status,design_status,updated_at,error_message,priority_rank:brief->>priority_rank,recommendation:sales_review->>recommendation,last_researched_at:sales_review->>last_researched_at&brief->>dashboard_deleted_at=is.null&status=in.(awaiting_selection,revision_requested,approved_for_development,prototype_revision_requested,sales_review_requested,awaiting_final_approval)&order=created_at.asc,id.asc';
+ const query = 'orxelia_proposals?select=id,status,design_status,updated_at,error_message,priority_rank:brief->>priority_rank,recommendation:sales_review->>recommendation,sales_review_basis_version:sales_review->>basis_version&brief->>dashboard_deleted_at=is.null&status=in.(awaiting_selection,revision_requested,approved_for_development,prototype_revision_requested,sales_review_requested,awaiting_final_approval)&order=created_at.asc,id.asc';
  const now = Date.now();
  let best;
  const pageSize = 100;
@@ -151,7 +151,8 @@ async function dailyPrototype() {
    id,owner_id:owner,title:idea.name,status:'awaiting_selection',design_status:'pending',
    brief:{source:'daily_researched_idea',research_date:day,problem:idea.customer,target:idea.customer,
     solution:[idea.offer,idea.next,idea.distribution,idea.recurring].filter(Boolean).join('\n'),competitive_position:idea.advantage,
-    references:[idea.research,...idea.sources].join('\n').slice(0,3000)}
+    references:[idea.research,...idea.sources].join('\n').slice(0,3000),
+    adoption_evidence:{research_date:day,target:idea.customer,research:idea.research,sources:idea.sources,distribution:idea.distribution,competitive_position:idea.advantage}}
   })
  });
  const [queued] = await api(idFilter(id)+'&owner_id=eq.'+owner+'&status=eq.awaiting_selection&design_status=eq.pending&brief->>dashboard_deleted_at=is.null&select=*');
@@ -286,22 +287,29 @@ try{
   await update(proposal.id,{status:passed?'development_ready':'failed',...(passed?{prototype_html:h,brief:{...proposal.brief,product_page_html:productPage}}:{}),prototype_revision_number:version,prototype_revision_request:null,prototype_revision_history:[...history,{version,feedback,passed,at:new Date().toISOString()}].slice(-30),test_report:{passed,details:t,submission_quality:latestQuality,scope:'Desktop/mobile screenshots and core record workflow verified; real iOS and business-specific functions remain separate'},error_message:passed?null:'Revised prototype browser smoke test failed'},'prototype_revising');
   console.log('Prototype revision',proposal.id,version,'passed',passed);
 
- }else if(proposal.status==='awaiting_final_approval'){
-  // Research triage is NOT a verified sales approval. Never manufacture evidence.
-  const missing=Array.isArray(proposal.sales_review?.items)?[...proposal.sales_review.items]:[];
-  missing.push('顧客獲得経路の一次情報（SEO、SNS、紹介、直販）とその再現性','顧客獲得単価CAC、継続率、解約率、回収期間の実測または明示した仮説','競合の販売導線・無料代替・販売困難時の撤退条件');
-  const evidenceFingerprint=createHash('sha256').update(JSON.stringify([brief(proposal),missing,proposal.test_report,proposal.brief?.stripe_registration])).digest('hex');
-  if(proposal.sales_review?.research_input_fingerprint===evidenceFingerprint && proposal.sales_review?.research_plan){
-   await update(proposal.id,{sales_review:{...proposal.sales_review,last_researched_at:new Date().toISOString()}},'awaiting_final_approval');
-   console.log('Unchanged evidence: existing research plan retained; no AI call');
+ }else if(['sales_review_requested','awaiting_final_approval'].includes(proposal.status)){
+  const review=proposal.sales_review||{};
+  if(proposal.status==='awaiting_final_approval' && review.recommendation!=='needs_evidence') {
+   console.log('Sales review changed; skipped',proposal.id);
   } else {
-  const guidance=await model('You are an internal research planner for ORXELIA. Business: '+brief(proposal)+' Missing evidence: '+JSON.stringify(missing)+'. Return a concise Japanese checklist for each gap: specific primary sources to verify, reproducible tests, and next steps. Include a Japanese pre-sale legal checklist tailored to the proposal: permissions, trademark, copyright, terms, personal data, sales disclosures and security. For each, identify draft documents, official authorities or evidence to check, and unresolved questions. Then propose 2 low-cost acquisition experiments with measurable success and stop conditions, distinguishing facts from hypotheses. Do NOT claim web browsing, tests, customers, legal clearance, or verification. No invented URLs. Do not approve sales.',2500);
-  await update(proposal.id,{sales_review:{...proposal.sales_review,recommendation:'needs_evidence',last_researched_at:new Date().toISOString(),research_input_fingerprint:evidenceFingerprint,research_plan:guidance.slice(0,6000),note:'AIが不足根拠の調査計画を更新しました。実証資料・実機テストは未完了のため販売承認不可。'}},'awaiting_final_approval');
-  console.log('Research plan refreshed; sales remains blocked',proposal.id);
+   const brief=proposal.brief||{};
+   const existing=Array.isArray(review.items)?review.items:[];
+   const legacyPlanningItems=new Set(['Distribution channel evidence and low-cost acquisition experiment','CAC, retention, payback and stop conditions','customer demand and competitive advantage','pricing and margin verification']);
+   const items=existing.filter(item=>!legacyPlanningItems.has(item));
+   if(!existing.length) items.push('対応端末の実機操作と申込から利用開始までの試験','必要な法務・個人情報保護・認証権限の確認','決済テスト環境・解約・問い合わせ対応の確認');
+   const adoptionEvidence={...review.adoption_evidence,...brief.adoption_evidence};
+   for(const key of ['research_date','target','problem','references','competitive_position','pricing_hypothesis','distribution']){
+    if(brief[key] && !adoptionEvidence[key]) adoptionEvidence[key]=brief[key];
+   }
+   await update(proposal.id,{status:'awaiting_final_approval',sales_review:{
+    ...review,basis_version:'1',recommendation:'needs_evidence',items,
+    adoption_evidence:adoptionEvidence,
+    post_launch_measurement:review.post_launch_measurement||'集客経路・獲得単価・有料転換率・継続率を公開後に測定',
+    next_check:review.next_check||{owner:'ORXELIA運営',next:'採択資料で需要・競合・価格・販路を照合し、足りない確認と公開前テストを案件ごとに進める',due:'次回の定期検証で確認'},
+    note:'採択時の資料と公開前の検証結果を確認中です。公開前条件を確認できた案件から販売判断へ進みます。'
+   }},proposal.status,proposal.updated_at);
+   console.log('Sales review evidence carried forward',proposal.id);
   }
- }else if(proposal.status==='sales_review_requested'){
-  await update(proposal.id,{status:'awaiting_final_approval',sales_review:{...proposal.sales_review,recommendation:'needs_evidence',items:['Distribution channel evidence and low-cost acquisition experiment','CAC, retention, payback and stop conditions','iPhone real-device tests','end-to-end functional testing','customer demand and competitive advantage','legal and privacy review','payment, cancellation and support design','pricing and margin verification'],note:'Sales is NOT ready. Final approval button remains disabled until verified evidence exists.'}},'sales_review_requested');
-  console.log('Sales review saved: evidence missing, not ready for final approval');
  }
 } catch (error) {
  const message = String(error);
