@@ -34,13 +34,17 @@ async function visualReview(images) {
    if(!response.ok)throw Error('HTTP '+response.status);
    const body=await response.json();
    if(body.candidates?.[0]?.finishReason!=='STOP')throw Error('Incomplete visual review');
-   return JSON.parse(body.candidates[0].content.parts.map(p=>p.text||'').join(''));
+   const review=JSON.parse(body.candidates[0].content.parts.map(p=>p.text||'').join(''));
+   console.log('Visual review provider:',model);
+   return review;
   }catch(e){failures.push(model+': '+e.message)}
  }
  try {
   const content = [{type:'text',text:prompt}, ...images.map(data=>({type:'image_url',image_url:{url:'data:image/png;base64,'+data.toString('base64')}}))];
   const review = await openAICompletion(content, 2000);
-  return JSON.parse(review.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,''));
+  const result=JSON.parse(review.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,''));
+  console.log('Visual review provider: GPT fallback');
+  return result;
  } catch (error) {
   failures.push(error.message);
   throw Error('Visual review unavailable: '+failures.join('; '));
