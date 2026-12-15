@@ -1,0 +1,19 @@
+name: ORXELIA SMTP one-shot
+on:
+  push:
+    branches: [verification/orxelia-smtp-smoke]
+    paths: [.github/workflows/orxelia-smtp-one-shot.yml]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/orxelia-monitor.py --smtp-smoke
+        env:
+          ORXELIA_SMTP_USER: orxelia.office@gmail.com
+          ORXELIA_SMTP_APP_PASSWORD: ${{ secrets.ORXELIA_SMTP_APP_PASSWORD }}
