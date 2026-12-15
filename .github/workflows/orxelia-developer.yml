@@ -2,6 +2,7 @@ name: ORXELIA private AI developer
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - 'scripts/orxelia-proposal-pipeline.mjs'
       - 'scripts/orxelia-developer.mjs'
