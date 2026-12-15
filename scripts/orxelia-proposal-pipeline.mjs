@@ -72,7 +72,18 @@ async function generateHtml(prompt,max,allowScripts=false,verify,original=null){
 
 async function test(html,interactive=false,minInputs=2){const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.route('https://orxelia.test/**',route=>route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}));await page.goto('https://orxelia.test/preview',{waitUntil:'load'});const result=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,text:document.body.innerText.length,buttons:document.querySelectorAll('button').length,inputs:document.querySelectorAll('input,textarea,select').length}));return {passed:result.text>100&&result.width<=result.viewport+10&&(!interactive||result.inputs>=minInputs&&result.buttons>=1)&&!errors.length,...result,errors}}finally{await browser.close()}}
 const brief=p=>JSON.stringify({title:p.title,problem:p.brief?.problem,solution:p.brief?.solution,target:p.brief?.target,references:p.brief?.references,competitive_position:p.brief?.competitive_position});
+function internalProductDraft(proposal) {
+ const escape = value => String(value).replace(/[&<>"']/g, character =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[character]);
+ const title = escape(proposal.title);
+ const fields = [['対象', proposal.brief?.target], ['課題', proposal.brief?.problem], ['試作品で確認する内容', proposal.brief?.solution]];
+ const sections = fields.filter(([, value]) => typeof value === 'string' && value.trim())
+  .map(([label,value]) => '<section><h2>'+label+'</h2><p>'+escape(value)+'</p></section>').join('');
+ return '<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>body{margin:0;background:#f1f5f9;color:#14253a;font:18px/1.65 system-ui,sans-serif}main,footer{max-width:48rem;margin:auto;padding:1.5rem;overflow-wrap:anywhere}section{background:white;padding:1rem;margin:1rem 0;border-radius:12px}h1,h2,p{margin:0 0 .5em}</style></head><body><main><p>販売審査前の商品ページ案・社内確認用</p><h1>'+title+'</h1>'+sections+'<section><h2>確認方法</h2><p>ダッシュボードの非公開試作品で主要な操作を確認してください。価格、提供条件、問い合わせ方法は販売審査で確認します。</p></section></main><footer>ORXELIA</footer></body></html>';
+}
+
 async function buildProductPage(proposal, prototype) {
+ if (proposal.error_message?.includes('Product page draft:')) return internalProductDraft(proposal);
  const instructions = [
   'Create a complete standalone Japanese product landing page draft for internal review.',
   'Use Partner Link as the structural model: hero with target and value, three-step workflow, features, pricing and comparison, prototype guidance, FAQ and support/legal notes.',
@@ -85,7 +96,8 @@ async function buildProductPage(proposal, prototype) {
  try {
   return await generateHtml(instructions, 12000);
  } catch (error) {
-  throw Error('Product page draft: '+error.message, {cause:error});
+  console.warn('AI product draft unavailable; using internal template:', String(error.message).slice(0,180));
+  return internalProductDraft(proposal);
  }
 }
 
