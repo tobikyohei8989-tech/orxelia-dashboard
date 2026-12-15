@@ -1,0 +1,25 @@
+name: ORXELIA sales health
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: orxelia-sales-health
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.ref == 'refs/heads/main' && vars.ORXELIA_MONITOR_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check public entry and process notification outbox
+        run: python3 scripts/orxelia-monitor.py
+        env:
+          ORXELIA_MONITOR_SUPABASE_URL: ${{ vars.ORXELIA_MONITOR_SUPABASE_URL }}
+          ORXELIA_MONITOR_SERVICE_KEY: ${{ secrets.ORXELIA_MONITOR_SERVICE_KEY }}
+          KUMIRATO_HEALTH_URL: ${{ vars.KUMIRATO_HEALTH_URL }}
+          ORXELIA_SMTP_USER: ${{ vars.ORXELIA_SMTP_USER }}
+          ORXELIA_SMTP_APP_PASSWORD: ${{ secrets.ORXELIA_SMTP_APP_PASSWORD }}
