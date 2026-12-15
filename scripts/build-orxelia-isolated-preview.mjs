@@ -16,6 +16,12 @@ if(!app.includes(productionEndpoint)||!app.includes('window.ORXELIA_PUBLISHABLE_
 app=app.replaceAll(productionEndpoint,endpoint)
  .replace(/window\.ORXELIA_PUBLISHABLE_KEY\s*=\s*['"][^'"]+['"];?/, 'window.ORXELIA_PUBLISHABLE_KEY = '+JSON.stringify(publicKey)+';')
  .replace('if ("serviceWorker" in navigator && window.isSecureContext) {','if (false) {');
+const productionSync='      syncStep = "開発レポートの取得";';
+if(!app.includes(productionSync))throw Error('Expected legacy sync boundary missing');
+app=app.replace(productionSync,`      status(proposalSyncState==="ready"?"隔離環境の案件を同期しました。":"隔離環境の案件取得に失敗しました。");
+      render();
+      return;
+`+productionSync);
 if(app.includes('yzlxcfncdtojajlhihap')||!app.includes(publicKey))throw Error('Isolation check failed');
 
 async function put(path,value){
