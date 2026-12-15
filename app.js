@@ -87,6 +87,21 @@ function isSalesDecisionReady(p) {
  return p?.status === "awaiting_final_approval" && !isGenbaArcProposal(p) &&
   ["ready","ready_for_approval"].includes(p.sales_review?.recommendation);
 }
+function salesReviewChecklist(p) {
+ const items=[
+  ["mobile_core","主要操作とスマホ実機"],
+  ["access","データ保存・閲覧権限"],
+  ["terms","料金・提供条件・問い合わせ"],
+  ["billing","テスト環境の申込・解約"]
+ ];
+ const checks=p.sales_review?.launch_checks||{};
+ return '<ul>'+items.map(([key,label])=>{
+  const check=checks[key];
+  const hasEvidence=typeof check?.evidence==="string"&&Boolean(check.evidence.trim());
+  const state=hasEvidence&&check.status==="passed"?"確認済み":hasEvidence&&check.status==="not_applicable"?"対象外":"確認記録なし";
+  return '<li>'+esc(label)+'：'+esc(state)+(hasEvidence?' — '+esc(check.evidence):'')+'</li>';
+ }).join('')+'</ul>';
+}
 function salesReviewProgress(p) {
  if (p?.status !== "awaiting_final_approval") return "";
  return isSalesDecisionReady(p) ? "販売承認待ち" : "販売審査・確認中";
@@ -188,9 +203,9 @@ function orxeliaTrialProposalPanel(){
  ${p.sales_review?.prototype_user_review?.approved===false?`<p class="proposal-next"><b>試作品のユーザー確認：未承認</b>。上の非公開試作品を操作して確認してください。販売承認とは別の手続きです。</p>`:""}
  ${p.status==="awaiting_final_approval" && !isSalesDecisionReady(p)?`<p class="proposal-next"><b>担当</b> ${esc(p.sales_review?.next_check?.owner||"ORXELIA運営")} ／ <b>次の確認</b> ${esc(p.sales_review?.next_check?.next||"採択資料と公開前テストの照合")} ／ <b>判断予定</b> ${esc(p.sales_review?.next_check?.due||"確認中")}</p>`:""}
  ${p.brief?.references? `<details class="sales-review-details"><summary>採択時の参考資料</summary><p>${esc(p.brief.references)}</p></details>`:""}
- ${p.sales_review?`<details class="sales-review-details"><summary>販売審査の結果・不足している確認項目</summary><p>${esc(salesReviewJapanese(p.sales_review.note||""))}</p><ul>${(p.sales_review.items||[]).map(item=>`<li>${esc(salesReviewJapanese(item))}</li>`).join("")}</ul></details>`:""}
+ ${p.sales_review?`<details class="sales-review-details"><summary>販売審査の結果・不足している確認項目</summary>${salesReviewChecklist(p)}<p>${esc(salesReviewJapanese(p.sales_review.note||""))}</p><ul>${(p.sales_review.items||[]).map(item=>`<li>${esc(salesReviewJapanese(item))}</li>`).join("")}</ul></details>`:""}
  ${isSalesDecisionReady(p)?`<button type="button" data-proposal-action="approve_sales" data-proposal-id="${esc(p.id)}">最終承認（公開・決済は別途）</button>`:""}
- ${p.revision_summary?`<details><summary>前回の修正指示とレビュー</summary><p>${esc(p.revision_summary)}</p></details>`:""}${p.error_message?`<div role="alert" class="proposal-failure"><strong>デザイン生成を停止しました</strong><p>${esc(p.error_message)}</p><p>${String(p.error_message).includes("Design preview must be static and offline")?"外部スクリプト・通信・CDN等を含むデザインが安全検査で拒否されました。表示や承認の操作では復旧できません。生成側の修正と再実行が必要です。":"処理履歴を確認し、原因を解消してから再実行してください。"}</p><p>この案件は販売・公開されていません。競合優位性が確認できるまで開発再開は保留してください。</p></div>`:""}
+ ${p.revision_summary?`<details><summary>前回の修正指示とレビュー</summary><p>${esc(p.revision_summary)}</p></details>`:""}${p.error_message?`<div role="alert" class="proposal-failure"><strong>${proposalRetryAt(p)?`再試行可能時刻：${esc(proposalRetryAt(p).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"}))}（日本時間）`:"処理が停止しました"}</strong><p>${esc(p.error_message)}</p><p>${String(p.error_message).includes("Design preview must be static and offline")?"外部スクリプト・通信・CDN等を含むデザインが安全検査で拒否されました。表示や承認の操作では復旧できません。生成側の修正と再実行が必要です。":"処理履歴を確認し、原因を解消してから再実行してください。"}</p><p>この案件は販売・公開されていません。競合優位性が確認できるまで開発再開は保留してください。</p></div>`:""}
  </div></details>`).join("")}</section>`;
 }
 
