@@ -1258,6 +1258,7 @@ function renderBillingForCurrentTab(payload){
  metric("当月決済額−返金",amount(s.net_revenue_jpy),"手数料控除前")+
  metric("無料期間",count(s.trialing_contracts),"現在の試用契約")+
  metric("決済要確認",count(s.payment_attention),"未払い等")+
+ metric("成立した打診",Array.isArray(payload.customers)&&payload.customers.every(customer=>Number.isFinite(Number(customer.usage?.confirmed_30d))&&customer.usage?.confirmed_30d!=null)?count(payload.customers.reduce((total,customer)=>total+Number(customer.usage.confirmed_30d),0)):"未取得","過去30日間に作成した打診のうち現在成立済み")+
  (number(s.payment_attention)>0?'<p role="status"><strong>販売中の要確認：</strong> KUMIRATOに決済確認が必要な契約があります。顧客・収支の詳細を確認してください。</p>':"")+
  '</div><div class="executive-billing-footer"><small>KUMIRATOのStripe確定実績</small><button type="button" data-tab="finance">顧客・収支の詳細 →</button></div></section>';
 }
