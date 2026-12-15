@@ -98,7 +98,7 @@ async function buildPreapprovalTrial(proposal, design, designRevision) {
  return {html,report:{passed:true,design_revision:designRevision,browser:check,submission_quality:latestQuality}};
 }
 // Process pending proposal stages, including legacy dashboard projects migrated into the approval-gated workflow.
-const readyStages = new Set(['prototype_revision_requested', 'approved_for_development', 'sales_review_requested', 'revision_requested']);
+const readyStages = new Set(['prototype_revision_requested', 'approved_for_development', 'developing', 'sales_review_requested', 'revision_requested']);
 const revisionRetryPrefix = 'Gemini revision retry scheduled: ';
 const stageRetryPrefix = 'Gemini stage retry scheduled: ';
 const retryStage = {
@@ -119,7 +119,7 @@ function rank(candidate) {
  return Number.isSafeInteger(value) && value > 0 ? value : 99;
 }
 async function selectProposal() {
- const query = 'orxelia_proposals?select=id,status,design_status,updated_at,error_message,priority_rank:brief->>priority_rank,recommendation:sales_review->>recommendation,sales_review_basis_version:sales_review->>basis_version&brief->>dashboard_deleted_at=is.null&status=in.(awaiting_selection,revision_requested,approved_for_development,prototype_revision_requested,sales_review_requested,awaiting_final_approval)&order=created_at.asc,id.asc';
+ const query = 'orxelia_proposals?select=id,status,design_status,updated_at,error_message,priority_rank:brief->>priority_rank,recommendation:sales_review->>recommendation,sales_review_basis_version:sales_review->>basis_version&brief->>dashboard_deleted_at=is.null&status=in.(awaiting_selection,revision_requested,approved_for_development,developing,prototype_revision_requested,sales_review_requested,awaiting_final_approval)&order=created_at.asc,id.asc';
  const now = Date.now();
  let best;
  const pageSize = 100;
@@ -194,7 +194,7 @@ if(process.argv.includes('--maintenance-only')){
 if(process.argv.includes('--parallel-development')){
  const {spawn}=await import('node:child_process');
  const {fileURLToPath}=await import('node:url');
- const rows=await api('orxelia_proposals?select=id,status,updated_at,error_message,priority_rank:brief->>priority_rank&brief->>dashboard_deleted_at=is.null&status=in.(revision_requested,approved_for_development,prototype_revision_requested)&order=created_at.asc,id.asc&limit=100');
+ const rows=await api('orxelia_proposals?select=id,status,updated_at,error_message,priority_rank:brief->>priority_rank&brief->>dashboard_deleted_at=is.null&status=in.(revision_requested,approved_for_development,developing,prototype_revision_requested)&order=created_at.asc,id.asc&limit=100');
  const assigned=rows.filter(p=>isReady(p,Date.now())).sort((a,b)=>rank(a)-rank(b)).slice(0,2);
  if(!assigned.length){
   const child=spawn(process.execPath,[fileURLToPath(import.meta.url),'--development-only'],{stdio:'inherit'});
@@ -253,8 +253,8 @@ try{
   const trial = await buildPreapprovalTrial(proposal,revised,revision);
   await update(proposal.id,{status:'awaiting_first_approval',design_status:'ready',error_message:null,design_html:revised,design_review:review,revision_number:revision,revision_summary:summary,revision_request:null,revision_history:[...history,{revision,feedback,review,at:new Date().toISOString()}].slice(-30),prototype_html:trial.html,test_report:{design_preview:checked,submission_quality:designQuality,preapproval_trial:trial.report}},'revising');
   console.log('Revised design submitted for approval',proposal.id,revision);
- }else if(proposal.status==='approved_for_development'){
-  await update(proposal.id,{status:'developing'},'approved_for_development');
+ }else if(['approved_for_development','developing'].includes(proposal.status)){
+  if(proposal.status==='approved_for_development') await update(proposal.id,{status:'developing'},'approved_for_development');
   claimedStage='developing';
   const {html:h,browser:t,quality:prototypeQuality,productPage}=await completeDevelopment({
    proposal,
@@ -319,7 +319,7 @@ try{
  console.error('Proposal stage failed', message.slice(0,350));
  const [current] = await api(idFilter(proposal.id)+'&select=status,test_report');
  const state = current?.status;
- const pending=claimedStage===state ? retryStage[state] : undefined;
+ const pending=claimedStage===state ? (proposal.status==='developing'&&state==='developing'?'developing':retryStage[state]) : undefined;
  const isProductPageFailure = message.startsWith('Error: Product page draft: ')
   && current?.test_report?.development_checkpoint?.browser?.passed === true
   && current?.test_report?.development_checkpoint?.quality?.passed === true;
