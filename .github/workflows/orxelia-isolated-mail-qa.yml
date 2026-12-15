@@ -1,0 +1,63 @@
+name: ORXELIA isolated mail QA
+on:
+  push:
+    branches: [improvement/orxelia-launch-operations]
+    paths: [.github/workflows/orxelia-isolated-mail-qa.yml]
+permissions:
+  contents: read
+jobs:
+  isolated-mail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ORXELIA_MONITOR_SUPABASE_URL: https://soqsewhbmvenemviirow.supabase.co
+      ORXELIA_MONITOR_SERVICE_KEY: ${{ secrets.ORXELIA_QA_SUPABASE_SERVICE_KEY }}
+      ORXELIA_SMTP_APP_PASSWORD: ${{ secrets.ORXELIA_SMTP_APP_PASSWORD }}
+      ORXELIA_SMTP_USER: orxelia.office@gmail.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify sustained failure, duplicate suppression, and recovery
+        shell: bash
+        run: |
+          : "${ORXELIA_MONITOR_SERVICE_KEY:?Missing ORXELIA_QA_SUPABASE_SERVICE_KEY}"
+          : "${ORXELIA_SMTP_APP_PASSWORD:?Missing ORXELIA_SMTP_APP_PASSWORD}"
+          export ORXELIA_QA_PROBE_KEY="qa:kumirato:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import urllib.request
+          from urllib.parse import urlencode
+
+          bad = "https://example.invalid/health"
+          good = "https://github.com/robots.txt"
+          with urllib.request.urlopen(good, timeout=10) as response:
+              if response.status != 200:
+                  raise SystemExit("Recovery fixture must return HTTP 200")
+          probes = [(bad, []), (bad, ["down"]), (bad, []),
+                    (good, []), (good, ["recovered"])]
+          for index, (url, expected) in enumerate(probes, 1):
+              output = subprocess.check_output(
+                  ["python3", "scripts/orxelia-monitor.py"],
+                  env=dict(os.environ, KUMIRATO_HEALTH_URL=url), text=True,
+              )
+              record = json.loads(output)
+              print(f"Probe {index}: {json.dumps(record)}", flush=True)
+              if record["healthy"] != (url == good) or record["queued"] != expected:
+                  raise SystemExit(f"Unexpected monitor state at probe {index}")
+
+          query = urlencode({"check_key": "eq." + os.environ["ORXELIA_QA_PROBE_KEY"],
+                             "select": "kind,sent_at", "order": "id.asc"})
+          key = os.environ["ORXELIA_MONITOR_SERVICE_KEY"]
+          request = urllib.request.Request(
+              os.environ["ORXELIA_MONITOR_SUPABASE_URL"] + "/rest/v1/orxelia_alert_outbox?" + query,
+              headers={"apikey": key, "Authorization": "Bearer " + key},
+          )
+          with urllib.request.urlopen(request, timeout=10) as response:
+              events = json.load(response)
+          if [event["kind"] for event in events] != ["down", "recovered"] or not all(
+              event["sent_at"] for event in events
+          ):
+              raise SystemExit("Expected exactly two outbox entries marked sent")
+          print(json.dumps(events))
+          PY

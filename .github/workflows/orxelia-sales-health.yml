@@ -1,0 +1,40 @@
+name: ORXELIA sales health
+on:
+  workflow_dispatch:
+    inputs:
+      smtp_smoke:
+        description: Send one SMTP test without checking production
+        type: boolean
+        default: false
+  schedule:
+    - cron: '*/5 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: orxelia-sales-health
+  cancel-in-progress: false
+jobs:
+  smtp-smoke:
+    if: github.event_name == 'workflow_dispatch' && inputs.smtp_smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/orxelia-monitor.py --smtp-smoke
+        env:
+          ORXELIA_SMTP_USER: ${{ vars.ORXELIA_SMTP_USER }}
+          ORXELIA_SMTP_APP_PASSWORD: ${{ secrets.ORXELIA_SMTP_APP_PASSWORD }}
+  monitor:
+    if: github.ref == 'refs/heads/main' && vars.ORXELIA_MONITOR_ENABLED == 'true' && !inputs.smtp_smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check public entry and process notification outbox
+        run: python3 scripts/orxelia-monitor.py
+        env:
+          ORXELIA_MONITOR_SUPABASE_URL: ${{ vars.ORXELIA_MONITOR_SUPABASE_URL }}
+          ORXELIA_MONITOR_SERVICE_KEY: ${{ secrets.ORXELIA_MONITOR_SERVICE_KEY }}
+          KUMIRATO_HEALTH_URL: ${{ vars.KUMIRATO_HEALTH_URL }}
+          ORXELIA_SMTP_USER: ${{ vars.ORXELIA_SMTP_USER }}
+          ORXELIA_SMTP_APP_PASSWORD: ${{ secrets.ORXELIA_SMTP_APP_PASSWORD }}

@@ -1,3 +1,7 @@
 [build]
   command = "node scripts/kumirato-netlify-public-legal.mjs"
   publish = "."
+
+[context.deploy-preview]
+  command = "node scripts/build-orxelia-isolated-preview.mjs"
+  publish = "orxelia-isolated-preview"

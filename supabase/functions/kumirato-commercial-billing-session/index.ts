@@ -19,8 +19,25 @@ if ((!origin.startsWith('https://') && !testLoopback) || new URL(origin).origin!
   throw new Error('Billing configuration is incomplete');
 const stripe=new Stripe(key,{httpClient:Stripe.createFetchHttpClient()});
 const db=createClient(endpoint,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+const productUrl=origin+'/products/partner-link/';
+async function assertCheckoutRelease(){
+ const terms=Deno.env.get('KUMIRATO_APPROVED_OFFER_TERMS');
+ if(!terms?.trim())return false;
+ try {
+  const response=await fetch(productUrl,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)});
+  if(!response.ok)return false;
+  const proposalId='9322fe5e-74a2-43dc-ae6e-b8615af4f455';
+  const {data,error}=await db.from('orxelia_proposals').select('prototype_html').eq('id',proposalId).single();
+  if(error||!data?.prototype_html)return false;
+  const offer={price_yen:3980,currency:'JPY',interval:'month',terms,public_url:productUrl,stripe_price_id:priceId,terms_version:approvedVersion};
+  const result=await db.rpc('orxelia_assert_approved_launch',{
+   p_id:proposalId,p_page_html:await response.text(),p_prototype_html:data.prototype_html,p_offer:offer,p_public_url:productUrl
+  });
+  return !result.error;
+ }catch{return false;}
+}
 const handler=makeSessionHandler({
-  origin,priceId,expectedProductId,stripe,checkoutEnabled:releaseEnabled,
+  origin,priceId,expectedProductId,stripe,checkoutEnabled:releaseEnabled,assertCheckoutRelease,
   approvedTermsVersion:releaseEnabled?approvedVersion:null,
   authenticate:async(request:Request)=>{
     const token=request.headers.get('authorization')?.replace(/^Bearer /i,'');
