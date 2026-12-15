@@ -8,7 +8,7 @@ function consentCheckoutUrl(session) {
     return null;
   }
 }
-export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,stripe,priceId,expectedProductId,origin,checkoutEnabled=false,approvedTermsVersion=null}) {
+export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,stripe,priceId,expectedProductId,origin,checkoutEnabled=false,approvedTermsVersion=null,assertCheckoutRelease=null}) {
   const accountPage=origin+"/products/partner-link/account.html";
   const legalPage=origin+"/products/partner-link/legal.html";
   return async request => {
@@ -22,6 +22,8 @@ export function makeSessionHandler({authenticate,loadCustomer,saveCheckout,strip
         return Response.json({error:"入力が不正です。"},{status:400});
       if (action==="checkout" && (!checkoutEnabled || !approvedTermsVersion || /draft/i.test(approvedTermsVersion) || termsVersion!==approvedTermsVersion))
         return Response.json({error:"申込受付は準備中です。"},{status:503});
+      if (action==="checkout" && assertCheckoutRelease && !await assertCheckoutRelease())
+        return Response.json({error:"販売受付の公開版を確認中です。"}, {status:503});
       const customer=await loadCustomer(user.id);
       if (!customer?.stripe_customer_id) return Response.json({error:"会社の登録処理が必要です。"},{status:409});
       const options={idempotencyKey:action+":"+customer.id+":"+requestId};
