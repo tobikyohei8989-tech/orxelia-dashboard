@@ -8,7 +8,8 @@ const digest = x => createHash('sha256').update(x).digest('hex');
 export function developmentFingerprint(proposal) {
  const brief = proposal.brief || {};
  return digest(JSON.stringify([
-  proposal.id, proposal.status, proposal.title, brief.problem, brief.solution,
+  // Status changes while a job is claimed; it is not part of the approved product input.
+  proposal.id, proposal.title, brief.problem, brief.solution,
   brief.target, brief.references, brief.competitive_position, proposal.design_html,
   proposal.design_review, proposal.revision_number, proposal.prototype_revision_number,
   proposal.prototype_revision_request
