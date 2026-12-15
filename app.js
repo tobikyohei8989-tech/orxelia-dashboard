@@ -110,24 +110,6 @@ function launchApprovalRecord(p) {
  return `<p><b>販売承認時の記録：</b> ${esc(saved.name)} ／ 試作品第${esc(saved.prototype_revision)}版 ／ ${esc(price(saved.offer))}</p>`+
   (changed?'<p class="proposal-next" role="status"><strong>承認後に内容が変わりました。</strong> 公開前に、名称・試作品の版・料金と提供条件を承認記録と照合してください。</p>':"");
 }
-document.addEventListener("submit",async event=>{
- const form=event.target.closest("form[data-screen-name]");
- if(!form)return;
- event.preventDefault();
- const button=form.querySelector('button[type="submit"]');
- const message=form.querySelector('[role="status"]');
- if(button.disabled)return;
- button.disabled=true;
- try{
-   const result=await request("/rest/v1/rpc/orxelia_proposal_transition",{method:"POST",body:JSON.stringify({p_id:form.dataset.screenName,p_action:"screen_product_name",p_feedback:JSON.stringify(Object.fromEntries(new FormData(form)))})});
-   const item=orxeliaTrialProposals.find(p=>p.id===form.dataset.screenName);
-   if(item)item.brief=result.brief;
-   render();
- }catch{
-   message.textContent="保存できませんでした。入力内容とログイン状態を確認してください。";
-   button.disabled=false;
- }
-});
 function salesReviewChecklist(p) {
  const items=[
   ["mobile_core","主要操作とスマホ実機"],
@@ -2000,6 +1982,24 @@ const sync = (() => {
       render();
     }catch(error){alert("優先順位の保存に失敗しました。同期を再読み込みしてください。");console.error(error);render()}
   });
+document.addEventListener("submit",async event=>{
+ const form=event.target.closest("form[data-screen-name]");
+ if(!form)return;
+ event.preventDefault();
+ const button=form.querySelector('button[type="submit"]');
+ const message=form.querySelector('[role="status"]');
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+   const result=await request("/rest/v1/rpc/orxelia_proposal_transition",{method:"POST",body:JSON.stringify({p_id:form.dataset.screenName,p_action:"screen_product_name",p_feedback:JSON.stringify(Object.fromEntries(new FormData(form)))})});
+   const item=orxeliaTrialProposals.find(p=>p.id===form.dataset.screenName);
+   if(item)item.brief=result.brief;
+   render();
+ }catch{
+   message.textContent="保存できませんでした。入力内容とログイン状態を確認してください。";
+   button.disabled=false;
+ }
+});
   document.addEventListener("click",async event=>{
     const btn=event.target.closest("[data-proposal-action]");
     if(!btn)return;
