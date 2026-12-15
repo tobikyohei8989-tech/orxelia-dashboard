@@ -34,7 +34,7 @@ jobs:
         run: python3 scripts/orxelia-monitor.py
         env:
           ORXELIA_MONITOR_SUPABASE_URL: ${{ vars.ORXELIA_MONITOR_SUPABASE_URL }}
-          ORXELIA_MONITOR_SERVICE_KEY: ${{ secrets.ORXELIA_MONITOR_SERVICE_KEY }}
+          ORXELIA_MONITOR_SERVICE_KEY: ${{ secrets.ORXELIA_MONITOR_SERVICE_KEY || secrets.ORXELIA_SUPABASE_SERVICE_ROLE_KEY }}
           KUMIRATO_HEALTH_URL: ${{ vars.KUMIRATO_HEALTH_URL }}
           ORXELIA_SMTP_USER: ${{ vars.ORXELIA_SMTP_USER }}
           ORXELIA_SMTP_APP_PASSWORD: ${{ secrets.ORXELIA_SMTP_APP_PASSWORD }}
