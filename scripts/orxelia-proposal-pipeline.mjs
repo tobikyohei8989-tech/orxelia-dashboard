@@ -30,8 +30,17 @@ async function model(prompt,max=5500,{preferGemini=false}={}) {
  const providers = preferGemini ? [geminiCompletion,openAICompletion] : [openAICompletion,geminiCompletion];
  const failures = [];
  for (const complete of providers) {
-  try { return await complete(prompt,max); }
-  catch (error) { failures.push(error.message); }
+  const provider=complete===openAICompletion?'GPT':'Gemini';
+  try {
+   const result=await complete(prompt,max);
+   console.log('Model result',JSON.stringify({provider,outcome:'success',fallback:failures.length>0}));
+   return result;
+  } catch (error) {
+   const reason=String(error.message);
+   const code=reason.match(/HTTP \d{3}/)?.[0] || (/timeout/i.test(reason)?'timeout':'invalid_or_unavailable');
+   console.warn('Model result',JSON.stringify({provider,outcome:'failure',code}));
+   failures.push(reason);
+  }
  }
  throw Error('Model providers unavailable: '+failures.join('; '));
 }
