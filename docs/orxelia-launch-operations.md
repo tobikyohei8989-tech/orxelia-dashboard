@@ -22,3 +22,7 @@
 - DBを先に変更する場合は旧フロントエンドが既存RPCを呼べることを隔離DBで確認する。旧デプロイIDと変更前RPC定義を保存する。
 - DBの更新順は approval_snapshot、assert_approved_launch、アプリの順とする。公開担当のサーバー処理は実際に公開する成果物と設定で orxelia_assert_approved_launch を呼ぶ。管理画面から直接公開したり別経路で受付を有効化したりすると、この関数は動かない。入口の統一を完了するまで自動公開判定は未接続。
 - 失敗時は進行中の対象Actionsを `gh run cancel RUN_ID --repo tobikyohei8989-tech/orxelia-dashboard` で停止し、NetlifyのDeploysで控えた旧IDを開いて Publish deploy。必要なら旧RPC定義を `psql "$ORXELIA_DATABASE_URL" -v ON_ERROR_STOP=1 -f previous-transition.sql` で復元する。DB全体の巻き戻しや承認レコードの削除は行わない。
+
+## 手動公開前の必須照合
+Netlifyの自動公開ロックを保つ。対象デプロイから配信される商品ページ本文、対象の試作品本文、契約に用いる料金・周期・通貨・条件・Stripe価格ID・契約版、公開予定の本番URLを用い、運用者のサーバー権限で orxelia_assert_approved_launch を実行する。エラーの間は Publish deploy を押さない。確認済みのデプロイIDだけを公開する。手動公開ボタン自体にはDBの照合を強制できない。公開後もKUMIRATOの新規Checkoutは実際の公開HTMLと承認を照合する。既存の顧客ポータルはこの新条件の対象外。
+KUMIRATOの利用中のEdge Functionを置き換える前に、実際に配信するHTMLと一致する新しい承認記録を作り、隔離環境で成功経路も確認する。未承認やHTMLの差分で新規Checkoutは503になる。既存の本番受付で試験しない。
