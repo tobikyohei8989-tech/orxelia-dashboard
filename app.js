@@ -85,7 +85,15 @@ function proposalRetryAt(p) {
 }
 function isSalesDecisionReady(p) {
  return p?.status === "awaiting_final_approval" && !isGenbaArcProposal(p) &&
-  ["ready","ready_for_approval"].includes(p.sales_review?.recommendation);
+  ["ready","ready_for_approval"].includes(p.sales_review?.recommendation) &&
+  (isPartnerLinkImplemented(p) || (
+   p.test_report?.passed===true && Boolean(p.brief?.product_page_html?.trim()) &&
+   ["mobile_core","access","terms","billing"].every(key=>{
+    const check=p.sales_review?.launch_checks?.[key];
+    return ["passed","not_applicable"].includes(check?.status) &&
+     typeof check.evidence==="string" && Boolean(check.evidence.trim());
+   })
+  ));
 }
 function salesReviewChecklist(p) {
  const items=[
@@ -1970,6 +1978,7 @@ const sync = (() => {
         "現在のデザイン版の法務審査を完了してください。",
         "現在のデザイン版の非公開試作を作成し、検査を完了してください。",
         "案件所有者による開発承認が必要です。",
+        "販売前の確認記録を完了してください。",
         "現在の段階ではこの操作を行えません。"
       ]);
       const message = error.apiError?.message;
