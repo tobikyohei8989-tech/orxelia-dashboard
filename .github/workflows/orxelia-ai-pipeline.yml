@@ -14,8 +14,9 @@ on:
     - cron: '15 23 * * *'
 permissions:
   contents: read
+  models: read
 concurrency:
-  group: orxelia-ai-proposal-pipeline
+  group: orxelia-private-development
   cancel-in-progress: false
 jobs:
   process-next-proposal:
@@ -26,6 +27,8 @@ jobs:
       SUPABASE_URL: ${{ secrets.ORXELIA_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ORXELIA_SUPABASE_SERVICE_ROLE_KEY }}
       ORXELIA_DAILY_PROPOSAL_OWNER_ID: ${{ vars.ORXELIA_DAILY_PROPOSAL_OWNER_ID }}
+      GITHUB_TOKEN: ${{ github.token }}
+      ORXELIA_MODEL: openai/gpt-4.1-mini
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +41,6 @@ jobs:
         run: |
           test -n "$SUPABASE_URL" || { echo "SUPABASE_URL missing"; exit 1; }
           test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "SUPABASE_SERVICE_ROLE_KEY missing"; exit 1; }
-          test -n "$GEMINI_API_KEY" || { echo "GEMINI_API_KEY missing"; exit 1; }
       - name: Install isolated browser test dependencies
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
