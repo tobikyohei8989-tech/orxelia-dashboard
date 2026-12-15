@@ -95,6 +95,18 @@ function isSalesDecisionReady(p) {
    })
   ));
 }
+function launchApprovalRecord(p) {
+ const saved=p.brief?.approved_launch_snapshot;
+ const current=p.sales_review?.launch_offer;
+ const price=offer=>Number.isFinite(offer?.price_yen)?yen(offer.price_yen):"未記録";
+ if(!saved) return current?`<p><b>申請中の料金：</b> ${esc(price(current))} ／ ${esc(current.terms||"提供条件は未記録")}</p>`:"";
+ const normalize=value=>Array.isArray(value)?value.map(normalize):value&&typeof value==="object"?Object.fromEntries(Object.keys(value).sort().map(key=>[key,normalize(value[key])])):value;
+ const name=p.brief?.approved_product_name||p.display_name||p.title;
+ const changed=saved.name!==name||Number(saved.prototype_revision)!==Number(p.prototype_revision_number||1)||
+  JSON.stringify(normalize(saved.offer??null))!==JSON.stringify(normalize(current??null));
+ return `<p><b>販売承認時の記録：</b> ${esc(saved.name)} ／ 試作品第${esc(saved.prototype_revision)}版 ／ ${esc(price(saved.offer))}</p>`+
+  (changed?'<p class="proposal-next" role="status"><strong>承認後に内容が変わりました。</strong> 公開前に、名称・試作品の版・料金と提供条件を承認記録と照合してください。</p>':"");
+}
 function salesReviewChecklist(p) {
  const items=[
   ["mobile_core","主要操作とスマホ実機"],
@@ -215,7 +227,7 @@ function orxeliaTrialProposalPanel(){
  ${p.status==="awaiting_final_approval" && !isSalesDecisionReady(p)?`<p class="proposal-next"><b>担当</b> ${esc(p.sales_review?.next_check?.owner||"ORXELIA運営")} ／ <b>次の確認</b> ${esc(p.sales_review?.next_check?.next||"採択資料と公開前テストの照合")} ／ <b>判断予定</b> ${esc(p.sales_review?.next_check?.due||"確認中")}</p>`:""}
  ${p.brief?.references? `<details class="sales-review-details"><summary>採択時の参考資料</summary><p>${esc(p.brief.references)}</p></details>`:""}
  ${p.sales_review?`<details class="sales-review-details"><summary>販売審査の結果・不足している確認項目</summary>${salesReviewChecklist(p)}<p>${esc(salesReviewJapanese(p.sales_review.note||""))}</p><ul>${(p.sales_review.items||[]).map(item=>`<li>${esc(salesReviewJapanese(item))}</li>`).join("")}</ul></details>`:""}
- ${p.brief?.approved_launch_snapshot?`<p><b>販売承認時の記録：</b> ${esc(p.brief.approved_launch_snapshot.name)} ／ 試作品第${esc(p.brief.approved_launch_snapshot.prototype_revision)}版</p>`:""}
+ ${launchApprovalRecord(p)}
  ${isSalesDecisionReady(p)?`<button type="button" data-proposal-action="approve_sales" data-proposal-id="${esc(p.id)}">最終承認（公開・決済は別途）</button>`:""}
  ${p.revision_summary?`<details><summary>前回の修正指示とレビュー</summary><p>${esc(p.revision_summary)}</p></details>`:""}${p.error_message?`<div role="alert" class="proposal-failure"><strong>${proposalRetryAt(p)?`再試行可能時刻：${esc(proposalRetryAt(p).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"}))}（日本時間）`:"処理が停止しました"}</strong><p>${esc(p.error_message)}</p><p>${String(p.error_message).includes("Design preview must be static and offline")?"外部スクリプト・通信・CDN等を含むデザインが安全検査で拒否されました。表示や承認の操作では復旧できません。生成側の修正と再実行が必要です。":"処理履歴を確認し、原因を解消してから再実行してください。"}</p><p>この案件は販売・公開されていません。競合優位性が確認できるまで開発再開は保留してください。</p></div>`:""}
  </div></details>`).join("")}</section>`;
