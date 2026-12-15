@@ -12,7 +12,8 @@ export function developmentFingerprint(proposal, legacyStatus) {
   proposal.id, ...(legacyStatus ? [legacyStatus] : []), proposal.title, brief.problem, brief.solution,
   brief.target, brief.references, brief.competitive_position, proposal.design_html,
   proposal.design_review, proposal.revision_number, proposal.prototype_revision_number,
-  proposal.prototype_revision_request
+  proposal.prototype_revision_request,
+  ...(brief.approved_product_name ? [brief.approved_product_name] : [])
  ]));
 }
 
