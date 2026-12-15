@@ -24,6 +24,10 @@ if "--smtp-smoke" in sys.argv:
 base = os.environ["ORXELIA_MONITOR_SUPABASE_URL"].rstrip("/")
 key = os.environ["ORXELIA_MONITOR_SERVICE_KEY"]
 target = os.environ["KUMIRATO_HEALTH_URL"]
+check_key = os.environ.get("ORXELIA_QA_PROBE_KEY", "kumirato:public-entry")
+if "ORXELIA_QA_PROBE_KEY" in os.environ:
+    if base != "https://soqsewhbmvenemviirow.supabase.co" or not check_key.startswith("qa:"):
+        raise SystemExit("QA probes must use the isolated Supabase project and a qa: key")
 sender = os.environ["ORXELIA_SMTP_USER"]
 password = os.environ["ORXELIA_SMTP_APP_PASSWORD"]
 if not base.startswith("https://") or not target.startswith("https://"):
@@ -49,9 +53,11 @@ except (OSError, ValueError):
 
 now = datetime.datetime.now(datetime.timezone.utc).isoformat()
 rest("rpc/orxelia_record_probe", "POST", {
-    "p_key": "kumirato:public-entry", "p_ok": healthy, "p_at": now,
+    "p_key": check_key, "p_ok": healthy, "p_at": now,
 })
-pending = rest("orxelia_alert_outbox?sent_at=is.null&order=id.asc&limit=10")
+from urllib.parse import quote
+pending = rest("orxelia_alert_outbox?sent_at=is.null&check_key=eq." + quote(check_key, safe="") + "&order=id.asc&limit=10")
+print(json.dumps({"check_key": check_key, "healthy": healthy, "queued": [event["kind"] for event in pending]}))
 if pending:
     with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=12,
                           context=ssl.create_default_context()) as smtp:
