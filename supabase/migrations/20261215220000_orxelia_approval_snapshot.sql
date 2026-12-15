@@ -70,7 +70,7 @@ begin
     and proposal.sales_review->>'recommendation' in ('ready','ready_for_approval')
     and (coalesce(proposal.brief->>'classification','')<>'internal_validation_not_commercial_proposal'
       or (proposal.id='9322fe5e-74a2-43dc-ae6e-b8615af4f455' and proposal.brief#>>'{manual_implementation,kind}'='partner_link')) then
-    if not is_partner_link and (
+    if (
       jsonb_typeof(offer->'price_yen') is distinct from 'number'
       or coalesce(offer->>'price_yen','') !~ '^[1-9][0-9]{0,11}$'
       or offer->>'currency' is distinct from 'JPY'
@@ -94,6 +94,16 @@ begin
       raise exception '現在のデザイン版の法務審査を完了してください。';
     end if;
     if is_partner_link and (
+      offer->>'price_yen' is distinct from '3980'
+      or offer->>'interval' is distinct from 'month'
+      or offer->>'terms' is distinct from terms->>'terms'
+      or offer->>'public_url' is distinct from 'https://phenomenal-basbousa-1200eb.netlify.app/products/partner-link/'
+      or offer->>'stripe_price_id' is distinct from 'price_1Ua8rmIcxIrtGLMuVxe2xxej'
+      or offer->>'terms_version' is distinct from '2026-12-09-v1'
+      or coalesce(proposal.prototype_html,'') = ''
+      or coalesce(proposal.brief->>'product_page_html','') = ''
+    ) then raise exception 'KUMIRATOの公開版、Stripe価格、契約条件を確認してください。'; end if;
+    if is_partner_link and (
       jsonb_typeof(terms -> 'price_yen') is distinct from 'number'
       or coalesce(terms ->> 'terms','') !~ '[^[:space:]]'
       or coalesce(terms ->> 'planned_scope','') not in ('limited','public')
@@ -102,7 +112,7 @@ begin
     end if;
     update public.orxelia_proposals
     set status='final_approved',final_approved_at=now(),updated_at=now(),
-        brief=case when is_partner_link then jsonb_set(brief,'{partner_link_approval_terms}',terms) else jsonb_set(coalesce(brief,'{}'::jsonb),'{approved_launch_snapshot}',jsonb_build_object(
+        brief=jsonb_set(case when is_partner_link then jsonb_set(brief,'{partner_link_approval_terms}',terms) else coalesce(brief,'{}'::jsonb) end,'{approved_launch_snapshot}',jsonb_build_object(
           'approved_at',now(),
           'name',coalesce(nullif(brief->>'approved_product_name',''),nullif(proposal.display_name,''),proposal.title),
           'prototype_revision',coalesce(proposal.prototype_revision_number,1),
@@ -110,7 +120,7 @@ begin
           'product_page_digest',md5(brief->>'product_page_html'),
           'offer',proposal.sales_review->'launch_offer',
           'checks',proposal.sales_review->'launch_checks'
-        )) end
+        ))
     where id=p_id returning * into proposal;
   else raise exception '現在の段階ではこの操作を行えません。'; end if;
   return proposal;
