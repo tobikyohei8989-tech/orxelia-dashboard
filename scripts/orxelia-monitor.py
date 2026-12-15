@@ -3,8 +3,23 @@ import json
 import os
 import smtplib
 import ssl
+import sys
 import urllib.request
 from email.message import EmailMessage
+
+if "--smtp-smoke" in sys.argv:
+    sender = os.environ["ORXELIA_SMTP_USER"]
+    msg = EmailMessage()
+    msg["From"] = sender
+    msg["To"] = "orxelia.office@gmail.com"
+    msg["Subject"] = "ORXELIA SMTP 疎通確認"
+    msg.set_content("このメールは監視データを変更しない単発送信テストです。")
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=12,
+                          context=ssl.create_default_context()) as smtp:
+        smtp.login(sender, os.environ["ORXELIA_SMTP_APP_PASSWORD"])
+        smtp.send_message(msg)
+    print("SMTP accepted test message")
+    raise SystemExit(0)
 
 base = os.environ["ORXELIA_MONITOR_SUPABASE_URL"].rstrip("/")
 key = os.environ["ORXELIA_MONITOR_SERVICE_KEY"]
