@@ -17,3 +17,8 @@
 2. 事前に隔離データで名称の選択、価格・版の保存と差分表示、既存案件の動作を確認する。スマホでホームから対象案件へ移動する。
 3. 更新承認後に同じ作業枠で `20261215220000_orxelia_approval_snapshot.sql` を適用し、PRをマージして対応するNetlifyデプロイを手動公開する。
 4. 公開前の自動公開ロックを維持し、公開したコミット、関数の版、確認結果を記録する。問題時は以前のNetlifyデプロイを再公開し、保存した関数定義に戻す。案件の販売開始は案件ごとの承認フローで扱う。
+
+## 公開時の照合と切り戻し
+- DBを先に変更する場合は旧フロントエンドが既存RPCを呼べることを隔離DBで確認する。旧デプロイIDと変更前RPC定義を保存する。
+- DBの更新順は approval_snapshot、assert_approved_launch、アプリの順とする。公開担当のサーバー処理は実際に公開する成果物と設定で orxelia_assert_approved_launch を呼ぶ。管理画面から直接公開したり別経路で受付を有効化したりすると、この関数は動かない。入口の統一を完了するまで自動公開判定は未接続。
+- 失敗時は進行中の対象Actionsを `gh run cancel RUN_ID --repo tobikyohei8989-tech/orxelia-dashboard` で停止し、NetlifyのDeploysで控えた旧IDを開いて Publish deploy。必要なら旧RPC定義を `psql "$ORXELIA_DATABASE_URL" -v ON_ERROR_STOP=1 -f previous-transition.sql` で復元する。DB全体の巻き戻しや承認レコードの削除は行わない。
