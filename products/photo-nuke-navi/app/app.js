@@ -190,7 +190,7 @@ $("shutter").onclick = () => run(async () => {
   message("写真を保存しました。");
 });
 window.addEventListener("pagehide",() => { stopCamera(); closePhoto(); });
-if (token) run(enter);
+
 
 const billingEndpoint = "/functions/v1/photo-nuke-navi-billing?product=photo-check-v5";
 const billingMessage = text => { $("billing-message").textContent = text; };
@@ -235,4 +235,15 @@ if (token && new URL(location.href).searchParams.get("checkout") === "success") 
   appUrl.searchParams.delete("checkout");
   history.replaceState(null, "", appUrl);
   $("sync").click();
+} else if (token) {
+  run(enter);
 }
+
+$("cancel-plan").onclick = () => {
+  if (!window.confirm("次回更新を停止します。お支払い済みの期間末日まで利用できます。よろしいですか？")) return;
+  run(async () => {
+    const result = await billing("cancel");
+    billingMessage(result.cancelAtPeriodEnd ? "次回更新を停止しました。" : "契約状態をご確認ください。");
+  });
+};
+
