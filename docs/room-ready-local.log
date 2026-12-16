@@ -1,0 +1,23 @@
+7aff069c49fef319f408bf3fe3195a20fe5a46e3
+{
+  "file": "sales.html",
+  "md5": "286761fea0f782e3e11809c829b7b8ad",
+  "http": 200,
+  "unauthenticated": 401
+}
+PASS 23 lifecycle/storage/export assertions (mock DOM; no real browser claim)
+✔ private-development/room-ready/billing.test.mjs (115.657825ms)
+✔ private-development/room-ready/device-policy.test.mjs (38.237702ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 163.476857
+Chromium verify.py (local only)
+390 LP PASS
+390 local PASS start=1 lost=3 defect=3 search=1 (selected room, file selection counts once)
+1440 LP PASS
+1440 local PASS start=1 lost=3 defect=3 search=1 (selected room, file selection counts once)
