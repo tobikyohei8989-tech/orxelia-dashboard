@@ -1,6 +1,6 @@
 [build]
-  command = "node scripts/kumirato-netlify-public-legal.mjs"
-  publish = "."
+  command = "node scripts/kumirato-netlify-public-legal.mjs && node scripts/dashboard-publish.mjs"
+  publish = "dashboard-public"
 
 [context.deploy-preview]
   command = "node scripts/photoqa5-onboarding-preview.mjs"

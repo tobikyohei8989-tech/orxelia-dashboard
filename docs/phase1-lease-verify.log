@@ -1,0 +1,8 @@
+Production 20261217000000_orxelia_proposal_lease and 20261217000100_orxelia_lease_rpc applied
+[{"rr_facilities":2,"rr_members":2,"rr_rooms":2,"rr_lost":0,"rr_defects":0,"users":3,"sessions":4,"identities":3,"objects":0}]
+Staging SQL: disposable rr_lease_6faf64bb.queue, same RPC with schema/table substitution. Parallel calls:
+[{"result":{"status":"SKIPPED_LOCKED"}}]
+[{"result":{"step":"prototype","status":"LOCK_ACQUIRED","version":2}}]
+[{"stale":{"status":"STALE"},"second":{"status":"STOPPED"},"retry":{"status":"STOPPED"}}]
+[{"resume_step":"prototype","consecutive_error_count":2,"locked_by":null,"evidence_payload":{"attempts":[{"at":"2026-12-16T15:22:05.408923+00:00","step":"prototype","actor":"two","action":"error","result":{"log":"first"}},{"at":"2026-12-16T15:22:05.412787+00:00","step":"prototype","actor":"next","action":"error","result":{"log":"second"}}]}}]
+removed=true; no production row update

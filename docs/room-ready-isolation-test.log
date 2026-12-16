@@ -1,0 +1,88 @@
+Project soqsewhbmvenemviirow | staging only | 2026-12-16
+Baseline 9bad64887063593ca89bfab93e2c23453716b915
+Regression history:
+test_rr_6faf64bbd645_ native replay returned 200 after revocation, fresh request 400. One object removed.
+test_rr_3a4c525a3b23_ gateway v1 accepted same-facility GET and blocked cross-facility requests. Five objects removed.
+test_rr_9f88ffdc12ca_ native direct replay still returned 200 with signing disabled. Five objects removed.
+All three cleanup queries returned [{"rr_facilities":0,"rr_members":0,"rr_rooms":0,"rr_lost":0,"rr_defects":0,"users":0,"sessions":0,"identities":0,"objects":0}]
+
+Final run test_rr_7a1fab41000f_ rr-photo v2. A and C in facility A, B in facility B. C revoked.
+apiui
+test_rr_7a1fab41000f_
+390 LP PASS
+390 cleaning OK
+390 lost=3 defect=3 search=1 signed image OK
+net error net::ERR_ABORTED
+390 logout OK
+1440 LP PASS
+1440 cleaning OK
+1440 lost=3 defect=3 search=1 signed image OK
+net error net::ERR_ABORTED
+1440 logout OK
+
+apiseed
+test_rr_7a1fab41000f_ seed
+real password login x3 OK
+rr_rooms B=1 A SELECT=0 UPDATE=0
+rr_lost B=1 A SELECT=0 UPDATE=0
+rr_defects B=1 A SELECT=0 UPDATE=0
+member raw Storage GET/sign HTTP [400, 400]
+direct native signing blocked 400
+member rr-photo signed bytes OK
+anon Storage GET/sign HTTP [400, 400]
+B Storage GET/sign HTTP [400, 400]
+logout rooms=0 or denied, insert 403
+logout Storage GET/sign HTTP [400, 400]
+logout cookie rooms=0 or denied, insert 401
+logout cookie Storage GET/sign HTTP [400, 400]
+
+apibefore
+test_rr_7a1fab41000f_ before
+member raw Storage GET/sign HTTP [400, 400]
+member direct read blocked before revoke 400
+C same facility signed GET 200 before removal
+
+revoke
+[{"result":"revoked"}]
+apiafter
+test_rr_7a1fab41000f_ after
+C replay pre-revocation URL rr-photo GET/sign HTTP [403, 403]
+C cookie rr-photo GET/sign HTTP [401, 401]
+direct no-store object replay 400
+
+apirevoke
+test_rr_7a1fab41000f_ revoke
+revoked rooms=0 or denied, insert 403
+revoked Storage GET/sign HTTP [400, 400]
+revoked cookie rooms=0 or denied, insert 401
+revoked cookie Storage GET/sign HTTP [400, 400]
+
+apiedge
+test_rr_7a1fab41000f_ edge
+rr-photo signed download OK
+anonymous rr-photo GET/sign HTTP [401, 401]
+B rr-photo GET/sign HTTP [403, 403]
+revoked rr-photo GET/sign HTTP [403, 403]
+logout rr-photo GET/sign HTTP [403, 403]
+logout cookie rr-photo GET/sign HTTP [401, 401]
+
+apiinventory
+test_rr_7a1fab41000f_ inventory
+linked A images 5
+
+unlink
+[{"result":"unlinked"}]
+apiclean
+test_rr_7a1fab41000f_ clean
+Storage deleted 5
+
+check
+[{"rr_facilities":2,"rr_members":2,"rr_rooms":2,"rr_lost":0,"rr_defects":0,"users":3,"sessions":5,"identities":3,"objects":0}]
+cleanup
+[{"rr_facilities":0,"rr_members":0,"rr_rooms":0,"rr_lost":0,"rr_defects":0,"users":0,"sessions":0,"identities":0,"objects":0}]
+1 PASS real PostgREST RLS controls
+2 PASS photo gateway GET/sign 401/403. Storage native GET/sign disabled for all clients including members (400).
+3 PASS session-bound gateway and database, old bearer and synthetic cookie. App stores no auth cookies. Replay checks are separate from URL expiration; new issuance also rejected.
+4 PASS cleanup by generated IDs. No shared resources deleted.
+Chromium: shared room started on first width, read persisted state on second. net::ERR_ABORTED observed during logout navigation. API logout independently tested.
+LP MD5 286761fea0f782e3e11809c829b7b8ad

@@ -74,7 +74,7 @@ document.addEventListener("focusout",event=>{
 });
 
 function salesReviewJapanese(value){let s=String(value||"");const terms=[[/Sales is NOT ready\./gi,"販売開始の条件を満たしていません。"],[/Final approval button remains disabled until verified evidence exists\./gi,"検証済みの根拠がそろうまで最終承認はできません。"],[/iPhone real-device tests/gi,"iPhone実機テスト"],[/end-to-end functional testing/gi,"全機能の一連の動作テスト"],[/customer demand and competitive advantage/gi,"顧客需要と競合優位性の検証"],[/legal and privacy review/gi,"法務・個人情報保護の確認"],[/payment, cancellation and support design/gi,"決済・解約・問い合わせ対応の設計"],[/pricing and margin verification/gi,"価格設定と利益率の検証"]];for(const [pattern,replacement] of terms)s=s.replace(pattern,replacement);return s.replace(/\\s*／\\s*/g," ／ ");}
-function proposalPriority(status){return ["awaiting_first_approval","development_ready","awaiting_final_approval"].includes(status)?0:status==="failed"?1:["designing","revising","developing","prototype_revising","sales_review_requested"].includes(status)?2:3;}
+function proposalPriority(status){return ["pending_approval_2","awaiting_first_approval","development_ready","awaiting_final_approval"].includes(status)?0:status==="failed"?1:["designing","revising","developing","prototype_revising","sales_review_requested"].includes(status)?2:3;}
 function canRequestSalesReview(p) {
  return Boolean(!isGenbaArcProposal(p)&&p.status==="development_ready"&&p.brief?.classification!=="internal_validation_not_commercial_proposal"&&p.test_report?.passed===true&&p.brief?.product_page_html);
 }
@@ -151,7 +151,25 @@ function salesReviewProgress(p) {
  if (p?.status !== "awaiting_final_approval") return "";
  return isSalesDecisionReady(p) ? "販売承認待ち" : "販売審査・確認中";
 }
+const secondApprovalLabel="第2承認待ち（要確認）";
+function needsSecondApproval(p){return p?.status==="pending_approval_2";}
+function needsOwnerReview(p){
+ return !isPartnerLinkImplemented(p) && (needsSecondApproval(p)||p.status==="awaiting_first_approval"||p.status==="development_ready"||isSalesDecisionReady(p));
+}
+function secondApprovalAction(p){
+ const price=Number(p.approval_price);
+ const amount=Number.isSafeInteger(price)&&price>0?price.toLocaleString("ja-JP")+"円":"";
+ return "あなた：価格"+amount+"確定・公開承認";
+}
+function approvalSummary(p){
+ if(!needsSecondApproval(p))return "";
+ return `<div class="approval-summary"><strong>要承認</strong>
+ <p><b>基準版</b> <code>${esc(p.canonical_repo_ref||"未記録")}</code></p>
+ <p><b>ブロッカー</b> ${esc(p.approval_blocker||"未記録")}</p>
+ <p><b>次の担当</b> ${esc(secondApprovalAction(p))}</p></div>`;
+}
 function proposalDisplayStatus(p, fallback) {
+ if(needsSecondApproval(p))return secondApprovalLabel;
  const status=p?.status;
  if(photoCommercialRelease(p))return "販売中（本番受付中）";
  if(proposalRetryAt(p))return "AI再試行待ち";
@@ -162,6 +180,7 @@ function proposalDisplayStatus(p, fallback) {
  return fallback||status||"未設定";
 }
 function proposalDisplayNext(p){
+ if(needsSecondApproval(p))return secondApprovalAction(p);
  if(photoCommercialRelease(p))return "本番で申込を受付中です。";
  if(p.status==="awaiting_selection" && p.design_status==="ready" && (p.prototype_html||p.design_html))return "既存の試作品・デザインを確認し、品質検証を進めています。承認条件は維持します。";
  if(p.status==="failed" && p.prototype_html)return "試作品は保持されています。処理エラーの原因を修正し、再検証します。";
@@ -256,8 +275,8 @@ function orxeliaTrialProposalPanel(){
  const aiProposals=sorted.filter(p=>!isCommercialOpen(p));
  const chosen=aiProposals.find(p=>Number(p.brief?.priority_rank)===1);
  const priorityPicker=`<div class="proposal-priority-picker" style="padding:14px;border:1px solid #d3dce6;border-radius:12px;margin:12px 0"><label for="orxelia-priority-select"><b>最優先で開発する案件（経営者が選択）</b></label><select id="orxelia-priority-select" style="width:100%;padding:10px;margin:8px 0"><option value="">選択してください</option>${aiProposals.map(p=>`<option value="${esc(p.id)}" ${chosen?.id===p.id?"selected":""}>${esc(proposalDisplayName(p))}</option>`).join("")}</select><small>AI推奨とは別に開発順を指定します。公開・販売の承認にはなりません。</small></div>`;
- const count=aiProposals.filter(p=>!isPartnerLinkImplemented(p)).filter(p=>p.status==="awaiting_first_approval"||p.status==="development_ready"||isSalesDecisionReady(p)).length;
- return `<section class="proposal-workspace"><div class="proposal-intro"><h3>AI事業の承認・販売判断</h3><p>採択時の資料と公開前の確認結果を使って、案件ごとに販売可否を判断します。</p><div class="proposal-summary"><span>あなたの操作待ち <b>${count}件</b></span><span>全案件 <b>${sorted.length}件</b></span></div>${priorityPicker}</div>${sorted.map(p=>isPartnerLinkImplemented(p)&&isCommercialOpen(p)?partnerLinkProductPanel(p)+orxeliaReleaseOverview(p):`<details id="proposal-${esc(p.id)}" class="proposal-item" ${(p.status==="awaiting_first_approval"||p.status==="development_ready"||isSalesDecisionReady(p))?'open':''}><summary><span class="proposal-item-title">${esc(proposalDisplayName(p))}</span><span class="proposal-item-status">${esc(proposalDisplayStatus(p,names[p.status]))}</span></summary><div class="proposal-item-body"><p class="proposal-next"><b>今の段階：</b>${esc(proposalDisplayNext(p))}</p>${isGenbaArcProposal(p)?genbaArcProductPanel():""}${orxeliaReleaseOverview(p)}${proposalRenameButton(p)}<details class="proposal-meta"><summary>事業内容・差別化・IDを見る</summary><small>事業ID：${esc(p.id)}</small><p>${esc(p.brief?.problem||"")}</p><p><b>提案：</b>${esc(p.brief?.solution||"")}</p><p><b>差別化仮説：</b>${esc(p.brief?.competitive_position||"")}</p></details><p class="proposal-version">デザイン第${Number(p.revision_number)||1}版 ／ 試作品第${Number(p.prototype_revision_number)||1}版</p>
+ const count=aiProposals.filter(needsOwnerReview).length;
+ return `<section class="proposal-workspace"><div class="proposal-intro"><h3>AI事業の承認・販売判断</h3><p>採択時の資料と公開前の確認結果を使って、案件ごとに販売可否を判断します。</p><div class="proposal-summary"><span>あなたの操作待ち <b>${count}件</b></span><span>全案件 <b>${sorted.length}件</b></span></div>${priorityPicker}</div>${sorted.map(p=>isPartnerLinkImplemented(p)&&isCommercialOpen(p)?partnerLinkProductPanel(p)+orxeliaReleaseOverview(p):`<details id="proposal-${esc(p.id)}" class="proposal-item" ${needsOwnerReview(p)?'open':''}><summary><span class="proposal-item-title">${esc(proposalDisplayName(p))}</span><span class="proposal-item-status">${esc(proposalDisplayStatus(p,names[p.status]))}</span></summary><div class="proposal-item-body">${approvalSummary(p)||`<p class="proposal-next"><b>今の段階：</b>${esc(proposalDisplayNext(p))}</p>`}${isGenbaArcProposal(p)?genbaArcProductPanel():""}${orxeliaReleaseOverview(p)}${proposalRenameButton(p)}<details class="proposal-meta"><summary>事業内容・差別化・IDを見る</summary><small>事業ID：${esc(p.id)}</small><p>${esc(p.brief?.problem||"")}</p><p><b>提案：</b>${esc(p.brief?.solution||"")}</p><p><b>差別化仮説：</b>${esc(p.brief?.competitive_position||"")}</p></details><p class="proposal-version">デザイン第${Number(p.revision_number)||1}版 ／ 試作品第${Number(p.prototype_revision_number)||1}版</p>
  ${p.design_html?`<details class="design-preview"><summary>AIのデザイン案を見る（操作不可）</summary><iframe title="AIデザインプレビュー" sandbox="" referrerpolicy="no-referrer" loading="lazy" style="width:100%;height:480px;border:1px solid #556579;border-radius:14px;background:white" srcdoc="${esc(p.design_html)}"></iframe><details><summary>AIデザインレビュー</summary><p>${esc(p.design_review||"")}</p></details></details>`:"<p>デザインはまだ生成されていません。自動処理の完了をお待ちください。</p>"}
  ${p.status==="awaiting_first_approval"&&Array.isArray(p.brief?.name_candidates)?(()=>{const pending=p.brief.name_candidates.filter(n=>n?.status==="pending"&&typeof n.name==="string");return pending.length?`<form data-screen-name="${esc(p.id)}"><h4>名称の事前調査を記録</h4><label>候補名<select name="name" required>${pending.map(n=>`<option>${esc(n.name)}</option>`).join("")}</select></label><label>出典URL<input name="source_url" type="url" required maxlength="1000"></label><label>確認日<input name="checked_on" type="date" required></label><label>対象役務<input name="scope" required minlength="2" maxlength="300"></label><label>確認結果<textarea name="notes" required minlength="2" maxlength="1000"></textarea></label><button type="submit">事前調査を保存</button><p role="status"></p></form>`:"";})():""}
  ${p.status==="awaiting_first_approval"&&Array.isArray(p.brief?.name_candidates)?(()=>{const names=p.brief.name_candidates.filter(n=>n?.status==="screened"&&typeof n.name==="string"&&n.name.trim()&&typeof n.evidence==="string"&&n.evidence.trim());return names.length?`<label for="launch-name-${esc(p.id)}">事前調査済みの開発名</label><select id="launch-name-${esc(p.id)}"><option value="">既存の仮名を使う</option>${names.map(n=>`<option value="${esc(n.name)}">${esc(n.name)}</option>`).join("")}</select><ul>${names.map(n=>`<li>${esc(n.name)}：${esc(n.evidence)}</li>`).join("")}</ul>`:"";})():""}
@@ -499,10 +518,10 @@ function portfolio(activities) {
     const cloud=cloudByLegacy.get(project.id)||cloudByName.get(project.name);
     if(isPartnerLinkImplemented(cloud))return partnerLinkProductPanel(cloud);
     if(!cloud)return portfolioProgress(project,evidence,displayedBusinessStage(project,activities));
-    return '<article class="business-progress portfolio-tile"><span class="portfolio-status">'+esc(proposalDisplayStatus(cloud,statuses[cloud.status]))+'</span><h3>'+esc(proposalDisplayName(cloud))+'</h3><p class="portfolio-next">'+esc(proposalDisplayNext(cloud))+'</p><button type="button" data-tab="verification">承認・詳細を見る</button>'+proposalRenameButton(cloud)+businessRemovalButton(project,cloud) + details("過去の記録・編集",card(project))+'</article>';
+    return '<article class="business-progress portfolio-tile"><span class="portfolio-status">'+esc(proposalDisplayStatus(cloud,statuses[cloud.status]))+'</span><h3>'+esc(proposalDisplayName(cloud))+'</h3>'+ (approvalSummary(cloud)||'<p class="portfolio-next">'+esc(proposalDisplayNext(cloud))+'</p>')+'<button type="button" data-tab="verification">承認・詳細を見る</button>'+proposalRenameButton(cloud)+businessRemovalButton(project,cloud) + details("過去の記録・編集",card(project))+'</article>';
   });
   const linked = new Set(selected.map(p=>(cloudByLegacy.get(p.id)||cloudByName.get(p.name))?.id).filter(Boolean));
-  const extra = filter==="すべて"?orxeliaTrialProposals.filter(p=>!linked.has(p.id)).map(p=>isPartnerLinkImplemented(p)?partnerLinkProductPanel(p):'<article class="business-progress portfolio-tile"><span class="portfolio-status">'+esc(proposalDisplayStatus(p,statuses[p.status]))+'</span><h3>'+esc(proposalDisplayName(p))+'</h3><p class="portfolio-next">'+esc(proposalDisplayNext(p))+'</p><button type="button" data-tab="verification">承認・詳細を見る</button>'+proposalRenameButton(p)+businessRemovalButton(null,p)+'</article>'):[];
+  const extra = filter==="すべて"?orxeliaTrialProposals.filter(p=>!linked.has(p.id)).map(p=>isPartnerLinkImplemented(p)?partnerLinkProductPanel(p):'<article class="business-progress portfolio-tile"><span class="portfolio-status">'+esc(proposalDisplayStatus(p,statuses[p.status]))+'</span><h3>'+esc(proposalDisplayName(p))+'</h3>'+ (approvalSummary(p)||'<p class="portfolio-next">'+esc(proposalDisplayNext(p))+'</p>')+'<button type="button" data-tab="verification">承認・詳細を見る</button>'+proposalRenameButton(p)+businessRemovalButton(null,p)+'</article>'):[];
   const systemCards = [...rows,...extra];
   return heading("システム一覧",action("＋ システムを登録","project","",true))+
     '<p class="portfolio-guide">システムごとの現在地と、次に必要な行動をまとめました。承認・修正は「承認・販売」で操作できます。</p>'+
@@ -1331,8 +1350,8 @@ function executiveQuickMatrix(projects, title) {
   const period=today().slice(0,7);
   const ledger=data.ledger.filter(r=>r.month===period);
   const byProject=new Map();for(const entry of ledger){const prev=byProject.get(entry.project)||{revenue:0,cost:0};byProject.set(entry.project,{revenue:prev.revenue+Number(entry.revenue||0),cost:prev.cost+Number(entry.cost||0)});}
-  const awaiting=new Set(['awaiting_first_approval','development_ready','awaiting_final_approval']);
-  const statusLabel={awaiting_first_approval:'デザイン承認待ち',development_ready:'試作品確認待ち',awaiting_final_approval:'販売判断待ち',awaiting_selection:'生成待ち',designing:'デザイン生成中',revision_requested:'修正待ち',revising:'修正中',approved_for_development:'開発待ち',developing:'開発中',prototype_revision_requested:'試作品修正待ち',prototype_revising:'試作品修正中',sales_review_requested:'販売審査中',final_approved:'販売方針承認済み',on_hold:'保留'};
+  const awaiting=new Set(['pending_approval_2','awaiting_first_approval','development_ready','awaiting_final_approval']);
+  const statusLabel={pending_approval_2:secondApprovalLabel,awaiting_first_approval:'デザイン承認待ち',development_ready:'試作品確認待ち',awaiting_final_approval:'販売判断待ち',awaiting_selection:'生成待ち',designing:'デザイン生成中',revision_requested:'修正待ち',revising:'修正中',approved_for_development:'開発待ち',developing:'開発中',prototype_revision_requested:'試作品修正待ち',prototype_revising:'試作品修正中',sales_review_requested:'販売審査中',final_approved:'販売方針承認済み',on_hold:'保留'};
   const rows=projects.map(p=>{
     const actual=byProject.get(p.projectId);
     const salesStatus=salesReviewProgress(p.proposal);
@@ -1377,7 +1396,7 @@ document.addEventListener("click",event=>{
   });
 });
 function home() {
-  const requiresAction=p=>!isPartnerLinkImplemented(p)&&(p.status==="awaiting_first_approval"||p.status==="development_ready"||isSalesDecisionReady(p));
+  const requiresAction=needsOwnerReview;
   const owner=orxeliaTrialProposals.filter(requiresAction);
   const research=orxeliaTrialProposals.filter(p=>!isPartnerLinkImplemented(p)&&p.status==="awaiting_final_approval"&&!requiresAction(p));
   const running=orxeliaTrialProposals.filter(p=>!isPartnerLinkImplemented(p)&&["awaiting_selection","designing","revision_requested","revising","approved_for_development","developing","prototype_revision_requested","prototype_revising","sales_review_requested"].includes(p.status));
@@ -1387,8 +1406,8 @@ function home() {
   const ownerRows=owner.map(p=>{
     const design=p.status==="awaiting_first_approval",prototype=p.status==="development_ready";
     const task=design?"デザインを見て、開発承認か修正依頼を選ぶ":prototype?(canRequestSalesReview(p)?"試作品を操作して、修正か販売審査依頼を選ぶ":"非公開の試作品を操作して、修正があれば依頼する"):"販売審査の根拠を確認し、販売可否を判断する";
-    const label=design?"デザインを確認":prototype?"試作品を確認":"販売判断を確認";
-    return '<article class="business-progress priority-card owner-action-card"><div class="priority-top"><span class="priority-label">あなたの操作が必要</span><span class="priority-state">'+esc(label)+'</span></div><h3>'+cleanTitle(p)+'</h3><p><b>やること：</b>'+esc(task)+'</p><button class="primary" type="button" data-open-proposal="'+esc(p.id)+'">案件の確認・操作へ →</button></article>';
+    const label=needsSecondApproval(p)?secondApprovalLabel:design?"デザインを確認":prototype?"試作品を確認":"販売判断を確認";
+    return '<article class="business-progress priority-card owner-action-card"><div class="priority-top"><span class="priority-label">あなたの操作が必要</span><span class="priority-state">'+esc(label)+'</span></div><h3>'+cleanTitle(p)+'</h3>'+(approvalSummary(p)||'<p><b>やること：</b>'+esc(task)+'</p>')+'<button class="primary" type="button" data-open-proposal="'+esc(p.id)+'">案件の確認・操作へ →</button></article>';
   }).join("");
   const priorityStage={sales_review_requested:0,awaiting_final_approval:0,development_ready:1,prototype_revising:2,prototype_revision_requested:2,developing:3,approved_for_development:3};
   const priorityRank=p=>Number(p.brief?.priority_rank)>0?Number(p.brief.priority_rank):99;
@@ -1415,7 +1434,7 @@ function home() {
   }).concat(proposals.filter(row=>!matched.has(row)));
   const selling=systems.filter(row=>["販売中","収益化済み"].includes(row.status));
   const developing=systems.filter(row=>["開発中","approved_for_development","developing","development_ready","prototype_revision_requested","prototype_revising"].includes(row.status));
-  const preparing=systems.filter(row=>["販売状況確認中","販売準備中","sales_review_requested","awaiting_final_approval","final_approved"].includes(row.status));
+  const preparing=systems.filter(row=>["販売状況確認中","販売準備中","sales_review_requested","pending_approval_2","awaiting_final_approval","final_approved"].includes(row.status));
   const blocked=systems.filter(row=>["failed","on_hold","保留","販売保留"].includes(row.status));
   const period=today().slice(0,7);
   const ledger=data.ledger.filter(r=>r.month===period);
@@ -2197,7 +2216,7 @@ document.addEventListener("submit",async event=>{
       proposalSyncState="loading";proposalSyncNotice();
       try{
         const [active,archived]=await Promise.all([
-          request("/rest/v1/orxelia_proposals?select=id,title,display_name,status,brief,created_at,updated_at,approved_at,design_status,design_html,design_review,prototype_html,test_report,sales_review,error_message,revision_number,revision_summary,revision_history,prototype_revision_number,prototype_revision_request,prototype_revision_history&brief->>dashboard_deleted_at=is.null&order=created_at.desc&limit=1000"),
+          request("/rest/v1/orxelia_proposals?select=id,title,display_name,status,canonical_repo_ref,approval_blocker:evidence_payload->>blocker,approval_price:evidence_payload->>price_jpy_monthly_tax_included_provisional,brief,created_at,updated_at,approved_at,design_status,design_html,design_review,prototype_html,test_report,sales_review,error_message,revision_number,revision_summary,revision_history,prototype_revision_number,prototype_revision_request,prototype_revision_history&brief->>dashboard_deleted_at=is.null&order=created_at.desc&limit=1000"),
           request('/rest/v1/orxelia_proposals?select=id,title,display_name,status,brief&brief->>dashboard_deleted_at=not.is.null&order=updated_at.desc&limit=1000')
         ]);if(session?.user.id!==owner)return;orxeliaTrialProposals=active;orxeliaArchivedProposals=archived;launchReviewByProposal.clear();
         await refreshLaunchReviews(active.filter(p=>p.status==="awaiting_final_approval").map(p=>p.id)).catch(error=>console.warn("販売審査の同期に失敗:",error.message));

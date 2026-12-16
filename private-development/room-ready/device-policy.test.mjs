@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';import {authorizeDevice,photoPath} from './device-policy.mjs';
+let n=0;const eq=(a,b)=>{assert.equal(a,b);n++};
+const actor={id:'u1'},member={userId:'u1',facilityId:'f1',active:true,role:'cleaner',byodAllowed:true},device={id:'d1',facilityId:'f1',active:true,mode:'shared'};
+const base={actor,member,device,facilityId:'f1',action:'record',entitled:true,now:Date.parse('2026-12-12T00:00:00Z')};
+eq(authorizeDevice(base),true);
+for(const x of [{actor:null},{member:{...member,active:false}},{member:{...member,userId:'u2'}},{device:{...device,active:false}},{device:{...device,facilityId:'f2'}},{entitled:false},{action:'read'},{action:'manage'},{action:'resolve'},{device:{...device,mode:'assigned',assignedUserId:'u2'}},{device:{...device,mode:'byod',assignedUserId:'u1'}},{device:{...device,mode:'unknown'}}])eq(authorizeDevice({...base,...x}),false);
+const byod={...device,mode:'byod',assignedUserId:'u1',consentAt:'2026-12-11T00:00:00Z'};
+eq(authorizeDevice({...base,device:byod}),true);eq(authorizeDevice({...base,device:byod,member:{...member,byodAllowed:false}}),false);
+eq(authorizeDevice({...base,device:{...byod,consentAt:'invalid'}}),false);
+eq(authorizeDevice({...base,member:{...member,role:'manager'},action:'manage'}),true);
+eq(authorizeDevice({...base,member:{...member,role:'front'},action:'manage'}),false);
+const u='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';eq(photoPath({facilityId:u,roomId:u,eventId:u}),u+'/'+u+'/'+u+'.jpg');assert.throws(()=>photoPath({facilityId:'../',roomId:u,eventId:u}));n++;
+console.log('PASS '+n+' device authorization and path assertions');

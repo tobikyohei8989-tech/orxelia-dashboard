@@ -536,3 +536,13 @@ main>nav button[aria-current="page"]{background:#1764bc;color:#fff;border-color:
 #dashboard-update-notice summary{min-height:44px;padding:4px 0;color:#15406a;font-weight:700}
 #dashboard-update-notice p{margin:4px 0;color:#15406a;font-size:14px}
 @media(max-width:720px){.hero{padding:12px 0 8px}.executive-billing{padding:12px;margin:12px 0}.executive-kpi-grid .metric{padding:9px}.overview-card.metric{padding:11px}.overview-main,.overview-secondary{gap:8px}.overview-card.metric b{font-size:24px}}
+
+/* Approval metadata must wrap even at phone widths. */
+.approval-summary {min-width:0;overflow-wrap:anywhere;text-align:left;color:#27394b}
+.approval-summary p {margin:.55em 0;line-height:1.6}
+.approval-summary code {white-space:normal;font-size:.9em}
+.approval-summary>strong,.proposal-item:has(.approval-summary) .proposal-item-status,
+.portfolio-tile:has(.approval-summary) .portfolio-status {
+  display:inline-block;background:#fff0cc;color:#713900;border:1px solid #cb8935;
+  border-radius:7px;padding:5px 9px;white-space:normal
+}

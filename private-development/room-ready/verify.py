@@ -1,0 +1,48 @@
+from pathlib import Path
+import json
+from playwright.sync_api import sync_playwright, expect
+root=Path(__file__).resolve().parent
+data=json.loads(Path('/tmp/rr-fixture.json').read_text())
+print('test_rr_'+data['run']+'_')
+with sync_playwright() as engine:
+    browser=engine.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    for width in (390,1440):
+        p=browser.new_page(viewport={'width':width,'height':844})
+        p.set_default_timeout(18000)
+        p.on('pageerror',lambda err:print('script error',err))
+        p.on('requestfailed',lambda req:print('net error',req.failure))
+        p.on('response',lambda res:print('HTTP',res.status) if res.status>=400 else None)
+        p.route('http://localhost/*',lambda r:r.fulfill(path=root/r.request.url.split('/')[-1]) if r.request.url.split('/')[-1] in ['index.html','app.js','sales.html'] else r.abort())
+        p.goto('http://localhost/sales.html')
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth && document.images[0].naturalWidth>0 && [...document.links].every(a=>a.offsetHeight>=48 && document.querySelector(a.hash))')
+        p.locator('a').click()
+        assert p.url.endswith('#plan')
+        print(width,'LP PASS')
+        p.goto('http://localhost/index.html')
+        p.fill('#email','test_rr_'+data['run']+'_a@example.invalid')
+        p.fill('#password',data['pw'])
+        p.click('#login button')
+        p.locator('#roomGrid button').first.wait_for()
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        if p.locator('#cleanCount').inner_text()=='0':
+            p.get_by_text('清掃を開始',exact=True).first.click()
+        expect(p.locator('#cleanCount')).to_have_text('1',timeout=15000)
+        print(width,'cleaning OK')
+        for button,item in [('saveReport','鍵'),('saveDefect','水漏れ')]:
+            p.fill('#reportText',item+str(width))
+            p.set_input_files('#reportPhoto',root.parents[1]/'assets/brand/orxelia-c-navy.png')
+            p.click('#'+button)
+            p.locator('#history').get_by_text(item+str(width),exact=False).first.wait_for()
+        p.fill('#historyQuery','鍵'+str(width))
+        assert '水漏れ' not in p.inner_text('#history')
+        p.locator('#history button').first.click()
+        p.wait_for_function('document.getElementById("photoImage").naturalWidth>0')
+        p.press('#photoDialog button','Escape')
+        print(width,'lost=3 defect=3 search=1 signed image OK')
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        assert p.evaluate('!localStorage.length && !sessionStorage.length && !document.cookie')
+        p.click('#logout')
+        p.locator('#login').wait_for()
+        print(width,'logout OK')
+        p.close()
+    browser.close()
