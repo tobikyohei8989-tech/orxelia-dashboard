@@ -13,11 +13,12 @@ async function api(path, method = "GET", body, contentType = "application/json")
   if (token) headers.Authorization = "Bearer " + token;
   if (path.startsWith(bucket) && method === "POST") headers["Cache-Control"] = "max-age=0, no-store";
   if (path.startsWith(bucket) && ["GET","HEAD"].includes(method)) path += "?qa=" + crypto.randomUUID();
-  const response = await fetch(base + path, { method, headers, body, cache: "no-store" });
+  const response = await fetch(base + path, { method, headers, body, cache: "no-store", signal: AbortSignal.timeout(12000) });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     const error = new Error(payload.message || payload.error_description || payload.error || ("HTTP " + response.status));
     error.status = response.status;
+    error.state = payload.state;
     throw error;
   }
   return response;
@@ -160,6 +161,7 @@ $("login").addEventListener("submit", event => {
     sessionStorage.setItem(sessionKey,token);
     $("login").reset();
     await enter();
+    if (checkoutReturn()) await waitForProvisioning();
   });
 });
 $("sites").onchange = () => run(async () => { stopCamera(); closePhoto(); await refresh(); });
@@ -223,20 +225,49 @@ $("subscribe").onclick = () => run(async () => {
   location.assign(checkout.href);
 });
 
-$("sync").onclick = () => run(async () => {
-  const contract = await billing("sync");
-  billingMessage(contract.state === "active" || contract.state === "cancels_at_period_end"
-    ? "契約を確認しました。現場を読み込みます。" : "契約状態をご確認ください。");
-  await enter();
-});
+function checkoutReturn() {
+  return new URL(location.href).searchParams.get("checkout") === "success";
+}
 
-if (token && new URL(location.href).searchParams.get("checkout") === "success") {
-  const appUrl = new URL(location.href);
-  appUrl.searchParams.delete("checkout");
-  history.replaceState(null, "", appUrl);
-  $("sync").click();
-} else if (token) {
-  run(enter);
+async function waitForProvisioning(requireStarter = true) {
+  const deadline = Date.now() + 90000;
+  do {
+    billingMessage("決済と現場の準備を確認しています。");
+    try {
+      const contract = await billing("sync");
+      if (contract.state === "active" || contract.state === "cancels_at_period_end") {
+        const sites = await (await api("/rest/v1/photoqa5_sites?select=id,name&name=eq." + encodeURIComponent("サンプル現場"))).json();
+        if (!requireStarter || sites.length) {
+          await enter();
+          if (checkoutReturn()) {
+            const appUrl = new URL(location.href);
+            appUrl.searchParams.delete("checkout");
+            history.replaceState(null, "", appUrl);
+          }
+          billingMessage("契約を確認しました。写真チェックを利用できます。");
+          return;
+        }
+      } else if (contract.state !== "pending") {
+        billingMessage("有効な契約を確認できませんでした。");
+        return;
+      }
+    } catch (error) {
+      const transient = error.state === "pending" || error.status === 429 ||
+        error.status >= 500 || ["TimeoutError", "TypeError"].includes(error.name);
+      if (!transient) throw error;
+    }
+    if (Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 3000));
+  } while (Date.now() < deadline);
+  billingMessage("準備に時間がかかっています。「契約状態を確認」からもう一度お試しください。");
+}
+
+$("sync").onclick = () => run(() => waitForProvisioning(checkoutReturn()));
+
+if (token) {
+  run(async () => {
+    await enter();
+    if (checkoutReturn()) await waitForProvisioning();
+  });
 }
 
 $("cancel-plan").onclick = () => {
