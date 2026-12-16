@@ -29,6 +29,11 @@ jobs:
         env:
           CONTEXT: deploy-preview
         run: node scripts/photoqa5-onboarding-preview.mjs
+      - name: Verify fresh isolated signup and clean up
+        env:
+          ORXELIA_QA_SUPABASE_SERVICE_KEY: ${{ secrets.ORXELIA_QA_SUPABASE_SERVICE_KEY }}
+          ORXELIA_PHOTO_FRESH_QA: 'true'
+        run: node scripts/photoqa5-onboarding-browser-smoke.mjs
       - name: Run restricted Chromium smoke
         env:
           ORXELIA_QA_SUPABASE_SERVICE_KEY: ${{ secrets.ORXELIA_QA_SUPABASE_SERVICE_KEY }}
