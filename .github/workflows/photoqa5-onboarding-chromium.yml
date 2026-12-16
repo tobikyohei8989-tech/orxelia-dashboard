@@ -7,6 +7,7 @@ on:
       - .github/workflows/photoqa5-onboarding-chromium.yml
       - scripts/photoqa5-onboarding-browser-smoke.mjs
       - scripts/photoqa5-onboarding-preview.mjs
+      - supabase/functions/photoqa5-paid-fixture/index.ts
 permissions:
   contents: read
 concurrency:
