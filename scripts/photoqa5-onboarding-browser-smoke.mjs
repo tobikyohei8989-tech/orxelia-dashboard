@@ -101,7 +101,9 @@ await idle(); await e('document.querySelector("#finish").click()');
 await wait(()=>e('document.getElementById("progress").textContent==="確認完了"'),'completion');
 console.log('PASS fake camera upload and completion');
 await idle(); await e('document.querySelector("#cancel-plan").click()');
-await wait(()=>e('document.getElementById("billing-message").textContent.includes("次回更新を停止")'),'cancel');
+await wait(()=>e('!document.querySelector("#cancel-confirmation").hidden'),'cancel confirmation visible');
+await e('document.querySelector("#confirm-cancel").click()');
+await wait(()=>e('document.getElementById("billing-message").textContent.includes("次回更新停止済み")'),'cancel status rendered');
 console.log('PASS cancellation boundary');
 }finally{
  if(dirty&&token){const x=await fetch(base+'/storage/v1/object/photoqa5-private',{method:'DELETE',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({prefixes:[fixture.site+'/'+fixture.item+'.jpg']})});console.log('QA object cleanup HTTP',x.status);}
