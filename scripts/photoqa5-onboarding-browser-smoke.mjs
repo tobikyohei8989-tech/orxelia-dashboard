@@ -4,26 +4,41 @@ const html=fs.readFileSync('qa/photo-check-v5/signup/index.html','utf8').replace
 const app=fs.readFileSync('qa/photo-check-v5/signup/app.js','utf8').replace('"https://soqsewhbmvenemviirow.supabase.co"','location.origin+"/qa"');
 const srv=http.createServer(async(req,res)=>{
 try {
-if(!req.url.startsWith('/qa/')){res.setHeader('Content-Type',req.url.endsWith('.js')?'application/javascript; charset=utf-8':'text/html; charset=utf-8');return res.end(req.url.endsWith('.js')?app:html);}
+if(!req.url.startsWith('/qa/')){
+ const pathname=new URL(req.url,'http://127.0.0.1').pathname;
+ if(pathname==='/signup/'||pathname==='/signup/index.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(html);}
+ if(pathname==='/signup/app.js'){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8'});return res.end(app);}
+ res.writeHead(404);return res.end();
+}
 const url=new URL(base+req.url.slice(3));
 if(url.origin!==base||!/^\/(auth|rest|storage|functions)\/v1\//.test(url.pathname)){res.writeHead(403);return res.end();}
 const bytes=[];for await(const b of req)bytes.push(b);const headers={};for(const k of ['apikey','authorization','content-type','cache-control'])if(req.headers[k])headers[k]=req.headers[k];
 const r=await fetch(url,{method:req.method,headers,body:bytes.length?Buffer.concat(bytes):undefined,redirect:'error',signal:AbortSignal.timeout(10000)});if(url.pathname.includes('/token')||url.pathname.includes('onboarding-checkout'))console.log('QA HTTP',url.pathname,r.status);res.writeHead(r.status,{'content-type':r.headers.get('content-type')||'application/octet-stream'});res.end(Buffer.from(await r.arrayBuffer()));
 }catch{res.writeHead(502);res.end('{}');}});
 console.log('boot'); await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+const origin='http://127.0.0.1:'+srv.address().port;
+for(const route of ['/signup/','/signup/index.html','/signup/app.js']){
+ const response=await fetch(origin+route,{signal:AbortSignal.timeout(5000)});
+ assert.equal(response.status,200,route);
+ const content=await response.text();
+ assert.ok(route.endsWith('.js') ? content.includes('photoqa5-onboarding-checkout') : content.includes('id="login"'),route);
+ console.log('PASS local HTTP 200',route);
+}
 const dir=fs.mkdtempSync(os.tmpdir()+'/photo-qa-edge-');
-const edge=spawn(process.env.ORXELIA_HEADLESS_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--remote-debugging-port=0','--user-data-dir='+dir,'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--no-first-run','about:blank'],{windowsHide:true,stdio:'ignore'});
+const edge=spawn(process.env.ORXELIA_HEADLESS_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--remote-debugging-port=0','--user-data-dir='+dir,'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--no-first-run','--no-proxy-server',origin+'/signup/index.html'],{windowsHide:true,stdio:'ignore'});
 let socket,token,dirty=false;
 async function wait(f,label){for(let i=0;i<240;i++){try{let v=await f();if(v)return v;}catch{}await new Promise(r=>setTimeout(r,150));}throw Error(label);}
 try{
 const port=await wait(()=>fs.readFileSync(dir+'/DevToolsActivePort','utf8').split(/\r?\n/)[0],'Edge unavailable');
 console.log('Edge port ready'); const tabs=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();socket=new WebSocket(tabs.find(x=>x.type==='page').webSocketDebuggerUrl);await wait(()=>socket.readyState===1,'CDP socket');
-let i=0;const calls=new Map();const c=(method,params={})=>new Promise((ok,fail)=>{const id=++i;const timer=setTimeout(()=>{calls.delete(id);fail(Error('CDP timeout '+method))},3000);calls.set(id,[(v)=>{clearTimeout(timer);ok(v)},(v)=>{clearTimeout(timer);fail(v)}]);socket.send(JSON.stringify({id:i,method,params}));});
+let i=0;const calls=new Map();const c=(method,params={})=>new Promise((ok,fail)=>{const id=++i;const timer=setTimeout(()=>{calls.delete(id);fail(Error('CDP timeout '+method))},10000);calls.set(id,[(v)=>{clearTimeout(timer);ok(v)},(v)=>{clearTimeout(timer);fail(v)}]);socket.send(JSON.stringify({id:i,method,params}));});
 socket.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&calls.has(m.id)){const [ok,fail]=calls.get(m.id);calls.delete(m.id);m.error?fail(Error(m.error.message)):ok(m.result);}if(m.method==='Runtime.exceptionThrown')console.error('QA browser exception',m.params.exceptionDetails.text);if(m.method==='Page.javascriptDialogOpening')void c('Page.handleJavaScriptDialog',{accept:true});});
 const e=async expression=>{const r=await c('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
 const idle=()=>wait(()=>e('document.body.getAttribute("aria-busy") !== "true"'),'app operation idle');
 console.log('CDP ready'); await c('Page.enable'); await c('Runtime.enable'); await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:3,mobile:true});
-await c('Page.navigate',{url:'http://127.0.0.1:'+srv.address().port+'/signup/'});await wait(()=>e('!!document.querySelector("#signup")'),'signup control absent');
+await wait(()=>e(`location.pathname==='/signup/index.html' && document.readyState!=='loading' &&
+ [...document.querySelectorAll('#login input[name=email],#login input[name=password]')].filter(input=>input.getClientRects().length).length===2`),'DOMContentLoaded and visible login form');
+console.log('PASS headless login form visible');
 if(!process.env.ORXELIA_PHOTO_QA_PASSWORD) throw Error('ORXELIA_PHOTO_QA_PASSWORD required');
 for(let attempt=0;attempt<3&&!token;attempt++){
 await e(`(()=>{const f=document.querySelector('#login');f.elements.email.value='photoqa5-a@orxelia.local';f.elements.password.value=${JSON.stringify(process.env.ORXELIA_PHOTO_QA_PASSWORD)};f.requestSubmit()})()`);
