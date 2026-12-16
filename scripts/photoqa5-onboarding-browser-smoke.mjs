@@ -73,16 +73,16 @@ socket.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&calls.
 const e=async expression=>{const r=await c('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
 const idle=()=>wait(()=>e('document.body.getAttribute("aria-busy") !== "true"'),'app operation idle');
 console.log('CDP ready'); await c('Page.enable'); await c('Runtime.enable'); await c('Fetch.enable',{patterns:[{urlPattern:'*'}]}); await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:3,mobile:true});
-const navigation=c('Page.navigate',{url:origin+'/signup/index.html'});
-await Promise.race([navigation.then(result=>{if(result.errorText)throw new Error(result.errorText);}),wait(()=>e(`location.pathname==='/signup/index.html' && document.readyState!=='loading' &&
- [...document.querySelectorAll('#login input[name=email],#login input[name=password]')].filter(input=>input.getClientRects().length).length===2`),'DOMContentLoaded and visible login form')]);
-await wait(()=>e(`location.pathname==='/signup/index.html' && document.readyState!=='loading' && [...document.querySelectorAll('#login input[name=email],#login input[name=password]')].filter(input=>input.getClientRects().length).length===2`),'DOMContentLoaded and visible login form');
+const signupUrl=origin+'/signup/index.html';
+await e('setTimeout(() => location.assign('+JSON.stringify(signupUrl)+'), 0); true');
+await wait(()=>e(`location.href===${JSON.stringify(signupUrl)} && document.readyState!=='loading' &&
+ [...document.querySelectorAll('#login input[name=email],#login input[name=password]')].filter(input=>input.getClientRects().length).length===2`),'DOMContentLoaded and visible login form');
 console.log('PASS headless login form visible');
 if(!process.env.ORXELIA_PHOTO_QA_PASSWORD) throw Error('ORXELIA_PHOTO_QA_PASSWORD required');
 for(let attempt=0;attempt<3&&!token;attempt++){
 await e(`(()=>{const f=document.querySelector('#login');f.elements.email.value='photoqa5-a@orxelia.local';f.elements.password.value=${JSON.stringify(process.env.ORXELIA_PHOTO_QA_PASSWORD)};f.requestSubmit()})()`);
 try { token=await wait(()=>e('sessionStorage.getItem("orxelia-photoqa5-onboarding")'),'QA sign-in'); }
-catch(error){if(attempt===2)throw error; await c('Page.reload',{ignoreCache:true}); await wait(()=>e('!!document.querySelector("#signup")'),'signup after retry');}
+catch(error){if(attempt===2)throw error; await e('setTimeout(() => location.reload(), 0); true'); await wait(()=>e('!!document.querySelector("#signup")'),'signup after retry');}
 }
 await wait(()=>e('!document.querySelector("#workspace").hidden && document.querySelector("#sites").options.length>0'),'site data');
 console.log('PASS browser authenticated, site listed, signup control present');
