@@ -60,14 +60,67 @@ $('logout').onclick=async()=>{
   catch{alert('サーバー側ログアウトを確認できません。管理者へご確認ください。')}
   finally{clearSession()}
 }
-async function check(){
-  const rows=await api('/rest/v1/rr_facilities?select=facility_id,name')
-  if(rows.length!==1 || (facility && facility!==rows[0].facility_id)){
-    clearSession()
-    throw Error('所属施設を確認してください')
+const offer=null // replaced only by the approved release builder
+let paid=false, checking
+function manage(action,body,origin){
+  return run(async()=>{
+    const {url}=await api('/functions/v1/rr-'+action,'POST',body)
+    if(new URL(url).origin!==origin)throw Error('遷移先を確認できません。')
+    location.assign(url)
+  })
+}
+$('portal').onclick=()=>manage('billing-portal',{},'https://billing.stripe.com')
+$('checkout').onclick=()=>{
+  if(!offer || !$('agree').checked || (!facility&&!$('facilityName').value.trim())){
+    $('message').textContent='施設名と規約への同意を確認してください。'
+    return
   }
-  facility=rows[0].facility_id
-  $('facility').textContent=rows[0].name
+  manage('checkout',{action:'checkout',name:$('facilityName').value.trim(),termsVersion:offer.terms_version},'https://checkout.stripe.com')
+}
+$('signup').hidden=$('signupHelp').hidden=!offer
+$('signup').onclick=()=>run(async()=>{
+  if(!offer||!$('login').reportValidity())return
+  await api('/auth/v1/signup','POST',{email:$('email').value.trim(),password:$('password').value},null)
+  $('login').reset()
+  $('message').textContent='登録手続き後、メールアドレスを確認してログインしてください。'
+})
+async function check(){
+  if(!checking)checking=checkAccess().finally(()=>{checking=null})
+  return checking
+}
+async function checkAccess(){
+  const ctx=await api('/rest/v1/rpc/rr_context','POST',{})
+  if(!token)return
+  if(facility && facility!==ctx.facility_id){clearSession();return}
+  facility=ctx.facility_id
+  const wasPaid=paid
+  paid=ctx.paid===true
+  $('billing').hidden=!!facility&&!ctx.manager
+  $('newFacility').hidden=!!facility
+  $('portal').hidden=!ctx.manager||!ctx.customer_ready
+  $('order').hidden=!offer||paid||!(!ctx.status||['canceled','incomplete_expired'].includes(ctx.status))
+  $('contractState').textContent=paid?(ctx.cancel?'解約予約済み。利用期限 '+new Date(ctx.ends).toLocaleString('ja-JP'):'契約中'):
+    !offer?'契約受付準備中です。':ctx.status==='past_due'?'決済失敗のため利用停止中です。支払方法をご確認ください。':'未契約または利用停止中です。'
+  if(!paid){
+    $('business').hidden=true
+    $('facility').textContent=facility&&!ctx.manager?'利用停止中です。施設管理者にご確認ください。':'契約のお手続き'
+    if(wasPaid){
+      releaseImages()
+      $('photoDialog').close()
+      rooms=[]; records=[]; selected=null
+      for(const id of ['roomGrid','history','checkList','reportRoom','historyRoom'])$(id).replaceChildren()
+      for(const id of ['reportText','reportPhoto','cleanerName','historyQuery'])$(id).value=''
+      $('historyRoom').add(new Option('すべての客室','all'))
+    }
+    return
+  }
+  if(!wasPaid){
+    const rows=await api('/rest/v1/rr_facilities?select=facility_id,name')
+    if(rows.length!==1||rows[0].facility_id!==facility){clearSession();return}
+    $('facility').textContent=rows[0].name
+    await refresh()
+    $('business').hidden=false
+  }
 }
 $('login').onsubmit=e=>{
   e.preventDefault()
@@ -77,7 +130,6 @@ $('login').onsubmit=e=>{
     token=(await api('/auth/v1/token?grant_type=password','POST',data,null)).access_token
     await check()
     timer=setInterval(()=>check().catch(clearSession),5000)
-    await refresh()
     $('login').hidden=true
     $('app').hidden=false
     const target=records.find(r=>r.photo && '#photo='+r.id===location.hash)
@@ -94,6 +146,7 @@ document.addEventListener('visibilitychange',()=>{
 const table=name=>'/rest/v1/rr_'+name+'?facility_id=eq.'+facility
 async function refresh(){
   const [list,lost,defects]=await Promise.all(['rooms','lost','defects'].map(t=>api(table(t))))
+  if(!paid||!token)return
   rooms=list.sort((a,b)=>a.label.localeCompare(b.label,'ja',{numeric:true}))
   records=[...lost.map(i=>({...i,type:'lost'})),...defects.map(i=>({...i,type:'defect'})),
     ...rooms.flatMap(r=>r.state.events||[])].sort((a,b)=>b.occurred_at.localeCompare(a.occurred_at))
@@ -213,7 +266,7 @@ window.addEventListener('pagehide',()=>{
 async function previewImage(item,img){
   if(!previews.has(item.photo)){
     const blob=await loadImage(item)
-    if(!token||!img.isConnected)return
+    if(!token||!paid||!img.isConnected)return
     previews.set(item.photo,URL.createObjectURL(blob))
   }
   img.src=previews.get(item.photo)
@@ -224,7 +277,7 @@ async function loadImage(item){
 }
 async function showPhoto(item){
   const blob=await loadImage(item)
-  if(!token)return
+  if(!token||!paid)return
   $('copyPhoto').textContent='確認用リンクをコピー'
   $('copyPhoto').onclick=async()=>{
     await navigator.clipboard.writeText(location.origin+'/#photo='+item.id)

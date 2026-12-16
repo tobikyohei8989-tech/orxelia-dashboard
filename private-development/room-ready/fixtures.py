@@ -22,6 +22,8 @@ if op=='init':
         '','','','','{{"provider":"email","providers":["email"]}}','{{}}',now(),now());
         insert into auth.identities(provider_id,user_id,identity_data,provider,created_at,updated_at)
         values('{user}','{user}',jsonb_build_object('sub','{user}','email','{email}'),'email',now(),now());""")
+    if '--auth-only' in sys.argv:
+        sys.exit(0)
     print(f"""insert into rr_facilities values('{f}','{prefix}facility_A'),('{g}','{prefix}facility_B');
     insert into rr_members values('{f}','{a}'),('{g}','{b}'),('{f}','{c}');
     insert into rr_rooms(facility_id,room_id,label) values('{f}','{r}','101'),('{g}','{s}','202');

@@ -1,0 +1,25 @@
+{
+  "legal": {
+    "commerce": {
+      "source_sha256": "b12a575214561653449bf435f4333f165c25e61adf9a8e0c74c550cebac9f056",
+      "html_sha256": "f333e8677a0ea14b7b3e8618f9adbf20d3a4eaa6077330041f01cfaa75b2d176"
+    },
+    "terms": {
+      "source_sha256": "a9c62f1fe5903729e68566172b2ada39a909a8a93ed9c348b5e1e7de238fc1bc",
+      "html_sha256": "6ed771936942746e36dfa9257f760ee2bc3f424b4040417b86e151b434acefd7"
+    },
+    "privacy": {
+      "source_sha256": "7cf36f57e57462196b245cda7e56e7be209c10723f6cfb62290dcf587012a8c1",
+      "html_sha256": "aa3c917881be65f50bec3f686824c8c0685b5a62fba02e951f30accff973e032"
+    }
+  },
+  "review_build": {
+    "app/app.js": "a7d75bebbb3a3677e1fcb31ff56e6a70d3f8152f7eda90eabfc1cdfa8e103305",
+    "app/index.html": "5df8c1f60f2dff587f7d6e174a4beff1b4765acc5bc8efd4d1164aab556f1c3f",
+    "index.html": "4ceb0ea0ed06a5b45539825d7ec943f13a67bf1488841a7f023c20c8d1dc6166",
+    "legal/commerce.html": "f333e8677a0ea14b7b3e8618f9adbf20d3a4eaa6077330041f01cfaa75b2d176",
+    "legal/privacy.html": "aa3c917881be65f50bec3f686824c8c0685b5a62fba02e951f30accff973e032",
+    "legal/terms.html": "6ed771936942746e36dfa9257f760ee2bc3f424b4040417b86e151b434acefd7"
+  },
+  "terms_version": "rr-312e1117da084144037d7e12"
+}

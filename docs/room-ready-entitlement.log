@@ -1,0 +1,14 @@
+test_rr_40320f96f18a_ Auth via Supabase, external Stripe disabled
+PASS manager provisioning, repeat registration, checkout idempotency
+PASS bad signature, wrong price, expired period
+PASS activation x2 and duplicate replay
+PASS real Storage bytes, anonymous 401, cross 403, cross read/update zero
+PASS past_due immediate denial, portal only
+PASS recovery, cancellation reservation, canceled denial and portal
+PASS resubscription, stale event, signed bytes and protected tables
+Storage API cleanup: deleted 1
+SQL scoped counts after cleanup: [{"rr_rooms":0,"rr_members":0,"rr_facilities":0,"rr_lost":0,"rr_defects":0,"rr_billing_accounts":0,"rr_subscriptions":0,"rr_webhook_events":0,"catalog":0,"users":0,"sessions":0,"identities":0,"objects":0}]
+Temporary staging adapter v2: handler replaced with HTTP 410.
+Repeated scoped SQL residual check: all 13 counters zero.
+Offline Chromium 390px and 1440px: PASS three legal links, registration UI, active, past_due, canceled, restored.
+Deno check: PASS checkout, portal, webhook, photo, test adapter.

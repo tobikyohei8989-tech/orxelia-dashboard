@@ -1,0 +1,56 @@
+{
+  "p_proposal_id": "151dd7e9-c84e-4e36-9b15-4c5e8a4bf0b0",
+  "p_previous_version": null,
+  "p_design_revision": 1,
+  "p_checks": {
+    "regulation": {
+      "status": "unreviewed",
+      "reviewer": "",
+      "reviewedAt": "",
+      "evidence": ""
+    },
+    "trademark": {
+      "status": "unreviewed",
+      "reviewer": "",
+      "reviewedAt": "",
+      "evidence": ""
+    },
+    "copyright": {
+      "status": "unreviewed",
+      "reviewer": "",
+      "reviewedAt": "",
+      "evidence": ""
+    },
+    "terms": {
+      "status": "in_review",
+      "reviewer": "",
+      "reviewedAt": "",
+      "evidence": "飛田 恭平による提示条件。3文書とLPの照合記録 rr-312e1117da084144037d7e12 / gate/manifest.json"
+    },
+    "privacy": {
+      "status": "in_review",
+      "reviewer": "",
+      "reviewedAt": "",
+      "evidence": "飛田 恭平による提示条件。3文書とLPの照合記録 rr-312e1117da084144037d7e12 / gate/manifest.json"
+    },
+    "sales": {
+      "status": "in_review",
+      "reviewer": "",
+      "reviewedAt": "",
+      "evidence": "飛田 恭平による提示条件。3文書とLPの照合記録 rr-312e1117da084144037d7e12 / gate/manifest.json"
+    },
+    "security": {
+      "status": "in_review",
+      "reviewer": "",
+      "reviewedAt": "",
+      "evidence": "docs/room-ready-entitlement.log"
+    }
+  },
+  "p_risks": [
+    {
+      "severity": "high",
+      "status": "open",
+      "detail": "商標・権利・法令確認と本番契約設定の照合が必要"
+    }
+  ]
+}

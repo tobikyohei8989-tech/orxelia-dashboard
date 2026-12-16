@@ -11,6 +11,7 @@
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button{min-height:48px;border:0;border-radius:10px;padding:10px 16px;background:var(--teal);color:white;font-weight:700;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d18c00;outline-offset:2px}button.secondary{background:white;color:var(--teal);border:1px solid #8aa9a2}button.danger{background:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1px solid #9bb3ae;border-radius:9px;background:white;color:var(--ink)}textarea{min-height:90px;resize:vertical}label{display:block;font-weight:650;margin:12px 0 6px}small,.subtle{font-size:14px;color:var(--muted)}header{background:var(--ink);color:white;padding:14px max(18px,calc((100vw - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}header strong{font-size:21px;letter-spacing:.02em}header small{color:#d3e4df}header .badge{border:1px solid #87aaa2;border-radius:999px;padding:5px 10px;font-size:13px;white-space:nowrap}main{max-width:1180px;margin:auto;padding:20px 18px 42px}.notice{background:#fff8e7;border:1px solid #efd391;border-radius:12px;padding:11px 14px;margin:0 0 16px;color:#654809;font-size:14px}.topline{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}.topline h1{margin:0;font-size:26px}.topline .date{color:var(--muted)}.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.metric,.panel,.room{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.metric{padding:14px 16px}.metric span{display:block;color:var(--muted);font-size:14px}.metric strong{font-size:27px}.metric.warn strong{color:var(--amber)}.metric.alert strong{color:var(--red)}.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(290px,.9fr);gap:16px;align-items:start}.panel{padding:17px;margin-bottom:16px}.panel h2{font-size:20px;margin:0 0 12px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row>*{flex:1}.row .fit{flex:0 0 auto}.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.room{padding:14px;border-left:5px solid var(--line)}.room[data-status="清掃待ち"]{border-left-color:#c68100}.room[data-status="清掃中"]{border-left-color:#347b9b}.room[data-status="完了・確認待ち"]{border-left-color:#397653}.room[data-status="利用中"]{border-left-color:#596e67}.room[data-status="設備停止"]{border-left-color:#a23535}.room-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.room-head h3{font-size:22px;margin:0}.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;background:#eef2f1;color:#3e5752}.pill.wait{background:var(--amberbg);color:var(--amber)}.pill.done{background:var(--greenbg);color:var(--green)}.pill.bad{background:var(--redbg);color:var(--red)}.room p{margin:8px 0;color:var(--muted);font-size:15px}.room .progress{height:8px;background:#e8eeec;border-radius:5px;overflow:hidden;margin:10px 0}.progress i{display:block;height:100%;background:#38836f}.room-actions{display:flex;gap:8px}.room-actions button{flex:1;padding:8px;font-size:15px}.check-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.check{display:flex;align-items:center;gap:8px;background:#f4f8f7;border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-height:48px}.check input{width:23px;height:23px;min-height:auto;margin:0;accent-color:var(--teal)}.empty{padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}.incident{border-top:1px solid var(--line);padding:12px 0}.incident:first-of-type{border-top:0}.incident strong{display:inline-block;margin-right:6px}.incident .meta{font-size:14px;color:var(--muted)}.tabs{display:flex;gap:6px;margin:0 0 12px}.tabs button{background:#e8efed;color:var(--ink);padding:7px 12px;min-height:42px}.tabs button[aria-pressed="true"]{background:var(--teal);color:white}.hint{padding:10px 12px;background:var(--teal2);border-radius:10px;font-size:14px}.foot{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:12px;padding-top:14px;color:var(--muted);font-size:14px}.hide{display:none!important}
     @media(max-width:760px){body{font-size:17px}header{padding:12px 16px}main{padding:16px 12px 30px}.layout{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:11px 12px}.metric strong{font-size:24px}.rooms{grid-template-columns:1fr}.topline h1{font-size:23px}.check-list{grid-template-columns:1fr}.row.stack-mobile{align-items:stretch}.row.stack-mobile>*{flex-basis:100%}.foot{display:block}.foot span{display:block;margin:3px 0}}
     @media(min-width:761px) and (max-width:980px){.layout{grid-template-columns:1.15fr .85fr}.rooms{grid-template-columns:1fr}}
+  [hidden]{display:none!important} #billing a{color:#13505b;text-decoration:underline} #agree{width:24px;height:24px}
   </style>
 </head>
 <body>
@@ -20,11 +21,27 @@
     <label>メールアドレス<input type="email" id="email" autocomplete="off" required></label>
     <label>パスワード<input type="password" id="password" autocomplete="off" required></label>
     <button>ログイン</button>
+    <button id="signup" type="button" hidden>施設管理者として新規登録</button>
+    <p id="signupHelp" hidden>メールの確認後、同じアドレスでログインし、施設名を入力してください。</p>
   </form>
   <p role="alert" id="message" style="text-align:center"></p>
   <main hidden id="app">
     <div class="row"><strong id="facility"></strong><button id="refresh">最新に更新</button><button id="logout">ログアウト</button></div>
 
+    <section id="billing" hidden class="panel">
+      <h2>施設の契約管理</h2>
+      <p id="contractState" role="status"></p>
+      <button id="portal" hidden>支払方法の変更・解約予約</button>
+      <div id="order" hidden>
+        <label id="newFacility">施設名<input id="facilityName" maxlength="100"></label>
+        <p>1施設あたり月額4,980円（税込）。クレジットカードで毎月自動更新。</p>
+        <p>次回更新日の前日までに解約すると期間満了で終了します。決済後の返金・日割り精算はありません。決済失敗時は業務を即時停止します。</p>
+        <p><a href="../legal/commerce.html">特定商取引法に基づく表記</a> ／ <a href="../legal/terms.html">利用規約</a> ／ <a href="../legal/privacy.html">プライバシーポリシー</a></p>
+        <label><input type="checkbox" id="agree">提供条件と規約に同意する</label>
+        <button id="checkout">申込・再契約の手続きへ</button>
+      </div>
+    </section>
+    <section id="business" hidden>
     <div class="topline"><div><h1>客室の状態</h1><span class="subtle">Room status · 操作はこの画面で完結</span></div><span class="date" id="today"></span></div>
     <div class="summary" aria-label="客室集計">
       <div class="metric warn"><span>清掃待ち · To clean</span><strong id="waitCount">0</strong></div>
@@ -62,5 +79,6 @@
 <div class="foot">隔離環境専用。実際の施設・宿泊者情報の入力は禁止です。</div>
     </section>
     <dialog id="photoDialog" style="max-width:min(92vw,760px);border:1px solid #ccdcd8;border-radius:14px;padding:18px;color:#183b38"><form method="dialog"><button class="secondary" style="float:right;width:auto">閉じる / Close</button></form><h2 id="photoTitle">記録写真</h2><p id="photoMeta" class="subtle"></p><img id="photoImage" alt="記録に添付された写真" style="display:block;max-width:100%;max-height:65vh;margin:auto;border-radius:8px"><p id="photoDetails"></p><button type="button" id="copyPhoto">確認用リンクをコピー</button></dialog>
+    </section>
   </main>
 <script type="module" src="app.js"></script></body></html>
