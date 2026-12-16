@@ -58,7 +58,7 @@ Deno.serve(async req=>{
    if(config.error) throw config.error;
    const price=await stripe.prices.retrieve(config.data.offer.stripe_price_id);
    if(price.livemode||!price.active||price.unit_amount!==2980||price.currency!=='jpy'||price.recurring?.interval!=='month') throw Error('Unexpected sandbox price');
-   const customer=await stripe.customers.create({email,source:'tok_visa',metadata:{photo_fixture:userId}},{idempotencyKey:'photo-fixture-customer-'+userId});
+   const customer=await stripe.customers.create({email,payment_method:'pm_card_visa',invoice_settings:{default_payment_method:'pm_card_visa'},metadata:{photo_fixture:userId}},{idempotencyKey:'photo-fixture-customer-'+userId});
    if(customer.livemode) throw Error('Live customer refused');
    sub=await stripe.subscriptions.create({customer:customer.id,items:[{price:price.id}],payment_behavior:'error_if_incomplete',metadata:{photo_fixture:userId}},{idempotencyKey:'photo-fixture-sub-'+userId});
    const created=await db.from('orxelia_product_subscriptions_qa').insert({slug,user_id:userId,session_id:fixture,state:'pending'});
@@ -79,7 +79,7 @@ Deno.serve(async req=>{
   if(synced.error) throw synced.error;
   return reply({state,cancelAtPeriodEnd:sub.cancel_at_period_end,paid:true});
  }catch(error){
-  console.error('Photo Sandbox fixture operation failed',error instanceof Stripe.errors.StripeError?error.type:error?.code??'unexpected');
+  console.error('Photo Sandbox fixture operation failed',error instanceof Stripe.errors.StripeError?[error.type,error.code,error.param].filter(Boolean).join(':'):error?.code??'unexpected');
   return reply({error:'Sandbox fixture operation failed'},502);
  }
 });
