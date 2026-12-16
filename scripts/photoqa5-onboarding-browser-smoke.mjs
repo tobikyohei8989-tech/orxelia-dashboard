@@ -8,7 +8,7 @@ if(!req.url.startsWith('/qa/')){res.setHeader('Content-Type',req.url.endsWith('.
 const url=new URL(base+req.url.slice(3));
 if(url.origin!==base||!/^\/(auth|rest|storage|functions)\/v1\//.test(url.pathname)){res.writeHead(403);return res.end();}
 const bytes=[];for await(const b of req)bytes.push(b);const headers={};for(const k of ['apikey','authorization','content-type','cache-control'])if(req.headers[k])headers[k]=req.headers[k];
-const r=await fetch(url,{method:req.method,headers,body:bytes.length?Buffer.concat(bytes):undefined,redirect:'error'});if(url.pathname.includes('/token')||url.pathname.includes('onboarding-checkout'))console.log('QA HTTP',url.pathname,r.status);res.writeHead(r.status,{'content-type':r.headers.get('content-type')||'application/octet-stream'});res.end(Buffer.from(await r.arrayBuffer()));
+const r=await fetch(url,{method:req.method,headers,body:bytes.length?Buffer.concat(bytes):undefined,redirect:'error',signal:AbortSignal.timeout(10000)});if(url.pathname.includes('/token')||url.pathname.includes('onboarding-checkout'))console.log('QA HTTP',url.pathname,r.status);res.writeHead(r.status,{'content-type':r.headers.get('content-type')||'application/octet-stream'});res.end(Buffer.from(await r.arrayBuffer()));
 }catch{res.writeHead(502);res.end('{}');}});
 console.log('boot'); await new Promise(r=>srv.listen(0,'127.0.0.1',r));
 const dir=fs.mkdtempSync(os.tmpdir()+'/photo-qa-edge-');
@@ -19,9 +19,10 @@ try{
 const port=await wait(()=>fs.readFileSync(dir+'/DevToolsActivePort','utf8').split(/\r?\n/)[0],'Edge unavailable');
 console.log('Edge port ready'); const tabs=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();socket=new WebSocket(tabs.find(x=>x.type==='page').webSocketDebuggerUrl);await wait(()=>socket.readyState===1,'CDP socket');
 let i=0;const calls=new Map();const c=(method,params={})=>new Promise((ok,fail)=>{const id=++i;const timer=setTimeout(()=>{calls.delete(id);fail(Error('CDP timeout '+method))},3000);calls.set(id,[(v)=>{clearTimeout(timer);ok(v)},(v)=>{clearTimeout(timer);fail(v)}]);socket.send(JSON.stringify({id:i,method,params}));});
-socket.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&calls.has(m.id)){const [ok,fail]=calls.get(m.id);calls.delete(m.id);m.error?fail(Error(m.error.message)):ok(m.result);}if(m.method==='Page.javascriptDialogOpening')void c('Page.handleJavaScriptDialog',{accept:true});});
-const e=async expression=>(await c('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true})).result.value;
-console.log('CDP ready'); await c('Page.enable'); await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:3,mobile:true});
+socket.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&calls.has(m.id)){const [ok,fail]=calls.get(m.id);calls.delete(m.id);m.error?fail(Error(m.error.message)):ok(m.result);}if(m.method==='Runtime.exceptionThrown')console.error('QA browser exception',m.params.exceptionDetails.text);if(m.method==='Page.javascriptDialogOpening')void c('Page.handleJavaScriptDialog',{accept:true});});
+const e=async expression=>{const r=await c('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
+const idle=()=>wait(()=>e('document.body.getAttribute("aria-busy") !== "true"'),'app operation idle');
+console.log('CDP ready'); await c('Page.enable'); await c('Runtime.enable'); await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:3,mobile:true});
 await c('Page.navigate',{url:'http://127.0.0.1:'+srv.address().port+'/signup/'});await wait(()=>e('!!document.querySelector("#signup")'),'signup control absent');
 if(!process.env.ORXELIA_PHOTO_QA_PASSWORD) throw Error('ORXELIA_PHOTO_QA_PASSWORD required');
 for(let attempt=0;attempt<3&&!token;attempt++){
@@ -31,21 +32,21 @@ catch(error){if(attempt===2)throw error; await c('Page.reload',{ignoreCache:true
 }
 await wait(()=>e('!document.querySelector("#workspace").hidden && document.querySelector("#sites").options.length>0'),'site data');
 console.log('PASS browser authenticated, site listed, signup control present');
-await wait(()=>e('document.querySelector("#progress").textContent.length>0'),'site refresh'); await e('document.querySelector("#sync").click()');
+await idle(); await e('document.querySelector("#sync").click()');
 try{await wait(()=>e('document.querySelector("#billing-message").textContent.includes("契約を確認")'),'Stripe test sync');}catch(err){console.log('App status',await e('document.querySelector("#message").textContent'));throw err;}
-await e('document.querySelector("#finish").click()');
+await idle(); await e('document.querySelector("#finish").click()');
 await wait(()=>e('document.getElementById("message").textContent.includes("必須写真が未撮影")'),'missing picture gate');
 console.log('PASS Stripe sandbox sync and incomplete-photo rejection');
-const clicked=await e(`(()=>{const b=[...document.querySelectorAll('#items button')].find(x=>x.textContent.includes('カメラ'));if(!b)return false;b.click();return true})()`);assert.equal(clicked,true);
+await idle(); const clicked=await e(`(()=>{const b=[...document.querySelectorAll('#items button')].find(x=>x.textContent.includes('カメラ'));if(!b)return false;b.click();return true})()`);assert.equal(clicked,true);
 await wait(()=>e('document.querySelector("video").readyState>=2'),'fake camera');
 const existingPhoto=await fetch(base+'/storage/v1/object/authenticated/photoqa5-private/'+fixture.site+'/'+fixture.item+'.jpg',{method:'HEAD',headers:{apikey:key,Authorization:'Bearer '+token}});
 assert.ok([400,404].includes(existingPhoto.status),'Refusing to overwrite existing photo or proceed without fixture access');
 dirty=true;await e('document.querySelector("#shutter").click()');
 await wait(()=>e('document.getElementById("message").textContent.includes("写真を保存")'),'photo saved');
-await e('document.querySelector("#finish").click()');
+await idle(); await e('document.querySelector("#finish").click()');
 await wait(()=>e('document.getElementById("progress").textContent==="確認完了"'),'completion');
 console.log('PASS fake camera upload and completion');
-await e('document.querySelector("#cancel-plan").click()');
+await idle(); await e('document.querySelector("#cancel-plan").click()');
 await wait(()=>e('document.getElementById("billing-message").textContent.includes("次回更新を停止")'),'cancel');
 console.log('PASS cancellation boundary');
 }finally{
