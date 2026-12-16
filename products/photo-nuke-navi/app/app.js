@@ -191,3 +191,48 @@ $("shutter").onclick = () => run(async () => {
 });
 window.addEventListener("pagehide",() => { stopCamera(); closePhoto(); });
 if (token) run(enter);
+
+const billingEndpoint = "/functions/v1/photo-nuke-navi-billing?product=photo-check-v5";
+const billingMessage = text => { $("billing-message").textContent = text; };
+
+$("signup").onclick = () => run(async () => {
+  if (!$("login").reportValidity()) return;
+  const input = Object.fromEntries(new FormData($("login")));
+  await api("/auth/v1/signup", "POST", JSON.stringify(input));
+  message("確認メールを開いて登録を完了し、この画面からログインしてください。");
+});
+
+async function billing(action) {
+  const response = await api(billingEndpoint, "POST", JSON.stringify({
+    action,
+    termsVersion: "photo-nuke-v1",
+  }));
+  return response.json();
+}
+
+$("subscribe").onclick = () => run(async () => {
+  if (!$("terms").checked) {
+    billingMessage("提供条件と解約条件を確認してください。");
+    return;
+  }
+  const session = await billing("checkout");
+  const checkout = new URL(session.url);
+  if (checkout.origin !== "https://checkout.stripe.com" || !checkout.pathname.includes("cs_live_")) {
+    throw new Error("決済ページを確認できません。");
+  }
+  location.assign(checkout.href);
+});
+
+$("sync").onclick = () => run(async () => {
+  const contract = await billing("sync");
+  billingMessage(contract.state === "active" || contract.state === "cancels_at_period_end"
+    ? "契約を確認しました。現場を読み込みます。" : "契約状態をご確認ください。");
+  await enter();
+});
+
+if (token && new URL(location.href).searchParams.get("checkout") === "success") {
+  const appUrl = new URL(location.href);
+  appUrl.searchParams.delete("checkout");
+  history.replaceState(null, "", appUrl);
+  $("sync").click();
+}
