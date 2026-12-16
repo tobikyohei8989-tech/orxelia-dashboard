@@ -10,11 +10,18 @@ const db = createClient(staging, serviceKey, {auth:{persistSession:false, autoRe
 const key = Deno.env.get('PHOTO_CHECK_STRIPE_LIVE_KEY') ?? '';
 const stripe = /^(sk|rk)_live_/.test(key) ? new Stripe(key,{httpClient:Stripe.createFetchHttpClient()}) : null;
 
+const appOrigin = new URL(publicPage).origin;
+const cors = {
+  'Access-Control-Allow-Origin': appOrigin,
+  'Access-Control-Allow-Headers': 'apikey, authorization, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
 function json(body: Record<string,unknown>, status=200) {
-  return Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+  return Response.json(body,{status,headers:{'Cache-Control':'no-store',...cors}});
 }
 
 Deno.serve(async (request:Request) => {
+ if (request.method === 'OPTIONS') return new Response(null,{status:204,headers:cors});
  try {
   const url = new URL(request.url);
   const product = url.searchParams.get('product') ?? '';
@@ -62,7 +69,7 @@ Deno.serve(async (request:Request) => {
     const session = row ? await stripe.checkout.sessions.retrieve(row.session_id) :
       await stripe.checkout.sessions.create({
         mode:'subscription', line_items:[{price:stripePriceId,quantity:1}],
-        success_url:publicPage+'?checkout=success',cancel_url:publicPage+'?checkout=canceled',
+        success_url:publicPage+'app/?checkout=success',cancel_url:publicPage+'app/?checkout=canceled',
         client_reference_id:user.id,metadata:{qa_product:product,qa_user:user.id},
         subscription_data:{metadata:{qa_product:product,qa_user:user.id}},
       },{idempotencyKey:'photo-nuke-navi-v1-'+product+'-'+user.id});
