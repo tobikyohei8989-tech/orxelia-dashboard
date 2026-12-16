@@ -42,6 +42,8 @@ function signOut() {
   token = null;
   sessionStorage.removeItem(sessionKey);
   $("workspace").hidden = true;
+  $("cancel-confirmation").hidden = true;
+  $("billing-message").textContent = "";
   $("login").hidden = false;
   $("sites").replaceChildren();
   $("items").replaceChildren();
@@ -51,7 +53,7 @@ async function run(task) {
   if (busy) return;
   busy = true;
   document.body.setAttribute("aria-busy", "true");
-  const billingControls = ["subscribe", "sync", "cancel-plan"].map($).filter(Boolean);
+  const billingControls = ["subscribe", "sync", "cancel-plan", "confirm-cancel"].map($).filter(Boolean);
   billingControls.forEach(button => { button.disabled = true; });
   message("");
   try { await task(); }
@@ -278,10 +280,22 @@ if (token) {
 }
 
 $("cancel-plan").onclick = () => {
-  if (!window.confirm("次回更新を停止します。お支払い済みの期間末日まで利用できます。よろしいですか？")) return;
-  run(async () => {
-    const result = await billing("cancel");
-    billingMessage(result.cancelAtPeriodEnd ? "次回更新を停止しました。" : "契約状態をご確認ください。");
-  });
+  $("cancel-confirmation").hidden = false;
+  $("confirm-cancel").focus();
 };
+
+$("dismiss-cancel").onclick = () => {
+  $("cancel-confirmation").hidden = true;
+  $("cancel-plan").focus();
+};
+
+$("confirm-cancel").onclick = () => run(async () => {
+  const result = await billing("cancel");
+  if (result.cancelAtPeriodEnd !== true) {
+    billingMessage("契約状態をご確認ください。");
+    return;
+  }
+  $("cancel-confirmation").hidden = true;
+  billingMessage("次回更新停止済み。支払済み期間の末日まで利用できます。");
+});
 
