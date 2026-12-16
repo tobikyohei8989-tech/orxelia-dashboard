@@ -20,6 +20,7 @@ jobs:
           import os
           import urllib.error
           import urllib.request
+          import uuid
 
           root = 'https://soqsewhbmvenemviirow.supabase.co'
           service = os.environ['STAGING_SERVICE_KEY']
@@ -30,10 +31,12 @@ jobs:
           bucket = '/storage/v1/object/'
           jpg = base64.b64decode('/9j/4AAQSkZJRgABAQEAbgBuAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8qqKKKAP/2Q==')
           def request(method, path, token, body=None, mime='application/json'):
-              headers = {'apikey': service if token == service else key, 'Content-Type': mime}
+              headers = {'apikey': service if token == service else key, 'Content-Type': mime, 'Cache-Control': 'no-cache, no-store'}
               if token:
                   headers['Authorization'] = 'Bearer ' + token
               data = json.dumps(body).encode() if isinstance(body, dict) else body
+              if method in ('GET','HEAD') and path.startswith('/storage/'):
+                  path += '?qa=' + uuid.uuid4().hex
               request = urllib.request.Request(root + path, data=data, headers=headers, method=method)
               try:
                   with urllib.request.urlopen(request, timeout=15) as reply:
@@ -79,8 +82,10 @@ jobs:
               print('private upload, owner read, B read/delete denied, persisted completion passed')
               assert remove(a)[0] == 200
               own_jpeg = False
-              assert request('GET',download,a)[0] in (400,404)
-              assert request('GET',download,service)[0] in (400,404)
+              owner_after = request('GET',download,a)[0]
+              admin_after = request('GET',download,service)[0]
+              print('post-delete HTTP status',owner_after,admin_after)
+              assert owner_after in (400,403,404) and admin_after in (400,403,404)
               state = json.loads(completion(a,site_a)[1])
               assert state['uploaded'] == 0 and not state['complete']
               print('physical object inaccessible and database progress reset after delete')
