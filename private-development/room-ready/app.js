@@ -50,6 +50,7 @@ function clearSession(){
   location.reload()
 }
 $('logout').onclick=async()=>{
+  releaseImages()
   const old=token
   token=null
   $('app').hidden=true
@@ -79,6 +80,8 @@ $('login').onsubmit=e=>{
     await refresh()
     $('login').hidden=true
     $('app').hidden=false
+    const target=records.find(r=>r.photo && '#photo='+r.id===location.hash)
+    if(target)await showPhoto(target)
   })
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)clearSession()})
@@ -160,7 +163,22 @@ $('addRoom').onclick=()=>run(async()=>{
   await refresh()
 })
 async function report(kind){
-  const detail=$('reportText').value.trim(), file=$('reportPhoto').files[0], room_id=$('reportRoom').value
+  const detail=$('reportText').value.trim(), room_id=$('reportRoom').value
+  let file=$('reportPhoto').files[0]
+  if(file && file.type.startsWith('image/')){
+    const img=new Image()
+    img.src=URL.createObjectURL(file)
+    try{
+      await img.decode()
+      const canvas=document.createElement('canvas')
+      const scale=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight))
+      canvas.width=Math.round(img.naturalWidth*scale)
+      canvas.height=Math.round(img.naturalHeight*scale)
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+      const jpg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.86))
+      if(jpg)file=new File([jpg],'photo.jpg',{type:'image/jpeg'})
+    }finally{URL.revokeObjectURL(img.src)}
+  }
   const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file?.type]
   if(!detail||!room_id||!ext||file.size>10485760)throw Error('客室・内容・10MB以内のJPEG/PNG/WebP写真を確認してください。')
   const occurred_at=new Date($('occurredAt').value).toISOString()
@@ -180,9 +198,38 @@ async function report(kind){
 }
 $('saveReport').onclick=()=>run(()=>report('lost'))
 $('saveDefect').onclick=()=>run(()=>report('defects'))
-async function showPhoto(item){
+const previews=new Map()
+function releaseImages(){
+  for(const u of previews.values())URL.revokeObjectURL(u)
+  previews.clear()
+  if(photoURL)URL.revokeObjectURL(photoURL)
+  $('photoImage').removeAttribute('src')
+}
+window.addEventListener('pagehide',()=>{
+  releaseImages()
+  $('app').hidden=true
+  $('photoDialog').close()
+})
+async function previewImage(item,img){
+  if(!previews.has(item.photo)){
+    const blob=await loadImage(item)
+    if(!token||!img.isConnected)return
+    previews.set(item.photo,URL.createObjectURL(blob))
+  }
+  img.src=previews.get(item.photo)
+}
+async function loadImage(item){
   const {url}=await api('/functions/v1/rr-photo?path='+encodeURIComponent(item.photo),'POST')
-  const blob=await api(url)
+  return api(url)
+}
+async function showPhoto(item){
+  const blob=await loadImage(item)
+  if(!token)return
+  $('copyPhoto').textContent='確認用リンクをコピー'
+  $('copyPhoto').onclick=async()=>{
+    await navigator.clipboard.writeText(location.origin+'/#photo='+item.id)
+    $('copyPhoto').textContent='コピーしました'
+  }
   if(photoURL)URL.revokeObjectURL(photoURL)
   photoURL=URL.createObjectURL(blob)
   $('photoImage').src=photoURL
@@ -200,7 +247,15 @@ function historyList(){
     const row=el('article','')
     row.className='incident'
     row.append(el('strong',label),el('p',new Date(item.occurred_at).toLocaleString('ja-JP')))
-    if(item.photo)row.append(button('写真を開く',()=>showPhoto(item)))
+    if(item.photo){
+      const open=button('写真を開く',()=>showPhoto(item))
+      const img=document.createElement('img')
+      img.alt='登録写真'
+      img.style='width:88px;height:72px;object-fit:cover;vertical-align:middle;margin-right:8px'
+      open.prepend(img)
+      row.append(open)
+      previewImage(item,img).catch(()=>{img.alt='再読込してください'})
+    }
     if(item.type==='defect')row.append(item.resolved?'対応済み':button('対応済みにする',async()=>{
       await api(table('defects')+'&id=eq.'+item.id,'PATCH',{resolved:true})
       await refresh()

@@ -50,7 +50,7 @@
           <label for="reportPhase">確認時点 · Observed</label><select id="reportPhase"><option>利用前 · Before stay</option><option>利用後 · After stay</option><option>不明 · Unknown</option></select>
           <label for="occurredAt">発生・発見日時 · Occurred</label><input id="occurredAt" type="datetime-local" required><small>防犯カメラの該当箇所を探す時刻の目安です。記録日時は保存時に別途残します。カメラと端末の時計のずれは施設側で確認してください。</small>
           <label for="reportText">内容 · Details</label><textarea id="reportText" maxlength="240" placeholder="例：洗面台の水栓から水が漏れている"></textarea>
-          <label for="reportPhoto">写真 · Photo（必須・1枚）</label><input id="reportPhoto" type="file" accept="image/*" capture="environment" required><small>忘れ物や不具合の対象だけ撮影してください。人物・身分証・画面に不要な個人情報が写らないよう確認してください。</small>
+          <label for="reportPhoto">写真 · Photo（必須・1枚）</label><input id="reportPhoto" type="file" accept="image/*" required><small>忘れ物や不具合の対象だけ撮影してください。人物・身分証・画面に不要な個人情報が写らないよう確認してください。</small>
           <button id="saveReport">忘れ物を保存 / Lost item</button> <button id="saveDefect">設備不良を保存 / Defect</button><p id="reportStatus" role="status" aria-live="polite" class="subtle"></p>
         </section>
       </aside>
@@ -61,6 +61,6 @@
       <details open id="timelineDetails" style="margin-top:12px"><summary style="cursor:pointer;min-height:48px;padding:10px 2px;font-weight:750">リアルタイム時系列履歴を開く · Open live timeline</summary><p class="hint">発生日時順です。清掃担当者、利用開始・終了、忘れ物・設備不良を客室・サイクル単位で確認できます。</p><div id="history"></div></details>
 <div class="foot">隔離環境専用。実際の施設・宿泊者情報の入力は禁止です。</div>
     </section>
-    <dialog id="photoDialog" style="max-width:min(92vw,760px);border:1px solid #ccdcd8;border-radius:14px;padding:18px;color:#183b38"><form method="dialog"><button class="secondary" style="float:right;width:auto">閉じる / Close</button></form><h2 id="photoTitle">記録写真</h2><p id="photoMeta" class="subtle"></p><img id="photoImage" alt="記録に添付された写真" style="display:block;max-width:100%;max-height:65vh;margin:auto;border-radius:8px"><p id="photoDetails"></p></dialog>
+    <dialog id="photoDialog" style="max-width:min(92vw,760px);border:1px solid #ccdcd8;border-radius:14px;padding:18px;color:#183b38"><form method="dialog"><button class="secondary" style="float:right;width:auto">閉じる / Close</button></form><h2 id="photoTitle">記録写真</h2><p id="photoMeta" class="subtle"></p><img id="photoImage" alt="記録に添付された写真" style="display:block;max-width:100%;max-height:65vh;margin:auto;border-radius:8px"><p id="photoDetails"></p><button type="button" id="copyPhoto">確認用リンクをコピー</button></dialog>
   </main>
 <script type="module" src="app.js"></script></body></html>

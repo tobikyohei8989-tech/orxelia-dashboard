@@ -1,4 +1,4 @@
-// Staging only. Reauthorize the caller before each fixed-bucket read.
+// ROOM READY. Reauthorize the caller before each fixed-bucket read.
 const base = Deno.env.get('SUPABASE_URL')!
 const cors = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'apikey,authorization,content-type','Cache-Control':'private, no-store'}
 const fail = (status:number) => new Response(null,{status,headers:cors})
