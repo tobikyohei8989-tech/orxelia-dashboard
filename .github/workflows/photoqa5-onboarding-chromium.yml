@@ -1,0 +1,35 @@
+name: Photo onboarding Chromium QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/photo-check-v5-isolated]
+    paths:
+      - .github/workflows/photoqa5-onboarding-chromium.yml
+      - scripts/photoqa5-onboarding-browser-smoke.mjs
+      - scripts/photoqa5-onboarding-preview.mjs
+permissions:
+  contents: read
+concurrency:
+  group: photoqa5-onboarding-chromium
+  cancel-in-progress: false
+jobs:
+  isolated-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium and browser driver
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Build isolated preview
+        env:
+          CONTEXT: deploy-preview
+        run: node scripts/photoqa5-onboarding-preview.mjs
+      - name: Run restricted Chromium smoke
+        env:
+          ORXELIA_QA_SUPABASE_SERVICE_KEY: ${{ secrets.ORXELIA_QA_SUPABASE_SERVICE_KEY }}
+        run: node scripts/photoqa5-onboarding-browser-smoke.mjs
