@@ -202,3 +202,8 @@ from public.orxelia_proposals where id='5579cac9-08c9-4214-9244-46d82610fec2' an
 and md5(brief->>'product_page_html')='1f161e1ef30f8221b562b5aa2b34a2f8';
 
 select cron.schedule('photo-nuke-navi-retention','*/15 * * * *',$cron$select net.http_post(url:='https://yzlxcfncdtojajlhihap.supabase.co/functions/v1/photo-nuke-navi-retention',body:='{}',headers:=jsonb_build_object('x-photoqa-retention',(select decrypted_secret from vault.decrypted_secrets where name='photoqa5_retention_token')),timeout_milliseconds:=20000)$cron$);
+
+grant select on public.photoqa5_sites to service_role;
+grant update(billing_slug) on public.photoqa5_sites to service_role;
+grant select,delete on public.photoqa5_items to service_role;
+grant update(purge_attempts,purge_next_at,purge_error) on public.photoqa5_items to service_role;
