@@ -52,7 +52,15 @@ const browserArgs = [
 ];
 const edge=spawn(process.env.ORXELIA_HEADLESS_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',browserArgs,{windowsHide:true,stdio:'ignore'});
 let socket,token,dirty=false;
-async function wait(f,label){for(let i=0;i<240;i++){try{let v=await f();if(v)return v;}catch{}await new Promise(r=>setTimeout(r,150));}throw Error(label);}
+async function wait(check,label,timeoutMs=40000){
+ const deadline=Date.now()+timeoutMs;
+ let cause;
+ do {
+  try{const value=await check();if(value)return value;}catch(error){cause=error;}
+  if(Date.now()<deadline) await new Promise(resolve=>setTimeout(resolve,150));
+ }while(Date.now()<deadline);
+ throw new Error(label,{cause});
+}
 try{
 const port=await wait(()=>fs.readFileSync(dir+'/DevToolsActivePort','utf8').split(/\r?\n/)[0],'Edge unavailable');
 console.log('Edge port ready'); const tabs=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();socket=new WebSocket(tabs.find(x=>x.type==='page').webSocketDebuggerUrl);await wait(()=>socket.readyState===1,'CDP socket');
@@ -66,10 +74,9 @@ const e=async expression=>{const r=await c('Runtime.evaluate',{expression,awaitP
 const idle=()=>wait(()=>e('document.body.getAttribute("aria-busy") !== "true"'),'app operation idle');
 console.log('CDP ready'); await c('Page.enable'); await c('Runtime.enable'); await c('Fetch.enable',{patterns:[{urlPattern:'*'}]}); await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:3,mobile:true});
 const navigation=c('Page.navigate',{url:origin+'/signup/index.html'});
-navigation.catch(()=>{});
-await wait(()=>e(`location.pathname==='/signup/index.html' && document.readyState!=='loading' &&
- [...document.querySelectorAll('#login input[name=email],#login input[name=password]')].filter(input=>input.getClientRects().length).length===2`),'DOMContentLoaded and visible login form');
-await navigation;
+await Promise.race([navigation.then(result=>{if(result.errorText)throw new Error(result.errorText);}),wait(()=>e(`location.pathname==='/signup/index.html' && document.readyState!=='loading' &&
+ [...document.querySelectorAll('#login input[name=email],#login input[name=password]')].filter(input=>input.getClientRects().length).length===2`),'DOMContentLoaded and visible login form')]);
+await wait(()=>e(`location.pathname==='/signup/index.html' && document.readyState!=='loading' && [...document.querySelectorAll('#login input[name=email],#login input[name=password]')].filter(input=>input.getClientRects().length).length===2`),'DOMContentLoaded and visible login form');
 console.log('PASS headless login form visible');
 if(!process.env.ORXELIA_PHOTO_QA_PASSWORD) throw Error('ORXELIA_PHOTO_QA_PASSWORD required');
 for(let attempt=0;attempt<3&&!token;attempt++){
