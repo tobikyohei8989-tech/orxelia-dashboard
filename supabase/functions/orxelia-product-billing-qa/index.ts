@@ -62,11 +62,11 @@ Deno.serve(async (request:Request) => {
     if (row && row.state !== 'pending') return json({state:row.state},409);
     const session = row ? await stripe.checkout.sessions.retrieve(row.session_id) :
       await stripe.checkout.sessions.create({
-        mode:'subscription', payment_method_types:['card'], line_items:[{price:price.id,quantity:1}],
+        mode:'subscription', line_items:[{price:price.id,quantity:1}],
         success_url:preview+'?checkout=success',cancel_url:preview+'?checkout=canceled',
         client_reference_id:user.id,metadata:{qa_product:product,qa_user:user.id},
         subscription_data:{metadata:{qa_product:product,qa_user:user.id}},
-      },{idempotencyKey:'photoqa-'+product+'-'+user.id});
+      },{idempotencyKey:'photoqa-v2-'+product+'-'+user.id});
     if (session.livemode || session.status !== 'open' || !session.url ||
         new URL(session.url).origin !== 'https://checkout.stripe.com') return json({error:'Sandbox session unavailable'},409);
     if (!row) {
@@ -89,10 +89,17 @@ Deno.serve(async (request:Request) => {
   }
   if (!['active','canceled'].includes(subscription.status)) return json({state:subscription.status},409);
   const state = subscription.status === 'canceled' ? 'canceled' : subscription.cancel_at_period_end ? 'cancels_at_period_end' : 'active';
-  const {error:saveError} = await db.from('orxelia_product_subscriptions_qa').update({subscription_id:subscription.id,state})
-    .eq('slug',product).eq('user_id',user.id);
-  return saveError ? json({error:'QA subscription could not be recorded'},500) : json({state});
- } catch {
+  const periodEnd = subscription.items.data[0].current_period_end;
+  if (!Number.isSafeInteger(periodEnd) || periodEnd <= 0) return json({error:'Sandbox billing period unavailable'},503);
+  const currentPeriodEnd = new Date(periodEnd * 1000).toISOString();
+  const {error:saveError} = await db.rpc('photoqa5_sync_subscription',{
+    p_user:user.id,p_session:session.id,p_subscription:subscription.id,p_state:state,
+    p_end:currentPeriodEnd,p_cancel:subscription.cancel_at_period_end
+  });
+  return saveError ? json({error:'QA subscription could not be recorded'},500) :
+    json({state,currentPeriodEnd,cancelAtPeriodEnd:subscription.cancel_at_period_end});
+ } catch (error) {
+  if (error instanceof Stripe.errors.StripeError) return json({error:'Sandbox Stripe operation failed',stripeType:error.type,stripeCode:error.code,stripeParam:error.param},502);
   return json({error:'Isolated billing operation failed'},502);
  }
 });
