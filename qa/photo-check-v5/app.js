@@ -11,6 +11,8 @@ function message(value) { $("message").textContent = value; }
 async function api(path, method = "GET", body, contentType = "application/json") {
   const headers = { apikey: key, "Content-Type": contentType };
   if (token) headers.Authorization = "Bearer " + token;
+  if (path.startsWith(bucket) && method === "POST") headers["Cache-Control"] = "max-age=0, no-store";
+  if (path.startsWith(bucket) && ["GET","HEAD"].includes(method)) path += "?qa=" + crypto.randomUUID();
   const response = await fetch(base + path, { method, headers, body, cache: "no-store" });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
@@ -163,7 +165,7 @@ $("login").addEventListener("submit", event => {
 $("sites").onchange = () => run(async () => { stopCamera(); closePhoto(); await refresh(); });
 $("finish").onclick = () => run(() => refresh(true));
 $("logout").onclick = () => run(async () => {
-  try { await api("/auth/v1/logout", "POST"); } finally { signOut(); }
+  try { await api("/auth/v1/logout?scope=local", "POST"); } finally { signOut(); }
 });
 $("cancel").onclick = stopCamera;
 $("close").onclick = closePhoto;
