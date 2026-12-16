@@ -10,8 +10,6 @@ on:
       - 'scripts/prototype-quality.mjs'
       - 'scripts/test-prototype-quality.mjs'
       - '.github/workflows/orxelia-developer.yml'
-  schedule:
-    - cron: '*/15 * * * *'
 permissions:
   contents: read
   models: read

@@ -1,0 +1,9 @@
+PRECHECK ONLY / NOT DEPLOYED
+origin/main d8473956e59c66a1d9cea92981d72ed3246e9f0f
+GitHub 422 both 62ec07d511ff18f2854b33ae4c5b96399f7a1429 and 7f9e4cb0f01288bf6f7c4b55680d28c9e9424088
+20261217000000_orxelia_proposal_lease.sql and system-architecture-audit.md unavailable.
+yzlxcfncdtojajlhihap public.orxelia_proposals information_schema.columns BEFORE
+id,owner_id,created_at,updated_at,title,status,brief,design_html,design_review,design_status,prototype_html,test_report,sales_review,approved_at,final_approved_at,error_message,revision_number,revision_request,revision_summary,revision_history,prototype_revision_request,prototype_revision_number,prototype_revision_history,display_name
+151dd7e9-c84e-4e36-9b15-4c5e8a4bf0b0 awaiting_selection
+Local candidate only removes */15 developer schedule. Existing push/manual triggers retained. Sales health 3-58/5 unchanged.
+Migration, hourly lease dry run, error guard, impact verification NOT RUN. No remote mutations.
