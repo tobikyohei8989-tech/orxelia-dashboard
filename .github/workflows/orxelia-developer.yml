@@ -1,76 +1,23 @@
-name: ORXELIA private AI developer
+name: ORXELIA hourly private verification
 on:
+  schedule:
+    - cron: '0 * * * *'
   workflow_dispatch:
-  push:
-    paths:
-      - 'scripts/orxelia-proposal-pipeline.mjs'
-      - 'scripts/orxelia-developer.mjs'
-      - 'scripts/development-checkpoint.mjs'
-      - 'scripts/test-development-checkpoint.mjs'
-      - 'scripts/prototype-quality.mjs'
-      - 'scripts/test-prototype-quality.mjs'
-      - '.github/workflows/orxelia-developer.yml'
 permissions:
   contents: read
-  models: read
 concurrency:
   group: orxelia-private-development
   cancel-in-progress: false
 jobs:
-  develop:
+  leased:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      SUPABASE_URL: ${{ secrets.ORXELIA_SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ORXELIA_SUPABASE_SERVICE_ROLE_KEY }}
-      GITHUB_TOKEN: ${{ github.token }}
-      ORXELIA_MODEL: openai/gpt-4.1-mini
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify required secrets
-        run: |
-          test -n "$SUPABASE_URL" || { echo "Missing ORXELIA_SUPABASE_URL"; exit 1; }
-          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing ORXELIA_SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
-      - name: Install browser test dependencies
-        run: |
-          npm install --no-save playwright@1.58.2
-          npx playwright install --with-deps chromium
-      - name: Verify submission gate regression tests
-        run: node scripts/test-prototype-quality.mjs
-      - name: Verify development resume regression tests
-        id: resume-regression
-        run: node --test scripts/test-development-checkpoint.mjs
-      - name: Generate preapproval Gemini designs and approved prototypes by proposal ID
-        run: node scripts/orxelia-proposal-pipeline.mjs --development-only
-      - name: Process legacy date-based jobs without changing their history
-        if: ${{ !cancelled() && steps.resume-regression.outcome == 'success' }}
-        run: node scripts/orxelia-developer.mjs
-
-      - name: Retain synthetic regression evidence only
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: prototype-quality-${{ github.run_id }}
-          path: build/prototype-quality/regression-*/
-          if-no-files-found: ignore
-          retention-days: 7
-  maintenance:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    env:
-      SUPABASE_URL: ${{ secrets.ORXELIA_SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ORXELIA_SUPABASE_SERVICE_ROLE_KEY }}
-      ORXELIA_STRIPE_CATALOG_KEY: ${{ secrets.ORXELIA_STRIPE_CATALOG_KEY }}
-      ORXELIA_STRIPE_CATALOG_MODE: ${{ vars.ORXELIA_STRIPE_CATALOG_MODE }}
-      ORXELIA_DAILY_PROPOSAL_OWNER_ID: ${{ vars.ORXELIA_DAILY_PROPOSAL_OWNER_ID }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: npm install --no-save playwright@1.58.2
-      - run: node scripts/orxelia-proposal-pipeline.mjs --maintenance-only
+      - run: node scripts/hourly-lease.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.ORXELIA_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ORXELIA_SUPABASE_SERVICE_ROLE_KEY }}
