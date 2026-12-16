@@ -1,0 +1,92 @@
+name: Photo checklist isolated v5 smoke
+on:
+  push:
+    branches: [qa/photo-check-v5-isolated]
+    paths: [.github/workflows/photoqa5-isolated.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      STAGING_SERVICE_KEY: ${{ secrets.ORXELIA_QA_SUPABASE_SERVICE_KEY }}
+    steps:
+      - name: Verify private upload, cross-site denial, completion and deletion
+        run: |
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          root = 'https://soqsewhbmvenemviirow.supabase.co'
+          service = os.environ['STAGING_SERVICE_KEY']
+          key = 'sb_publishable_mg8M08ysU1ooad_O3x7MAQ_hCWxfiOp'
+          site_a = '132c86e0-e1ac-473f-afd6-bcd6ef89c501'
+          site_b = '6b3d3ea8-dc82-41a5-afad-f229eef4e45b'
+          path = site_a + '/1fa87edd-741b-4149-b8a3-021c6dce04c3.jpg'
+          bucket = '/storage/v1/object/'
+          jpg = base64.b64decode('/9j/4AAQSkZJRgABAQEAbgBuAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8qqKKKAP/2Q==')
+          def request(method, path, token, body=None, mime='application/json'):
+              headers = {'apikey': service if token == service else key, 'Content-Type': mime}
+              if token:
+                  headers['Authorization'] = 'Bearer ' + token
+              data = json.dumps(body).encode() if isinstance(body, dict) else body
+              request = urllib.request.Request(root + path, data=data, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(request, timeout=15) as reply:
+                      return reply.status, reply.read()
+              except urllib.error.HTTPError as error:
+                  return error.code, error.read()
+          def login(email, expected_id):
+              status, raw = request('POST','/auth/v1/admin/generate_link',service,{'email':email,'type':'magiclink'})
+              assert status == 200, ('generate_link',status)
+              status, raw = request('POST','/auth/v1/verify',service,{'token_hash':json.loads(raw)['hashed_token'],'type':'magiclink'})
+              assert status == 200, ('verify',status)
+              auth = json.loads(raw)
+              assert auth['user']['id'] == expected_id
+              return auth['access_token']
+          a = login('photoqa5-a@orxelia.local','482726b1-668c-4833-adf0-fb8440f6312f')
+          b = login('photoqa5-b@orxelia.local','414ce626-f753-4d3d-84fc-fcd35c88e548')
+          download = bucket + 'authenticated/photoqa5-private/' + path
+          def completion(token, site, finish=False):
+              return request('POST','/rest/v1/rpc/photoqa5_status',token,{'p_site':site,'p_complete':finish})
+          def remove(token):
+              return request('DELETE',bucket+'photoqa5-private',token,{'prefixes':[path]})
+          own_jpeg = False
+          try:
+              for token, expected in [(a,site_a),(b,site_b)]:
+                  status, data = request('GET','/rest/v1/photoqa5_sites?select=id',token)
+                  assert status == 200 and [r['id'] for r in json.loads(data)] == [expected]
+              assert completion(a, site_a, True)[0] == 400
+              assert completion(b, site_a, True)[0] == 403
+              print('A cannot complete before required photo, B cannot complete A')
+              assert request('GET',download,a)[0] in (400,404), 'fixture must start empty'
+              status, _ = request('POST',bucket+'photoqa5-private/'+path,a,jpg,'image/jpeg')
+              assert status in (200,201), ('upload',status)
+              own_jpeg = True
+              assert request('GET',download,a) == (200,jpg)
+              assert request('HEAD',download,a)[0] == 200, 'UI presence HEAD'
+              assert request('GET',download,b)[0] in (400,403,404)
+              status, data = remove(b)
+              assert status in (400,403,404) or (status == 200 and json.loads(data) == [])
+              assert request('GET',download,a) == (200,jpg)
+              status, data = completion(a,site_a,True)
+              assert status == 200 and json.loads(data)['complete']
+              assert json.loads(completion(a,site_a)[1])['complete']
+              print('private upload, owner read, B read/delete denied, persisted completion passed')
+              assert remove(a)[0] == 200
+              own_jpeg = False
+              assert request('GET',download,a)[0] in (400,404)
+              assert request('GET',download,service)[0] in (400,404)
+              state = json.loads(completion(a,site_a)[1])
+              assert state['uploaded'] == 0 and not state['complete']
+              print('physical object inaccessible and database progress reset after delete')
+          finally:
+              if own_jpeg:
+                  assert remove(a)[0] == 200, 'QA photo cleanup failed'
+              for token in (a,b):
+                  request('POST','/auth/v1/logout?scope=local',token,{})
+          PY
