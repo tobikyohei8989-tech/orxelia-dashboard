@@ -3,5 +3,5 @@
   publish = "."
 
 [context.deploy-preview]
-  command = "node scripts/build-orxelia-isolated-preview.mjs"
-  publish = "orxelia-isolated-preview"
+  command = "node scripts/photoqa5-onboarding-preview.mjs"
+  publish = "qa/photo-check-v5"

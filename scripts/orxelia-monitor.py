@@ -51,9 +51,9 @@ def request(path, method="GET", payload=None, bearer=key):
 def rest(path, method="GET", payload=None):
     return request("rest/v1/" + path, method, payload)
 
-def public_page_healthy():
+def public_page_healthy(url=target):
     try:
-        with urllib.request.urlopen(target, timeout=5) as reply:
+        with urllib.request.urlopen(url, timeout=5) as reply:
             return reply.status == 200
     except (OSError, ValueError):
         return False
@@ -90,6 +90,31 @@ def approval_gate_healthy():
         pass
     return False
 
+def photo_gate_healthy(user_id):
+    email = "photo-nuke-navi-monitor@release.orxelia.invalid"
+    token = None
+    try:
+        user = request("auth/v1/admin/users/" + quote(user_id, safe=""))
+        if user["email"] != email or user["app_metadata"].get("orxelia_photo_monitor") is not True:
+            return False
+        link = request("auth/v1/admin/generate_link", "POST", {"email": email, "type": "magiclink"})
+        auth = request("auth/v1/verify", "POST", {"token_hash": link["hashed_token"], "type": "magiclink"})
+        token = auth["access_token"]
+        if auth["user"]["id"] != user_id:
+            return False
+        result = request("functions/v1/photo-nuke-navi-billing?product=photo-check-v5", "POST", {
+            "action": "probe", "termsVersion": "photo-nuke-v1",
+        }, bearer=token)
+        return result.get("approval") == "passed" and result.get("price") == "live_verified"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+    finally:
+        if token:
+            try:
+                request("auth/v1/logout?scope=local", "POST", {}, bearer=token)
+            except OSError:
+                print("Photo monitor login session revocation failed", file=sys.stderr)
+
 def record_and_notify(check, healthy, label):
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     rest("rpc/orxelia_record_probe", "POST", {"p_key": check, "p_ok": healthy, "p_at": now})
@@ -103,7 +128,8 @@ def record_and_notify(check, healthy, label):
                 msg = EmailMessage()
                 msg["From"] = sender
                 msg["To"] = "orxelia.office@gmail.com"
-                msg["Subject"] = "ORXELIA: KUMIRATO " + ("障害" if event["kind"] == "down" else "復旧")
+                product_label = "写真ぬけナビ" if check.startswith("photo-nuke-navi:") else "KUMIRATO"
+                msg["Subject"] = "ORXELIA: " + product_label + " " + ("障害" if event["kind"] == "down" else "復旧")
                 msg["Message-ID"] = f"<orxelia-monitor-{event['id']}@{sender.split('@')[-1]}>"
                 msg.set_content(f"対象: {label} ({event['check_key']})\n検知時刻: {event['created_at']}")
                 smtp.send_message(msg)
@@ -113,3 +139,9 @@ def record_and_notify(check, healthy, label):
 record_and_notify(check_key, public_page_healthy(), "商品ページ")
 if "ORXELIA_QA_PROBE_KEY" not in os.environ:
     record_and_notify("kumirato:approval-gate", approval_gate_healthy(), "申込時の承認照合")
+
+    photo_user_id = os.environ.get("PHOTO_NUKE_NAVI_MONITOR_USER_ID")
+    if photo_user_id:
+        photo_url = "https://phenomenal-basbousa-1200eb.netlify.app/products/photo-nuke-navi/"
+        record_and_notify("photo-nuke-navi:public-entry", public_page_healthy(photo_url), "商品ページ")
+        record_and_notify("photo-nuke-navi:approval-gate", photo_gate_healthy(photo_user_id), "申込時の承認照合")
