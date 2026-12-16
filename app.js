@@ -153,6 +153,7 @@ function salesReviewProgress(p) {
 }
 function proposalDisplayStatus(p, fallback) {
  const status=p?.status;
+ if(photoCommercialRelease(p))return "販売中（本番受付中）";
  if(proposalRetryAt(p))return "AI再試行待ち";
  if(status==="on_hold")return "保留";
  if(status==="failed")return p.prototype_html?"試作品あり・処理エラー":"処理失敗";
@@ -161,6 +162,7 @@ function proposalDisplayStatus(p, fallback) {
  return fallback||status||"未設定";
 }
 function proposalDisplayNext(p){
+ if(photoCommercialRelease(p))return "本番で申込を受付中です。";
  if(p.status==="awaiting_selection" && p.design_status==="ready" && (p.prototype_html||p.design_html))return "既存の試作品・デザインを確認し、品質検証を進めています。承認条件は維持します。";
  if(p.status==="failed" && p.prototype_html)return "試作品は保持されています。処理エラーの原因を修正し、再検証します。";
  if(p.status==="awaiting_final_approval")return isSalesDecisionReady(p)
@@ -173,8 +175,13 @@ function proposalNext(status){return ({awaiting_first_approval:"デザインを�
 function isPartnerLinkImplemented(p){
   return p?.id === "9322fe5e-74a2-43dc-ae6e-b8615af4f455" && p.brief?.manual_implementation?.kind === "partner_link";
 }
+function photoCommercialRelease(p){
+ if(p?.id!=="5579cac9-08c9-4214-9244-46d82610fec2"||p.status!=="final_approved")return null;
+ const release=p.brief?.photo_nuke_navi_release_review;
+ return release?.production_release==="published_sales_open"&&/^enabled_live_v\d+$/.test(release.sales_intake||"")?release:null;
+}
 function isCommercialOpen(p){
- return isPartnerLinkImplemented(p)&&p.status==="final_approved"&&p.brief?.kumirato_release_review?.production_release==="published_sales_open"&&/^enabled_live_v\d+$/.test(p.brief?.kumirato_release_review?.sales_intake||"");
+ return Boolean(photoCommercialRelease(p))||isPartnerLinkImplemented(p)&&p.status==="final_approved"&&p.brief?.kumirato_release_review?.production_release==="published_sales_open"&&/^enabled_live_v\d+$/.test(p.brief?.kumirato_release_review?.sales_intake||"");
 }
 let kumiratoMonitorRows=[];
 function kumiratoMonitoringSummary(){
@@ -226,7 +233,9 @@ function canApproveDevelopment(proposal){
 }
 
 function orxeliaReleaseOverview(p){
- if(isCommercialOpen(p)){
+ const photo=photoCommercialRelease(p);
+ if(photo)return `<details class="sales-review-details"><summary>本番販売・稼働記録</summary><p>販売中（本番受付中）。月額2,980円（税込）</p><p>本番公開版：${esc(photo.production_commit||"未記録")}</p><p><a href="/products/photo-nuke-navi/">商品ページ</a> ／ <a href="/products/photo-nuke-navi/app/">申込・ログイン</a></p></details>`;
+ if(isPartnerLinkImplemented(p)&&isCommercialOpen(p)){
   const release=p.brief.kumirato_release_review;
   return `<details class="sales-review-details"><summary>本番販売・稼働記録</summary><p>販売受付中・初回契約待ち（実契約は管理画面で確認）</p><p>販売前審査：承認済み<br>本番公開版：${esc(release.production_commit||"未記録")}<br>受付関数：${release.function_version ? "v"+esc(release.function_version) : "未記録"}</p><ul>${(Array.isArray(release.verification)?release.verification:[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p>未確認：初回本番契約・法務専門家の最終確認</p><p>復旧：${esc(release.recovery||"未記録")}</p></details>`;
  }
@@ -248,7 +257,7 @@ function orxeliaTrialProposalPanel(){
  const chosen=aiProposals.find(p=>Number(p.brief?.priority_rank)===1);
  const priorityPicker=`<div class="proposal-priority-picker" style="padding:14px;border:1px solid #d3dce6;border-radius:12px;margin:12px 0"><label for="orxelia-priority-select"><b>最優先で開発する案件（経営者が選択）</b></label><select id="orxelia-priority-select" style="width:100%;padding:10px;margin:8px 0"><option value="">選択してください</option>${aiProposals.map(p=>`<option value="${esc(p.id)}" ${chosen?.id===p.id?"selected":""}>${esc(proposalDisplayName(p))}</option>`).join("")}</select><small>AI推奨とは別に開発順を指定します。公開・販売の承認にはなりません。</small></div>`;
  const count=aiProposals.filter(p=>!isPartnerLinkImplemented(p)).filter(p=>p.status==="awaiting_first_approval"||p.status==="development_ready"||isSalesDecisionReady(p)).length;
- return `<section class="proposal-workspace"><div class="proposal-intro"><h3>AI事業の承認・販売判断</h3><p>採択時の資料と公開前の確認結果を使って、案件ごとに販売可否を判断します。</p><div class="proposal-summary"><span>あなたの操作待ち <b>${count}件</b></span><span>全案件 <b>${sorted.length}件</b></span></div>${priorityPicker}</div>${sorted.map(p=>isCommercialOpen(p)?partnerLinkProductPanel(p)+orxeliaReleaseOverview(p):`<details id="proposal-${esc(p.id)}" class="proposal-item" ${(p.status==="awaiting_first_approval"||p.status==="development_ready"||isSalesDecisionReady(p))?'open':''}><summary><span class="proposal-item-title">${esc(proposalDisplayName(p))}</span><span class="proposal-item-status">${esc(proposalDisplayStatus(p,names[p.status]))}</span></summary><div class="proposal-item-body"><p class="proposal-next"><b>今の段階：</b>${esc(proposalDisplayNext(p))}</p>${isGenbaArcProposal(p)?genbaArcProductPanel():""}${orxeliaReleaseOverview(p)}${proposalRenameButton(p)}<details class="proposal-meta"><summary>事業内容・差別化・IDを見る</summary><small>事業ID：${esc(p.id)}</small><p>${esc(p.brief?.problem||"")}</p><p><b>提案：</b>${esc(p.brief?.solution||"")}</p><p><b>差別化仮説：</b>${esc(p.brief?.competitive_position||"")}</p></details><p class="proposal-version">デザイン第${Number(p.revision_number)||1}版 ／ 試作品第${Number(p.prototype_revision_number)||1}版</p>
+ return `<section class="proposal-workspace"><div class="proposal-intro"><h3>AI事業の承認・販売判断</h3><p>採択時の資料と公開前の確認結果を使って、案件ごとに販売可否を判断します。</p><div class="proposal-summary"><span>あなたの操作待ち <b>${count}件</b></span><span>全案件 <b>${sorted.length}件</b></span></div>${priorityPicker}</div>${sorted.map(p=>isPartnerLinkImplemented(p)&&isCommercialOpen(p)?partnerLinkProductPanel(p)+orxeliaReleaseOverview(p):`<details id="proposal-${esc(p.id)}" class="proposal-item" ${(p.status==="awaiting_first_approval"||p.status==="development_ready"||isSalesDecisionReady(p))?'open':''}><summary><span class="proposal-item-title">${esc(proposalDisplayName(p))}</span><span class="proposal-item-status">${esc(proposalDisplayStatus(p,names[p.status]))}</span></summary><div class="proposal-item-body"><p class="proposal-next"><b>今の段階：</b>${esc(proposalDisplayNext(p))}</p>${isGenbaArcProposal(p)?genbaArcProductPanel():""}${orxeliaReleaseOverview(p)}${proposalRenameButton(p)}<details class="proposal-meta"><summary>事業内容・差別化・IDを見る</summary><small>事業ID：${esc(p.id)}</small><p>${esc(p.brief?.problem||"")}</p><p><b>提案：</b>${esc(p.brief?.solution||"")}</p><p><b>差別化仮説：</b>${esc(p.brief?.competitive_position||"")}</p></details><p class="proposal-version">デザイン第${Number(p.revision_number)||1}版 ／ 試作品第${Number(p.prototype_revision_number)||1}版</p>
  ${p.design_html?`<details class="design-preview"><summary>AIのデザイン案を見る（操作不可）</summary><iframe title="AIデザインプレビュー" sandbox="" referrerpolicy="no-referrer" loading="lazy" style="width:100%;height:480px;border:1px solid #556579;border-radius:14px;background:white" srcdoc="${esc(p.design_html)}"></iframe><details><summary>AIデザインレビュー</summary><p>${esc(p.design_review||"")}</p></details></details>`:"<p>デザインはまだ生成されていません。自動処理の完了をお待ちください。</p>"}
  ${p.status==="awaiting_first_approval"&&Array.isArray(p.brief?.name_candidates)?(()=>{const pending=p.brief.name_candidates.filter(n=>n?.status==="pending"&&typeof n.name==="string");return pending.length?`<form data-screen-name="${esc(p.id)}"><h4>名称の事前調査を記録</h4><label>候補名<select name="name" required>${pending.map(n=>`<option>${esc(n.name)}</option>`).join("")}</select></label><label>出典URL<input name="source_url" type="url" required maxlength="1000"></label><label>確認日<input name="checked_on" type="date" required></label><label>対象役務<input name="scope" required minlength="2" maxlength="300"></label><label>確認結果<textarea name="notes" required minlength="2" maxlength="1000"></textarea></label><button type="submit">事前調査を保存</button><p role="status"></p></form>`:"";})():""}
  ${p.status==="awaiting_first_approval"&&Array.isArray(p.brief?.name_candidates)?(()=>{const names=p.brief.name_candidates.filter(n=>n?.status==="screened"&&typeof n.name==="string"&&n.name.trim()&&typeof n.evidence==="string"&&n.evidence.trim());return names.length?`<label for="launch-name-${esc(p.id)}">事前調査済みの開発名</label><select id="launch-name-${esc(p.id)}"><option value="">既存の仮名を使う</option>${names.map(n=>`<option value="${esc(n.name)}">${esc(n.name)}</option>`).join("")}</select><ul>${names.map(n=>`<li>${esc(n.name)}：${esc(n.evidence)}</li>`).join("")}</ul>`:"";})():""}

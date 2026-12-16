@@ -1,5 +1,8 @@
 name: ORXELIA sales health
 on:
+  push:
+    branches: [main]
+    paths: [scripts/orxelia-monitor.py, .github/workflows/orxelia-sales-health.yml]
   workflow_dispatch:
     inputs:
       smtp_smoke:

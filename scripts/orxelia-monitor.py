@@ -91,11 +91,14 @@ def approval_gate_healthy():
     return False
 
 def photo_gate_healthy(user_id):
-    email = "photo-nuke-navi-monitor@release.orxelia.invalid"
+    shared = user_id == os.environ.get("KUMIRATO_MONITOR_USER_ID")
+    email = ("kumirato-monitor@release.orxelia.invalid" if shared
+             else "photo-nuke-navi-monitor@release.orxelia.invalid")
+    role = "orxelia_kumirato_monitor" if shared else "orxelia_photo_monitor"
     token = None
     try:
         user = request("auth/v1/admin/users/" + quote(user_id, safe=""))
-        if user["email"] != email or user["app_metadata"].get("orxelia_photo_monitor") is not True:
+        if user["email"] != email or not user["app_metadata"].get(role):
             return False
         link = request("auth/v1/admin/generate_link", "POST", {"email": email, "type": "magiclink"})
         auth = request("auth/v1/verify", "POST", {"token_hash": link["hashed_token"], "type": "magiclink"})
@@ -140,7 +143,7 @@ record_and_notify(check_key, public_page_healthy(), "商品ページ")
 if "ORXELIA_QA_PROBE_KEY" not in os.environ:
     record_and_notify("kumirato:approval-gate", approval_gate_healthy(), "申込時の承認照合")
 
-    photo_user_id = os.environ.get("PHOTO_NUKE_NAVI_MONITOR_USER_ID")
+    photo_user_id = os.environ.get("PHOTO_NUKE_NAVI_MONITOR_USER_ID") or os.environ.get("KUMIRATO_MONITOR_USER_ID")
     if photo_user_id:
         photo_url = "https://phenomenal-basbousa-1200eb.netlify.app/products/photo-nuke-navi/"
         record_and_notify("photo-nuke-navi:public-entry", public_page_healthy(photo_url), "商品ページ")
