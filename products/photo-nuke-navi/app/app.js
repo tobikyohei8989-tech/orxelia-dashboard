@@ -1,0 +1,193 @@
+"use strict";
+const base = "https://yzlxcfncdtojajlhihap.supabase.co";
+const key = "sb_publishable_T9287hFW7tudpePLIu9c_w_9xsxTujp";
+const bucket = "/storage/v1/object/";
+const sessionKey = "orxelia-photo-nuke-navi-live";
+const $ = id => document.getElementById(id);
+let token = sessionStorage.getItem(sessionKey);
+let stream, activeItem, imageUrl;
+let busy = false;
+function message(value) { $("message").textContent = value; }
+async function api(path, method = "GET", body, contentType = "application/json") {
+  const headers = { apikey: key, "Content-Type": contentType };
+  if (token) headers.Authorization = "Bearer " + token;
+  if (path.startsWith(bucket) && method === "POST") headers["Cache-Control"] = "max-age=0, no-store";
+  if (path.startsWith(bucket) && ["GET","HEAD"].includes(method)) path += "?qa=" + crypto.randomUUID();
+  const response = await fetch(base + path, { method, headers, body, cache: "no-store" });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    const error = new Error(payload.message || payload.error_description || payload.error || ("HTTP " + response.status));
+    error.status = response.status;
+    throw error;
+  }
+  return response;
+}
+const objectPath = row => row.site_id + "/" + row.id + ".jpg";
+function closePhoto() {
+  if (imageUrl) URL.revokeObjectURL(imageUrl);
+  imageUrl = null;
+  $("image").removeAttribute("src");
+  $("view").hidden = true;
+}
+function stopCamera() {
+  stream?.getTracks().forEach(track => track.stop());
+  stream = activeItem = null;
+  $("video").srcObject = null;
+  $("camera").hidden = true;
+}
+function signOut() {
+  stopCamera();
+  closePhoto();
+  token = null;
+  sessionStorage.removeItem(sessionKey);
+  $("workspace").hidden = true;
+  $("login").hidden = false;
+  $("sites").replaceChildren();
+  $("items").replaceChildren();
+  $("progress").textContent = "";
+}
+async function run(task) {
+  if (busy) return;
+  busy = true;
+  message("");
+  try { await task(); }
+  catch (error) {
+    if (error.status === 401) signOut();
+    message(error.message);
+  } finally { busy = false; }
+}
+async function refresh(complete = false) {
+  const site = $("sites").value;
+  if (!site) return;
+  const [stateResponse, itemsResponse] = await Promise.all([
+    api("/rest/v1/rpc/photoqa5_status", "POST", JSON.stringify({ p_site: site, p_complete: complete })),
+    api("/rest/v1/photoqa5_items?select=id,site_id,title&site_id=eq." + encodeURIComponent(site) + "&order=title"),
+  ]);
+  const state = await stateResponse.json();
+  const items = await itemsResponse.json();
+  $("progress").textContent = state.complete ? "確認完了" :
+    "必要な写真 " + state.uploaded + " / " + state.required + " 枚";
+  $("finish").disabled = state.complete;
+  const results = await Promise.all(items.map(async row => {
+    const path = objectPath(row);
+    const response = await api(bucket + "authenticated/photoqa5-private/" + path, "HEAD").catch(error => {
+      if ([400,403,404].includes(error.status)) return null;
+      throw error;
+    });
+    return { row, path, saved: Boolean(response) };
+  }));
+  $("items").replaceChildren();
+  for (const {row,path,saved} of results) {
+    const card = document.createElement("article");
+    card.className = "card";
+    const title = document.createElement("h2");
+    title.textContent = row.title;
+    const status = document.createElement("p");
+    status.textContent = saved ? "撮影済み" : "未撮影";
+    card.append(title,status);
+    const button = (label, task, secondary = false) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = label;
+      if (secondary) btn.className = "secondary";
+      btn.onclick = () => run(task);
+      card.append(btn);
+    };
+    if (saved) {
+      button("写真を開く", () => viewPhoto(path));
+      button("削除", async () => {
+        if (!confirm("この写真を削除しますか？")) return;
+        await api(bucket + "photoqa5-private", "DELETE", JSON.stringify({ prefixes: [path] }));
+        closePhoto();
+        await refresh();
+        try {
+          await api(bucket + "authenticated/photoqa5-private/" + path);
+          message("写真が残っています。");
+        } catch (error) {
+          if (![400,403,404].includes(error.status)) throw error;
+          message("削除済み。写真は再取得できません。");
+        }
+      }, true);
+    } else {
+      button("カメラで撮影", async () => {
+        stopCamera();
+        closePhoto();
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+          activeItem = row;
+          $("cameraTitle").textContent = row.title;
+          $("video").srcObject = stream;
+          $("camera").hidden = false;
+          await $("video").play();
+          $("camera").scrollIntoView({block:"start"});
+        } catch {
+          stopCamera();
+          message("カメラ映像を取得できません。写真は未撮影のままです。");
+        }
+      });
+    }
+    $("items").append(card);
+  }
+}
+async function viewPhoto(path) {
+  closePhoto();
+  try {
+    const response = await api(bucket + "authenticated/photoqa5-private/" + path);
+    imageUrl = URL.createObjectURL(await response.blob());
+    $("image").src = imageUrl;
+    $("view").hidden = false;
+  } catch (error) {
+    if (![400,403,404].includes(error.status)) throw error;
+    message("この写真は閲覧できません。削除済みか、閲覧権限がありません。");
+  }
+}
+async function enter() {
+  const sites = await (await api("/rest/v1/photoqa5_sites?select=id,name&order=name")).json();
+  $("sites").replaceChildren(...sites.map(site => new Option(site.name,site.id)));
+  $("workspace").hidden = false;
+  $("login").hidden = true;
+  if (sites.length) await refresh();
+  else message("担当現場がありません。");
+  const path = new URL(location.href).searchParams.get("photo");
+  if (path && /^[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/.test(path)) await viewPhoto(path);
+}
+$("login").addEventListener("submit", event => {
+  event.preventDefault();
+  run(async () => {
+    const input = Object.fromEntries(new FormData(event.currentTarget));
+    const auth = await (await api("/auth/v1/token?grant_type=password", "POST", JSON.stringify(input))).json();
+    token = auth.access_token;
+    sessionStorage.setItem(sessionKey,token);
+    $("login").reset();
+    await enter();
+  });
+});
+$("sites").onchange = () => run(async () => { stopCamera(); closePhoto(); await refresh(); });
+$("finish").onclick = () => run(() => refresh(true));
+$("logout").onclick = () => run(async () => {
+  try { await api("/auth/v1/logout?scope=local", "POST"); } finally { signOut(); }
+});
+$("cancel").onclick = stopCamera;
+$("close").onclick = closePhoto;
+$("shutter").onclick = () => run(async () => {
+  const video = $("video");
+  if (!activeItem || !stream?.getVideoTracks().some(track => track.readyState === "live" && !track.muted) ||
+      video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+    message("有効なカメラ映像がありません。写真は未撮影のままです。");
+    return;
+  }
+  const path = objectPath(activeItem);
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+  canvas.width = Math.round(video.videoWidth * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
+  canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+  const jpeg = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.82));
+  if (!jpeg?.size) throw new Error("写真を作成できませんでした。");
+  await api(bucket + "photoqa5-private/" + path,"POST",jpeg,"image/jpeg");
+  stopCamera();
+  await refresh();
+  message("写真を保存しました。");
+});
+window.addEventListener("pagehide",() => { stopCamera(); closePhoto(); });
+if (token) run(enter);
