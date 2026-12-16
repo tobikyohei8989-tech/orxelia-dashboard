@@ -9,12 +9,15 @@ const stripe=new Stripe(key,{httpClient:Stripe.createFetchHttpClient()});
 const slug='photo-check-v5';
 const reply=(body:unknown,status=200)=>Response.json(body,{status});
 Deno.serve(async req=>{
- if(req.method!=='POST'||req.headers.get('authorization')!=='Bearer '+service) return reply({error:'Isolated service credential required'},401);
+ if(req.method!=='POST'||!req.headers.get('authorization')?.startsWith('Bearer ')) return reply({error:'Isolated service credential required'},401);
  try{
   const {userId,email,action}=await req.json();
   if(typeof email!=='string'||!/^e2e-new-[a-f0-9-]{36}@example\.com$/.test(email)||
      typeof userId!=='string'||!/^[-a-f0-9]{36}$/.test(userId)) return reply({error:'Fixture identity required'},400);
-  const auth=await db.auth.admin.getUserById(userId);
+  const callerKey=req.headers.get('authorization')!.slice(7);
+  if(callerKey.length<30) return reply({error:'Isolated service credential required'},401);
+  const caller=createClient(root,callerKey,{auth:{persistSession:false}});
+  const auth=await caller.auth.admin.getUserById(userId);
   if(auth.data.user?.email!==email) return reply({error:'Fixture user required'},403);
   const row=await db.from('orxelia_product_subscriptions_qa').select('*').eq('slug',slug).eq('user_id',userId).maybeSingle();
   if(row.error) throw row.error;
