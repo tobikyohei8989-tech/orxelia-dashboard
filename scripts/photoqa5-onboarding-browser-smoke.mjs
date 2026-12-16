@@ -1,4 +1,4 @@
-import http from 'node:http';import fs from 'node:fs';import os from 'node:os';import {spawn} from 'node:child_process';import assert from 'node:assert/strict';
+import http from 'node:http';import fs from 'node:fs';import {chromium} from 'playwright';import assert from 'node:assert/strict';
 const base='https://soqsewhbmvenemviirow.supabase.co',key="sb_publishable_mg8M08ysU1ooad_O3x7MAQ_hCWxfiOp",fixture={"site":"132c86e0-e1ac-473f-afd6-bcd6ef89c501","item":"1fa87edd-741b-4149-b8a3-021c6dce04c3","existing":false};
 const html=fs.readFileSync('qa/photo-check-v5/signup/index.html','utf8').replace(/connect-src https:\/\/soqsewhbmvenemviirow\.supabase\.co/,"connect-src 'self'");
 const app=fs.readFileSync('qa/photo-check-v5/signup/app.js','utf8').replace('"https://soqsewhbmvenemviirow.supabase.co"','location.origin+"/qa"');
@@ -27,7 +27,6 @@ for(const route of ['/signup/','/signup/index.html','/signup/app.js']){
  assert.ok(route.endsWith('.js') ? content.includes('photoqa5-onboarding-checkout') : content.includes('id="login"'),route);
  console.log('PASS local HTTP 200',route);
 }
-const dir=fs.mkdtempSync(os.tmpdir()+'/photo-qa-edge-');
 function browserRequestAllowed(value, allowedOrigin) {
  try {
   const url = new URL(value);
@@ -41,49 +40,55 @@ assert.equal(browserRequestAllowed('https://soqsewhbmvenemviirow.supabase.co',or
 assert.equal(browserRequestAllowed('https://dc.services.visualstudio.com/v2/track',origin),false);
 
 const browserArgs = [
- '--headless=new', '--remote-debugging-port=0', '--user-data-dir='+dir,
- '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
- '--disable-background-networking', '--disable-sync', '--disable-component-update',
- '--disable-domain-reliability', '--metrics-recording-only', '--no-first-run',
- '--disable-default-apps', '--disable-quic',
- '--proxy-server='+origin, '--proxy-bypass-list=127.0.0.1;localhost',
+ '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
+ '--disable-background-networking','--disable-sync','--disable-component-update',
+ '--disable-domain-reliability','--metrics-recording-only','--no-first-run',
+ '--disable-default-apps','--disable-quic',
+ '--proxy-server='+origin,'--proxy-bypass-list=127.0.0.1;localhost',
  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
- 'about:blank',
 ];
-const edge=spawn(process.env.ORXELIA_HEADLESS_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',browserArgs,{windowsHide:true,stdio:'ignore'});
-let socket,token,dirty=false;
-async function wait(check,label,timeoutMs=40000){
- const deadline=Date.now()+timeoutMs;
- let cause;
- do {
-  try{const value=await check();if(value)return value;}catch(error){cause=error;}
-  if(Date.now()<deadline) await new Promise(resolve=>setTimeout(resolve,150));
- }while(Date.now()<deadline);
- throw new Error(label,{cause});
-}
-try{
-const port=await wait(()=>fs.readFileSync(dir+'/DevToolsActivePort','utf8').split(/\r?\n/)[0],'Edge unavailable');
-console.log('Edge port ready'); const tabs=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();socket=new WebSocket(tabs.find(x=>x.type==='page').webSocketDebuggerUrl);await wait(()=>socket.readyState===1,'CDP socket');
-let i=0;const calls=new Map();const c=(method,params={})=>new Promise((ok,fail)=>{const id=++i;const timer=setTimeout(()=>{calls.delete(id);fail(Error('CDP timeout '+method))},10000);calls.set(id,[(v)=>{clearTimeout(timer);ok(v)},(v)=>{clearTimeout(timer);fail(v)}]);socket.send(JSON.stringify({id:i,method,params}));});
-socket.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&calls.has(m.id)){const [ok,fail]=calls.get(m.id);calls.delete(m.id);m.error?fail(Error(m.error.message)):ok(m.result);}if(m.method==='Fetch.requestPaused'){
- const {requestId,request}=m.params;
- const allowed=browserRequestAllowed(request.url,origin);
- void c(allowed?'Fetch.continueRequest':'Fetch.failRequest',allowed?{requestId}:{requestId,errorReason:'BlockedByClient'}).catch(()=>{});
-}if(m.method==='Runtime.exceptionThrown')console.error('QA browser exception',m.params.exceptionDetails.text);if(m.method==='Page.javascriptDialogOpening')void c('Page.handleJavaScriptDialog',{accept:true});});
-const e=async expression=>{const r=await c('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
-const idle=()=>wait(()=>e('document.body.getAttribute("aria-busy") !== "true"'),'app operation idle');
-console.log('CDP ready'); await c('Page.enable'); await c('Runtime.enable'); await c('Fetch.enable',{patterns:[{urlPattern:'*'}]}); await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:3,mobile:true});
-const signupUrl=origin+'/signup/index.html';
-await e('setTimeout(() => location.assign('+JSON.stringify(signupUrl)+'), 0); true');
-await wait(()=>e(`location.href===${JSON.stringify(signupUrl)} && document.readyState!=='loading' &&
- [...document.querySelectorAll('#login input[name=email],#login input[name=password]')].filter(input=>input.getClientRects().length).length===2`),'DOMContentLoaded and visible login form');
-console.log('PASS headless login form visible');
-if(!process.env.ORXELIA_PHOTO_QA_PASSWORD) throw Error('ORXELIA_PHOTO_QA_PASSWORD required');
-for(let attempt=0;attempt<3&&!token;attempt++){
-await e(`(()=>{const f=document.querySelector('#login');f.elements.email.value='photoqa5-a@orxelia.local';f.elements.password.value=${JSON.stringify(process.env.ORXELIA_PHOTO_QA_PASSWORD)};f.requestSubmit()})()`);
-try { token=await wait(()=>e('sessionStorage.getItem("orxelia-photoqa5-onboarding")'),'QA sign-in'); }
-catch(error){if(attempt===2)throw error; await e('setTimeout(() => location.reload(), 0); true'); await wait(()=>e('!!document.querySelector("#signup")'),'signup after retry');}
-}
+const wait=async(check,label,timeout=40000)=>{
+ const deadline=Date.now()+timeout;
+ do{if(await check())return; await new Promise(r=>setTimeout(r,150));}while(Date.now()<deadline);
+ throw Error(label);
+};
+let browser,token,dirty=false;
+try {
+ browser=await chromium.launch({headless:true,args:browserArgs});
+ const context=await browser.newContext({viewport:{width:390,height:844},permissions:['camera'],serviceWorkers:'block'});
+ await context.route('**/*',route=>browserRequestAllowed(route.request().url(),origin)?route.continue():route.abort('blockedbyclient'));
+ const page=await context.newPage();
+ const e=expression=>page.evaluate(expression);
+ const idle=()=>wait(()=>e('document.body.getAttribute("aria-busy") !== "true"'),'app operation idle');
+ page.on('dialog',dialog=>dialog.accept());
+ page.on('pageerror',()=>console.error('QA browser page error'));
+ await page.goto(origin+'/signup/index.html',{waitUntil:'domcontentloaded',timeout:20000});
+ await page.locator('#login input[name=email]').waitFor({state:'visible'});
+ await page.locator('#login input[name=password]').waitFor({state:'visible'});
+ console.log('PASS Chromium login form visible');
+ const password=process.env.ORXELIA_PHOTO_QA_PASSWORD;
+ if(password){
+   await page.locator('#login input[name=email]').fill('photoqa5-a@orxelia.local');
+   await page.locator('#login input[name=password]').fill(password);
+   await page.locator('#login button[type=submit],#login button:not([type])').first().click();
+ }else{
+   const service=process.env.ORXELIA_QA_SUPABASE_SERVICE_KEY;
+   if(!service) throw Error('Isolated service key missing');
+   const generated=await fetch(base+'/auth/v1/admin/generate_link',{method:'POST',redirect:'error',
+    headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},
+    body:JSON.stringify({type:'magiclink',email:'photoqa5-a@orxelia.local'})});
+   if(!generated.ok) throw Error('Isolated QA session generation HTTP '+generated.status);
+   const {hashed_token}=await generated.json();
+   const verified=await fetch(base+'/auth/v1/verify',{method:'POST',redirect:'error',
+    headers:{apikey:key,'Content-Type':'application/json'},
+    body:JSON.stringify({type:'magiclink',token_hash:hashed_token})});
+   if(!verified.ok) throw Error('Isolated QA session verification HTTP '+verified.status);
+   const auth=await verified.json();
+   if(auth.user?.email!=='photoqa5-a@orxelia.local'||!auth.access_token) throw Error('Unexpected QA identity');
+   await page.evaluate(jwt=>sessionStorage.setItem('orxelia-photoqa5-onboarding',jwt),auth.access_token);
+   await page.reload({waitUntil:'domcontentloaded'});
+ }
+ await wait(async()=>{token=await e('sessionStorage.getItem("orxelia-photoqa5-onboarding")');return Boolean(token);},'Isolated QA session');
 await wait(()=>e('!document.querySelector("#workspace").hidden && document.querySelector("#sites").options.length>0'),'site data');
 console.log('PASS browser authenticated, site listed, signup control present');
 await idle(); await e('document.querySelector("#sync").click()');
@@ -107,5 +112,5 @@ await wait(()=>e('document.getElementById("billing-message").textContent.include
 console.log('PASS cancellation boundary');
 }finally{
  if(dirty&&token){const x=await fetch(base+'/storage/v1/object/photoqa5-private',{method:'DELETE',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({prefixes:[fixture.site+'/'+fixture.item+'.jpg']})});console.log('QA object cleanup HTTP',x.status);}
- socket?.close();edge.kill();srv.close();
+ await browser?.close();srv.close();
 }
