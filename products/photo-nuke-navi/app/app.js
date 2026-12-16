@@ -50,12 +50,19 @@ function signOut() {
 async function run(task) {
   if (busy) return;
   busy = true;
+  document.body.setAttribute("aria-busy", "true");
+  const billingControls = ["subscribe", "sync", "cancel-plan"].map($).filter(Boolean);
+  billingControls.forEach(button => { button.disabled = true; });
   message("");
   try { await task(); }
   catch (error) {
     if (error.status === 401) signOut();
     message(error.message);
-  } finally { busy = false; }
+  } finally {
+    busy = false;
+    document.body.removeAttribute("aria-busy");
+    billingControls.forEach(button => { button.disabled = false; });
+  }
 }
 async function refresh(complete = false) {
   const site = $("sites").value;
