@@ -31,7 +31,7 @@ for slug in ['commerce','terms','privacy']:
     hashes[slug]={'source_sha256':digest(raw),'html_sha256':digest(document.encode())}
     links.append(f'<a style="display:inline-block;padding:12px;text-decoration:underline" href="legal/{slug}.html">{escape(title)}</a>')
 terms_version='rr-'+digest(json.dumps(hashes,sort_keys=True).encode())[:24]
-notice='<p>1施設単位・所属スタッフ利用可。クレジットカードで毎月自動更新。次回更新日の前日までに解約すると期間満了で終了します。返金・日割り精算はありません。決済失敗時は業務機能を即時停止します。</p>'
+notice='<p>1施設単位・所属スタッフ利用可。クレジットカードで毎月自動更新。次回更新日の前日までに解約すると期間満了で終了します。返金・日割り精算はありません。決済失敗時は業務機能を即時停止します。契約終了確定後30日間は写真と施設業務データを保持し、期間内の再契約で引き継げます。30日経過後に自動削除します。</p>'
 page=page.replace('<p><a class="cta"',notice+'<nav aria-label="契約条件">'+''.join(links)+'</nav><p><a class="cta"')
 assert 'legal/terms.html' in page
 assert price in page and '仮価格' not in page
@@ -42,7 +42,7 @@ js=(here/'app.js').read_text().splitlines()
 js[0]="const base='https://yzlxcfncdtojajlhihap.supabase.co'"
 js[1]="const apikey='sb_publishable_T9287hFW7tudpePLIu9c_w_9xsxTujp'"
 script='\n'.join(js)
-terms='1施設あたり月額4,980円（税込）。クレジットカード（Stripe）で毎月自動更新。次回更新日の前日までの解約で期間満了時に終了。返金・日割り精算なし。支払失敗時は業務機能を即時停止。'
+terms='1施設あたり月額4,980円（税込）。クレジットカード（Stripe）で毎月自動更新。次回更新日の前日までの解約で期間満了時に終了。返金・日割り精算なし。支払失敗時は業務機能を即時停止。契約終了確定後30日間は写真と施設業務データを保持し、期間内の再契約で引き継げます。30日経過後に自動削除します。'
 offer=dict(price_yen=4980,currency='JPY',interval='month',terms=terms,terms_version=terms_version,
            public_url=url,stripe_product_id=None,stripe_price_id=None)
 if len(sys.argv)>2:

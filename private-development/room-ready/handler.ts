@@ -10,7 +10,11 @@ export function endpoint(action:string,qa?:Adapter){
  if(base!==(qa?'https://soqsewhbmvenemviirow.supabase.co':'https://yzlxcfncdtojajlhihap.supabase.co'))throw Error('wrong environment')
  const config={origin,home,proposal,app:'room-ready',currency:'jpy',amount:4980,live:!qa}
  const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
- const stripe=qa?.api||stripeAPI(Deno.env.get('RR_STRIPE_SECRET_KEY')||'',true)
+ const rawStripe=stripeAPI(Deno.env.get('RR_STRIPE_SECRET_KEY')||'',true)
+ const stripe:API=qa?.api|| (async (...args)=>{
+   if((await rawStripe('account')).id!=='acct_1Ua8RjIcxIrtGLMu')throw Error('account mismatch')
+   return rawStripe(...args)
+ })
  const store=(token?:string):Store=>async(path,body,method)=>{
    const response=await fetch(base+'/rest/v1/'+path,{method:method||(body?'POST':'GET'),
     headers:{Authorization:token||'Bearer '+key,apikey:token?Deno.env.get('SUPABASE_ANON_KEY')!:key,

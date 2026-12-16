@@ -13,7 +13,7 @@ def generate(here,out,hashes,offer):
         (here/'legal'/page.name).write_bytes(page.read_bytes())
     manifest={str(p.relative_to(out)):fingerprint(p) for p in sorted(out.rglob('*')) if p.is_file()}
     save('manifest.json',dict(legal=hashes,review_build=manifest,terms_version=offer['terms_version']))
-    terms='飛田 恭平による提示条件。3文書とLPの照合記録 '+offer['terms_version']+' / gate/manifest.json'
+    terms='飛田 恭平による提示条件。契約終了確定後30日間は写真と施設業務データを保持し、期間内の再契約で引き継げます。30日経過後に自動削除します。3文書とLPの照合記録 '+offer['terms_version']+' / gate/manifest.json'
     checks={k:dict(status='unreviewed',reviewer='',reviewedAt='',evidence='') for k in
             ['regulation','trademark','copyright','terms','privacy','sales','security']}
     for k in ['terms','privacy','sales']:

@@ -4,15 +4,15 @@
   "product_details": {
     "price_yen": 4980,
     "planned_scope": "public",
-    "terms": "1施設あたり月額4,980円（税込）。クレジットカード（Stripe）で毎月自動更新。次回更新日の前日までの解約で期間満了時に終了。返金・日割り精算なし。支払失敗時は業務機能を即時停止。"
+    "terms": "1施設あたり月額4,980円（税込）。クレジットカード（Stripe）で毎月自動更新。次回更新日の前日までの解約で期間満了時に終了。返金・日割り精算なし。支払失敗時は業務機能を即時停止。契約終了確定後30日間は写真と施設業務データを保持し、期間内の再契約で引き継げます。30日経過後に自動削除します。"
   },
   "sales_review": {
     "launch_offer": {
       "price_yen": 4980,
       "currency": "JPY",
       "interval": "month",
-      "terms": "1施設あたり月額4,980円（税込）。クレジットカード（Stripe）で毎月自動更新。次回更新日の前日までの解約で期間満了時に終了。返金・日割り精算なし。支払失敗時は業務機能を即時停止。",
-      "terms_version": "rr-312e1117da084144037d7e12",
+      "terms": "1施設あたり月額4,980円（税込）。クレジットカード（Stripe）で毎月自動更新。次回更新日の前日までの解約で期間満了時に終了。返金・日割り精算なし。支払失敗時は業務機能を即時停止。契約終了確定後30日間は写真と施設業務データを保持し、期間内の再契約で引き継げます。30日経過後に自動削除します。",
+      "terms_version": "rr-a24ba144ee3c293e95d7263b",
       "public_url": "https://phenomenal-basbousa-1200eb.netlify.app/products/room-ready/",
       "stripe_product_id": null,
       "stripe_price_id": null
@@ -28,7 +28,7 @@
       },
       "terms": {
         "status": "passed",
-        "evidence": "飛田 恭平による提示条件。3文書とLPの照合記録 rr-312e1117da084144037d7e12 / gate/manifest.json"
+        "evidence": "飛田 恭平による提示条件。契約終了確定後30日間は写真と施設業務データを保持し、期間内の再契約で引き継げます。30日経過後に自動削除します。3文書とLPの照合記録 rr-a24ba144ee3c293e95d7263b / gate/manifest.json"
       },
       "billing": {
         "status": "in_review",
@@ -41,13 +41,13 @@
     "name": "ROOM READY",
     "prototype_revision": null,
     "prototype_digest": null,
-    "product_page_digest": "4b47b36000a9a838139084818cf996ec",
+    "product_page_digest": "6ef3d3b67e2aa69536d3eec3618bbf95",
     "offer": {
       "price_yen": 4980,
       "currency": "JPY",
       "interval": "month",
-      "terms": "1施設あたり月額4,980円（税込）。クレジットカード（Stripe）で毎月自動更新。次回更新日の前日までの解約で期間満了時に終了。返金・日割り精算なし。支払失敗時は業務機能を即時停止。",
-      "terms_version": "rr-312e1117da084144037d7e12",
+      "terms": "1施設あたり月額4,980円（税込）。クレジットカード（Stripe）で毎月自動更新。次回更新日の前日までの解約で期間満了時に終了。返金・日割り精算なし。支払失敗時は業務機能を即時停止。契約終了確定後30日間は写真と施設業務データを保持し、期間内の再契約で引き継げます。30日経過後に自動削除します。",
+      "terms_version": "rr-a24ba144ee3c293e95d7263b",
       "public_url": "https://phenomenal-basbousa-1200eb.netlify.app/products/room-ready/",
       "stripe_product_id": null,
       "stripe_price_id": null
@@ -63,7 +63,7 @@
       },
       "terms": {
         "status": "passed",
-        "evidence": "飛田 恭平による提示条件。3文書とLPの照合記録 rr-312e1117da084144037d7e12 / gate/manifest.json"
+        "evidence": "飛田 恭平による提示条件。契約終了確定後30日間は写真と施設業務データを保持し、期間内の再契約で引き継げます。30日経過後に自動削除します。3文書とLPの照合記録 rr-a24ba144ee3c293e95d7263b / gate/manifest.json"
       },
       "billing": {
         "status": "in_review",

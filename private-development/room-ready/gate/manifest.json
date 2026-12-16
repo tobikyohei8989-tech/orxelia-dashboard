@@ -1,25 +1,25 @@
 {
   "legal": {
     "commerce": {
-      "source_sha256": "b12a575214561653449bf435f4333f165c25e61adf9a8e0c74c550cebac9f056",
-      "html_sha256": "f333e8677a0ea14b7b3e8618f9adbf20d3a4eaa6077330041f01cfaa75b2d176"
+      "source_sha256": "52c1525676fb11509057ace0d81098fc41e875bd67caec964fc48ef4082c1dda",
+      "html_sha256": "b9b21e984cd031ff02018ef47e409bea75fe802b15852db584d58eacd69306de"
     },
     "terms": {
-      "source_sha256": "a9c62f1fe5903729e68566172b2ada39a909a8a93ed9c348b5e1e7de238fc1bc",
-      "html_sha256": "6ed771936942746e36dfa9257f760ee2bc3f424b4040417b86e151b434acefd7"
+      "source_sha256": "a14c139c85eb413d0152c6386f7e9ddd94ec2d3a090aa6861c47e62552d94aa3",
+      "html_sha256": "2c48bcdbf9a9f7b11bfd88518cc934f0562df868b8f1e6c37a9cf7c707f58efd"
     },
     "privacy": {
-      "source_sha256": "7cf36f57e57462196b245cda7e56e7be209c10723f6cfb62290dcf587012a8c1",
-      "html_sha256": "aa3c917881be65f50bec3f686824c8c0685b5a62fba02e951f30accff973e032"
+      "source_sha256": "811e329799e79aa91e222ace0a4e348a8477e1353f75bfd8fe569d5d1f743354",
+      "html_sha256": "2614d90745738cffde48322658c32f5b60c0af5605e768902c830623100ce59d"
     }
   },
   "review_build": {
     "app/app.js": "a7d75bebbb3a3677e1fcb31ff56e6a70d3f8152f7eda90eabfc1cdfa8e103305",
-    "app/index.html": "5df8c1f60f2dff587f7d6e174a4beff1b4765acc5bc8efd4d1164aab556f1c3f",
-    "index.html": "4ceb0ea0ed06a5b45539825d7ec943f13a67bf1488841a7f023c20c8d1dc6166",
-    "legal/commerce.html": "f333e8677a0ea14b7b3e8618f9adbf20d3a4eaa6077330041f01cfaa75b2d176",
-    "legal/privacy.html": "aa3c917881be65f50bec3f686824c8c0685b5a62fba02e951f30accff973e032",
-    "legal/terms.html": "6ed771936942746e36dfa9257f760ee2bc3f424b4040417b86e151b434acefd7"
+    "app/index.html": "222be139a673459417d4b42f3a0a21e33c528d77d222f9cb396fbf15b8931784",
+    "index.html": "1e8993a364d9a1cccfe3cc5782ab4dcb0354f9f02847643f00f1ab96f2b37f67",
+    "legal/commerce.html": "b9b21e984cd031ff02018ef47e409bea75fe802b15852db584d58eacd69306de",
+    "legal/privacy.html": "2614d90745738cffde48322658c32f5b60c0af5605e768902c830623100ce59d",
+    "legal/terms.html": "2c48bcdbf9a9f7b11bfd88518cc934f0562df868b8f1e6c37a9cf7c707f58efd"
   },
-  "terms_version": "rr-312e1117da084144037d7e12"
+  "terms_version": "rr-a24ba144ee3c293e95d7263b"
 }

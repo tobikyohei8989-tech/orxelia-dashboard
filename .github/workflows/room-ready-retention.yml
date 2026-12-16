@@ -1,0 +1,20 @@
+name: ROOM READY retention
+on:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency: room-ready-retention
+jobs:
+  purge:
+    if: github.ref == 'refs/heads/main' && vars.RR_RETENTION_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node private-development/room-ready/retention.mjs
+        env:
+          RR_SERVICE_ROLE_KEY: ${{ secrets.RR_SERVICE_ROLE_KEY }}
+          RR_STRIPE_SECRET_KEY: ${{ secrets.RR_STRIPE_SECRET_KEY }}
