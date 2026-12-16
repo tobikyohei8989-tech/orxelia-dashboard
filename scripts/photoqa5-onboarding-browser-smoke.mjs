@@ -6,7 +6,12 @@ const fresh=process.env.ORXELIA_PHOTO_FRESH_QA==='true';
 const adminKey=process.env.ORXELIA_QA_SUPABASE_SERVICE_KEY;
 const fixtureEmail=fresh?'e2e-new-'+randomUUID()+'@example.com':null;
 const fixturePassword=fresh?randomUUID()+'Aa1!':null;
-let fixtureUserId;
+let fixtureUserId, fixtureJwt;
+async function paidFixture(action){
+ const r=await fetch(base+'/functions/v1/photoqa5-paid-fixture',{method:'POST',redirect:'error',signal:AbortSignal.timeout(30000),headers:{apikey:adminKey,Authorization:'Bearer '+adminKey,'Content-Type':'application/json'},body:JSON.stringify({action,userId:fixtureUserId,email:fixtureEmail})});
+ if(!r.ok)throw Error('Sandbox paid fixture '+action+' HTTP '+r.status);
+ return r.json();
+}
 async function adminAuth(path,method,body){
  if(!adminKey) throw Error('Isolated QA service key missing');
  const r=await fetch(base+'/auth/v1/admin/users'+path,{method,redirect:'error',signal:AbortSignal.timeout(10000),
@@ -34,6 +39,14 @@ if(fresh && url.pathname==='/auth/v1/signup' && req.method==='POST'){
  fixtureUserId=created.id;
  if(!fixtureUserId)throw Error('Missing isolated user ID');
  res.writeHead(200,{'content-type':'application/json'});return res.end('{}');
+}
+if(fresh && url.pathname==='/functions/v1/photoqa5-onboarding-checkout'&&req.method==='POST'){
+ const action=JSON.parse(Buffer.concat(bytes).toString('utf8')).action;
+ if(['sync','cancel'].includes(action)){
+  if(!fixtureJwt||headers.authorization!=='Bearer '+fixtureJwt){res.writeHead(401);return res.end('{}');}
+  const result=await paidFixture(action);
+  res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify(result));
+ }
 }
 const r=await fetch(url,{method:req.method,headers,body:bytes.length?Buffer.concat(bytes):undefined,redirect:'error',signal:AbortSignal.timeout(10000)});if(url.pathname.includes('/token')||url.pathname.includes('onboarding-checkout'))console.log('QA HTTP',url.pathname,r.status);res.writeHead(r.status,{'content-type':r.headers.get('content-type')||'application/octet-stream'});res.end(Buffer.from(await r.arrayBuffer()));
 }catch{res.writeHead(502);res.end('{}');}});
@@ -128,6 +141,33 @@ if(fresh){
  },token);
  assert.equal(probe.status,200);assert.equal(probe.body.price,'test_verified');
  console.log('PASS fresh isolated signup, browser login, no unpaid site, Sandbox price guard');
+ fixtureJwt=token;
+ const paid=await paidFixture('start');
+ assert.deepEqual(paid,{state:'active',cancelAtPeriodEnd:false,paid:true});
+ await page.locator('#sync').click();
+ await page.locator('#sites option').filter({hasText:'サンプル現場'}).waitFor({state:'attached'});
+ await idle();
+ assert.equal(await page.locator('#items article').count(),2);
+ await page.locator('#finish').click();
+ await page.waitForFunction(()=>document.getElementById('message').textContent.includes('必須写真が未撮影'));
+ for(let i=0;i<2;i++){
+  await idle();
+  await page.locator('#items button').filter({hasText:'カメラ'}).first().click();
+  await page.waitForFunction(()=>document.querySelector('video').readyState>=2);
+  await page.locator('#shutter').click();
+  await page.waitForFunction(()=>document.getElementById('message').textContent.includes('写真を保存'));
+ }
+ await idle();
+ await page.locator('#finish').click();
+ await page.waitForFunction(()=>document.getElementById('progress').textContent==='確認完了');
+ await idle();
+ await page.locator('#cancel-plan').click();
+ await page.locator('#confirm-cancel').click();
+ await page.waitForFunction(()=>document.getElementById('billing-message').textContent.includes('次回更新停止済み'));
+ const canceled=await paidFixture('sync');
+ assert.deepEqual(canceled,{state:'cancels_at_period_end',cancelAtPeriodEnd:true,paid:true});
+ console.log('PASS paid Sandbox subscription, starter site, both photos, cancellation from active');
+
 } else {
 await wait(()=>e('!document.querySelector("#workspace").hidden && document.querySelector("#sites").options.length>0'),'site data');
 console.log('PASS browser authenticated, site listed, signup control present');
@@ -153,5 +193,5 @@ console.log('PASS cancellation boundary');
 }
 }finally{
  if(dirty&&token){const x=await fetch(base+'/storage/v1/object/photoqa5-private',{method:'DELETE',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({prefixes:[fixture.site+'/'+fixture.item+'.jpg']})});console.log('QA object cleanup HTTP',x.status);}
- try{if(fixtureUserId){await adminAuth('/'+fixtureUserId,'DELETE');console.log('PASS fresh isolated user removed');}}finally{await browser?.close();srv.close();}
+ try{if(fixtureUserId){assert.deepEqual(await paidFixture('cleanup'),{cleanup:true});console.log('PASS fresh Stripe and isolated data cleaned');}}finally{await browser?.close();srv.close();}
 }
