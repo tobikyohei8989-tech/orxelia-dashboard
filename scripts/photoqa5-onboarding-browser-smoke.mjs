@@ -1,7 +1,20 @@
-import http from 'node:http';import fs from 'node:fs';import {chromium} from 'playwright';import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';import http from 'node:http';import fs from 'node:fs';import {chromium} from 'playwright';import assert from 'node:assert/strict';
 const base='https://soqsewhbmvenemviirow.supabase.co',key="sb_publishable_mg8M08ysU1ooad_O3x7MAQ_hCWxfiOp",fixture={"site":"132c86e0-e1ac-473f-afd6-bcd6ef89c501","item":"1fa87edd-741b-4149-b8a3-021c6dce04c3","existing":false};
 const html=fs.readFileSync('qa/photo-check-v5/signup/index.html','utf8').replace(/connect-src https:\/\/soqsewhbmvenemviirow\.supabase\.co/,"connect-src 'self'");
 const app=fs.readFileSync('qa/photo-check-v5/signup/app.js','utf8').replace('"https://soqsewhbmvenemviirow.supabase.co"','location.origin+"/qa"');
+const fresh=process.env.ORXELIA_PHOTO_FRESH_QA==='true';
+const adminKey=process.env.ORXELIA_QA_SUPABASE_SERVICE_KEY;
+const fixtureEmail=fresh?'e2e-new-'+randomUUID()+'@example.com':null;
+const fixturePassword=fresh?randomUUID()+'Aa1!':null;
+let fixtureUserId;
+async function adminAuth(path,method,body){
+ if(!adminKey) throw Error('Isolated QA service key missing');
+ const r=await fetch(base+'/auth/v1/admin/users'+path,{method,redirect:'error',signal:AbortSignal.timeout(10000),
+  headers:{apikey:adminKey,Authorization:'Bearer '+adminKey,'Content-Type':'application/json'},
+  body:body===undefined?undefined:JSON.stringify(body)});
+ if(!r.ok) throw Error('Isolated admin operation HTTP '+r.status);
+ return r.status===204?null:r.json();
+}
 const srv=http.createServer(async(req,res)=>{
 try {
 if(!req.url.startsWith('/')||req.url.startsWith('//')){res.writeHead(403);return res.end();}
@@ -14,6 +27,14 @@ if(!req.url.startsWith('/qa/')){
 const url=new URL(base+req.url.slice(3));
 if(url.origin!==base||!/^\/(auth|rest|storage|functions)\/v1\//.test(url.pathname)){res.writeHead(403);return res.end();}
 const bytes=[];for await(const b of req)bytes.push(b);const headers={};for(const k of ['apikey','authorization','content-type','cache-control'])if(req.headers[k])headers[k]=req.headers[k];
+if(fresh && url.pathname==='/auth/v1/signup' && req.method==='POST'){
+ const input=JSON.parse(Buffer.concat(bytes).toString('utf8'));
+ if(fixtureUserId||input.email!==fixtureEmail||input.password!==fixturePassword){res.writeHead(403);return res.end('{}');}
+ const created=await adminAuth('','POST',{email:fixtureEmail,password:fixturePassword,email_confirm:true});
+ fixtureUserId=created.id;
+ if(!fixtureUserId)throw Error('Missing isolated user ID');
+ res.writeHead(200,{'content-type':'application/json'});return res.end('{}');
+}
 const r=await fetch(url,{method:req.method,headers,body:bytes.length?Buffer.concat(bytes):undefined,redirect:'error',signal:AbortSignal.timeout(10000)});if(url.pathname.includes('/token')||url.pathname.includes('onboarding-checkout'))console.log('QA HTTP',url.pathname,r.status);res.writeHead(r.status,{'content-type':r.headers.get('content-type')||'application/octet-stream'});res.end(Buffer.from(await r.arrayBuffer()));
 }catch{res.writeHead(502);res.end('{}');}});
 // The browser has no direct external route. The Node relay above accepts only the isolated API.
@@ -67,7 +88,14 @@ try {
  await page.locator('#login input[name=password]').waitFor({state:'visible'});
  console.log('PASS Chromium login form visible');
  const password=process.env.ORXELIA_PHOTO_QA_PASSWORD;
- if(password){
+ if(fresh){
+   await page.locator('#login input[name=email]').fill(fixtureEmail);
+   await page.locator('#login input[name=password]').fill(fixturePassword);
+   await page.locator('#signup').click();
+   await page.waitForFunction(()=>document.getElementById('message').textContent.includes('確認メール'));
+   assert.ok(fixtureUserId,'Isolated browser signup created a confirmed test identity');
+   await page.locator('#login button[type=submit],#login button:not([type])').first().click();
+ }else if(password){
    await page.locator('#login input[name=email]').fill('photoqa5-a@orxelia.local');
    await page.locator('#login input[name=password]').fill(password);
    await page.locator('#login button[type=submit],#login button:not([type])').first().click();
@@ -89,6 +117,18 @@ try {
    await page.reload({waitUntil:'domcontentloaded'});
  }
  await wait(async()=>{token=await e('sessionStorage.getItem("orxelia-photoqa5-onboarding")');return Boolean(token);},'Isolated QA session');
+if(fresh){
+ await wait(()=>e('!document.querySelector("#workspace").hidden'),'new account workspace');
+ assert.equal(await page.locator('#sites option').count(),0,'Unpaid signup received a site');
+ const probe=await page.evaluate(async jwt=>{
+  const r=await fetch('/qa/functions/v1/photoqa5-onboarding-checkout?product=photo-check-v5',{
+   method:'POST',headers:{Authorization:'Bearer '+jwt,'Content-Type':'application/json'},
+   body:JSON.stringify({action:'probe',termsVersion:'photo-v5-qa-1'})});
+  return {status:r.status,body:await r.json()};
+ },token);
+ assert.equal(probe.status,200);assert.equal(probe.body.price,'test_verified');
+ console.log('PASS fresh isolated signup, browser login, no unpaid site, Sandbox price guard');
+} else {
 await wait(()=>e('!document.querySelector("#workspace").hidden && document.querySelector("#sites").options.length>0'),'site data');
 console.log('PASS browser authenticated, site listed, signup control present');
 await idle(); await e('document.querySelector("#sync").click()');
@@ -110,7 +150,8 @@ await wait(()=>e('!document.querySelector("#cancel-confirmation").hidden'),'canc
 await e('document.querySelector("#confirm-cancel").click()');
 await wait(()=>e('document.getElementById("billing-message").textContent.includes("次回更新停止済み")'),'cancel status rendered');
 console.log('PASS cancellation boundary');
+}
 }finally{
  if(dirty&&token){const x=await fetch(base+'/storage/v1/object/photoqa5-private',{method:'DELETE',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({prefixes:[fixture.site+'/'+fixture.item+'.jpg']})});console.log('QA object cleanup HTTP',x.status);}
- await browser?.close();srv.close();
+ try{if(fixtureUserId){await adminAuth('/'+fixtureUserId,'DELETE');console.log('PASS fresh isolated user removed');}}finally{await browser?.close();srv.close();}
 }
