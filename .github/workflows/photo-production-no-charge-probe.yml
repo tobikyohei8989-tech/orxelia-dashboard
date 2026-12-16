@@ -1,0 +1,55 @@
+name: Photo production no-charge probe
+on:
+  push:
+    branches: [qa/photo-check-v5-isolated]
+    paths: [.github/workflows/photo-production-no-charge-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      SERVICE_KEY: ${{ secrets.ORXELIA_MONITOR_SERVICE_KEY || secrets.ORXELIA_SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: Verify published page and production approval without checkout
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,urllib.request,urllib.error
+          base='https://yzlxcfncdtojajlhihap.supabase.co'
+          public='https://phenomenal-basbousa-1200eb.netlify.app/products/photo-nuke-navi/'
+          key=os.environ['SERVICE_KEY']
+          assert key
+          path='/functions/v1/photo-nuke-navi-billing?product=photo-check-v5'
+          payload={'action':'probe','termsVersion':'photo-nuke-v1'}
+          def post(path,data,bearer=None):
+              headers={'Content-Type':'application/json','apikey':key}
+              if bearer: headers['Authorization']='Bearer '+bearer
+              req=urllib.request.Request(base+path,json.dumps(data).encode(),headers,method='POST')
+              with urllib.request.urlopen(req,timeout=15) as rsp:
+                  return json.loads(rsp.read() or '{}')
+          with urllib.request.urlopen(public,timeout=12) as rsp:
+              assert rsp.status==200 and hashlib.md5(rsp.read()).hexdigest()=='1f161e1ef30f8221b562b5aa2b34a2f8'
+          try:
+              post(path,payload)
+          except urllib.error.HTTPError as exc:
+              assert exc.code==401
+          else:
+              raise AssertionError('Unauthenticated probe should be rejected')
+          email='kumirato-monitor@release.orxelia.invalid'
+          link=post('/auth/v1/admin/generate_link',{'type':'magiclink','email':email},key)
+          auth=post('/auth/v1/verify',{'type':'magiclink','token_hash':link['hashed_token']})
+          jwt=auth['access_token']
+          try:
+              assert auth['user']['id']=='408875a0-0560-4b73-a09b-f07583a65116'
+              try:
+                  result=post(path,payload,jwt)
+              except urllib.error.HTTPError as exc:
+                  details=json.loads(exc.read())
+                  raise SystemExit('Authenticated probe HTTP '+str(exc.code)+' '+str(details.get('error'))) from None
+              assert result.get('approval')=='passed' and result.get('price')=='live_verified'
+              print('PASS public HTML MD5, unauthenticated 401, authenticated approval and live price, no Checkout')
+          finally:
+              post('/auth/v1/logout?scope=local',{},jwt)
+          PY
