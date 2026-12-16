@@ -176,9 +176,21 @@ function isPartnerLinkImplemented(p){
 function isCommercialOpen(p){
  return isPartnerLinkImplemented(p)&&p.status==="final_approved"&&p.brief?.kumirato_release_review?.production_release==="published_sales_open"&&/^enabled_live_v\d+$/.test(p.brief?.kumirato_release_review?.sales_intake||"");
 }
+let kumiratoMonitorRows=[];
+function kumiratoMonitoringSummary(){
+  const status=(key)=>{
+    const row=kumiratoMonitorRows.find(item=>item.check_key===key);
+    if(!row)return "未観測";
+    if(Date.now()-Date.parse(row.last_observation)>20*60*1000)return "更新遅延";
+    return row.down?"障害":row.streak>0?"変化を確認中":"正常";
+  };
+  const times=kumiratoMonitorRows.map(row=>Date.parse(row.last_observation)).filter(Number.isFinite);
+  const observed=times.length?new Date(Math.max(...times)).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"})+"（日本時間）":"未観測";
+  return `<dl><dt>商品ページ状態</dt><dd>${status("kumirato:public-entry")}</dd><dt>承認照合状態</dt><dd>${status("kumirato:approval-gate")}</dd><dt>監視の最終実行時刻</dt><dd>${esc(observed)}</dd></dl>`;
+}
 function partnerLinkProductPanel(p){
  const open=isCommercialOpen(p);
- return '<article class="partner-product business-progress" aria-label="KUMIRATO"><div class="partner-product-top"><span class="partner-product-label">自社製品</span><span class="partner-product-status">'+(open?'本番販売受付中':'販売状況確認中')+'</span></div><h3>KUMIRATO <small>（クミラト）</small></h3><p>協力事業者間の日程調整・予定共有。企業月額3,980円（税込）、初期費用無料、初回対象者30日無料。</p><div class="partner-product-links"><a class="partner-open" href="/products/partner-link/" target="_blank" rel="noopener noreferrer">商品ページ →</a><a href="/products/partner-link/account" target="_blank" rel="noopener noreferrer">契約・支払情報 →</a></div><p>'+esc(p.brief?.next_validation||"販売状況を同期してください。")+'</p><button type="button" data-tab="finance">顧客・契約・売上を見る</button><details><summary>商用運用・社内版・証跡</summary><p>一般販売は日程調整に限定。人工集計・実働管理・請求照合は対象外です。</p><a href="/products/partner-link/legal.html" target="_blank" rel="noopener noreferrer">販売条件・利用規約</a><p><a href="/experiments/tobita-partner-schedule/app.html" target="_blank" rel="noopener noreferrer">社内版を開く（既存運用）</a></p><p>本番公開と初回実契約の成立は別に管理します。</p></details>'+businessRemovalButton(null,p)+'</article>';
+ return '<article class="partner-product business-progress" aria-label="KUMIRATO"><div class="partner-product-top"><span class="partner-product-label">自社製品</span><span class="partner-product-status">'+(open?'本番受付有効':'受付設定を確認中')+'</span></div><h3>KUMIRATO <small>（クミラト）</small></h3><p>協力事業者間の日程調整・予定共有。企業月額3,980円（税込）、初期費用無料、初回対象者30日無料。</p>'+kumiratoMonitoringSummary()+'<div class="partner-product-links"><a class="partner-open" href="/products/partner-link/" target="_blank" rel="noopener noreferrer">商品ページ →</a><a href="/products/partner-link/account" target="_blank" rel="noopener noreferrer">契約・支払情報 →</a></div><p>'+esc(p.brief?.next_validation||"販売状況を同期してください。")+'</p><button type="button" data-tab="finance">顧客・契約・売上を見る</button><details><summary>商用運用・社内版・証跡</summary><p>一般販売は日程調整に限定。人工集計・実働管理・請求照合は対象外です。</p><a href="/products/partner-link/legal.html" target="_blank" rel="noopener noreferrer">販売条件・利用規約</a><p><a href="/experiments/tobita-partner-schedule/app.html" target="_blank" rel="noopener noreferrer">社内版を開く（既存運用）</a></p><p>本番公開と初回実契約の成立は別に管理します。</p></details>'+businessRemovalButton(null,p)+'</article>';
 }
 function implementedProductsPanel(){
   return orxeliaTrialProposals.filter(isPartnerLinkImplemented).map(partnerLinkProductPanel).join('');
@@ -216,7 +228,7 @@ function canApproveDevelopment(proposal){
 function orxeliaReleaseOverview(p){
  if(isCommercialOpen(p)){
   const release=p.brief.kumirato_release_review;
-  return `<details class="sales-review-details"><summary>本番販売・稼働記録</summary><p>販売受付中・初回契約待ち（実契約は管理画面で確認）</p><p>本番公開版：${esc(release.production_commit||"未記録")}<br>Stripe・受付関数：${esc(release.sales_intake||"未記録")}</p><ul>${(Array.isArray(release.verification)?release.verification:[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p>未確認：初回本番契約・法務専門家の最終確認</p><p>復旧：${esc(release.recovery||"未記録")}</p></details>`;
+  return `<details class="sales-review-details"><summary>本番販売・稼働記録</summary><p>販売受付中・初回契約待ち（実契約は管理画面で確認）</p><p>販売前審査：承認済み<br>本番公開版：${esc(release.production_commit||"未記録")}<br>受付関数：${release.function_version ? "v"+esc(release.function_version) : "未記録"}</p><ul>${(Array.isArray(release.verification)?release.verification:[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p>未確認：初回本番契約・法務専門家の最終確認</p><p>復旧：${esc(release.recovery||"未記録")}</p></details>`;
  }
  {
   const b=p.brief||{}, t=p.test_report||{}, stripe=b.stripe_registration||{};
@@ -2180,7 +2192,8 @@ document.addEventListener("submit",async event=>{
           request('/rest/v1/orxelia_proposals?select=id,title,display_name,status,brief&brief->>dashboard_deleted_at=not.is.null&order=updated_at.desc&limit=1000')
         ]);if(session?.user.id!==owner)return;orxeliaTrialProposals=active;orxeliaArchivedProposals=archived;launchReviewByProposal.clear();
         await refreshLaunchReviews(active.filter(p=>p.status==="awaiting_final_approval").map(p=>p.id)).catch(error=>console.warn("販売審査の同期に失敗:",error.message));
-        if(session?.user.id!==owner)return;proposalSyncState="ready";proposalSyncNotice();
+        kumiratoMonitorRows=await request("/rest/v1/rpc/orxelia_kumirato_monitor_status",{method:"POST",body:"{}"}).catch(()=>[]);
+        if(session?.user.id!==owner){kumiratoMonitorRows=[];return;}proposalSyncState="ready";proposalSyncNotice();
       }catch(e){console.warn("Additional proposal sync failed:",e.message);proposalSyncState="failed";proposalSyncNotice();}
       syncStep = "開発レポートの取得";
       const pipelineRows = await request('/rest/v1/orxelia_pipeline?select=report_date,project,phase,deliverables&order=report_date.desc&limit=30');
