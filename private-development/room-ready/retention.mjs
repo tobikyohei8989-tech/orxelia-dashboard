@@ -17,20 +17,27 @@ let completed=0
 for(const job of jobs){
  try{
   const f=job.facility_id,sub=job.subscription_id
+  if(!(Date.parse(job.confirmed_at)<=Date.parse(cutoff))||job.completed_at!=null)continue
   if(!/^sub_[a-zA-Z0-9]+$/.test(sub))throw Error()
   const s=await stripe('subscriptions/'+sub)
   const customer=s.customer
   if(s.id!==sub||!s.livemode||s.status!=='canceled'||s.metadata?.facility_id!==f||
      s.metadata.app_id!=='room-ready'||!/^cus_[a-zA-Z0-9]+$/.test(customer))throw Error()
-  if(!job.started_at){
+  // started_at records progress only. Never reuse authorization across pages.
+  async function confirmCancellation(){
    const list=await stripe('subscriptions?status=all&limit=100&customer='+customer)
-   if(list.has_more||!list.data.some(x=>x.id===sub)||list.data.some(x=>!['canceled','incomplete_expired'].includes(x.status)))throw Error()
+   if(list.has_more!==false||!Array.isArray(list.data)||
+      !list.data.some(x=>x.id===sub&&x.status==='canceled')||
+      list.data.some(x=>x.customer!==customer||x.livemode!==true||
+       !['canceled','incomplete_expired'].includes(x.status)))throw Error('unsafe subscription state')
   }
   for(let i=0;i<100;i++){
+   await confirmCancellation() // RPC can finalize and delete room records.
    const page=await db('rest/v1/rpc/rr_purge_page',{f,sub,customer})
    if(page===null)break
    if(!Array.isArray(page)||page.some(p=>!p.startsWith(f+'/')||p.includes('..')))throw Error()
    if(!page.length){completed++;break}
+   await confirmCancellation()
    await db('storage/v1/object/room-ready-photos',{prefixes:page},'DELETE')
    if(i===99)throw Error()
   }

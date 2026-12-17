@@ -1,0 +1,27 @@
+name: ROOM READY manual read-only preflight
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: private-development/room-ready
+      - name: Check configuration without printing values
+        working-directory: private-development/room-ready
+        env:
+          DB: ${{ secrets.RR_SERVICE_ROLE_KEY }}
+          RET: ${{ secrets.RR_STRIPE_SECRET_KEY }}
+          MON: ${{ secrets.RR_PRICE_READ_KEY }}
+          # Only comparison results reach the log. Actions equality ignores case.
+          STOP_RET: ${{ vars.RR_RETENTION_ENABLED == 'false' }}
+          STOP_MON: ${{ vars.RR_SALES_HEALTH_ENABLED == 'false' }}
+          PRODUCT_MATCH: ${{ vars.RR_PRODUCT_ID == 'prod_VpIHaZjMQZ2oU5' }}
+          PRICE_MATCH: ${{ vars.RR_PRICE_ID == 'price_1UndhBIcxIrtGLMuQpPtdw4Y' }}
+          LP_MATCH: ${{ vars.RR_LP_MD5 == '6ef3d3b67e2aa69536d3eec3618bbf95' }}
+        run: python3 -I preflight.py
