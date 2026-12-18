@@ -7,7 +7,7 @@ from pathlib import Path
 
 PRICE = 'price_1UndhBIcxIrtGLMuQpPtdw4Y'
 PRODUCT = 'prod_VpIHaZjMQZ2oU5'
-DIGEST = '6ef3d3b67e2aa69536d3eec3618bbf95'
+DIGEST = 'e33c6aa098627c4a27750b5b633865bf'
 
 
 def get(key, path):
@@ -53,7 +53,7 @@ def main():
         'product': lambda: os.environ['PRODUCT_MATCH'] == 'true',
         'price': lambda: os.environ['PRICE_MATCH'] == 'true',
         'LP': lambda: os.environ['LP_MATCH'] == 'true' and
-        hashlib.md5(Path('sales.html').read_bytes()).hexdigest() == DIGEST,
+        hashlib.md5(get('DB', '/rest/v1/orxelia_proposals?id=eq.151dd7e9-c84e-4e36-9b15-4c5e8a4bf0b0&select=lp:brief-%3E%3Eproduct_page_html')[0]['lp'].encode()).hexdigest() == DIGEST,
         'database': lambda: get('DB', '/rest/v1/rr_retention?select=completed_at&limit=0') == [],
         'retention read': retention,
         'price read': monitor,
