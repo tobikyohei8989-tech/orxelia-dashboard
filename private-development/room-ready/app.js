@@ -280,7 +280,7 @@ async function showPhoto(item){
   if(!token||!paid)return
   $('copyPhoto').textContent='確認用リンクをコピー'
   $('copyPhoto').onclick=async()=>{
-    await navigator.clipboard.writeText(location.origin+'/#photo='+item.id)
+    await navigator.clipboard.writeText(new URL('/products/room-ready/app/#photo='+encodeURIComponent(item.id),location.origin).href)
     $('copyPhoto').textContent='コピーしました'
   }
   if(photoURL)URL.revokeObjectURL(photoURL)

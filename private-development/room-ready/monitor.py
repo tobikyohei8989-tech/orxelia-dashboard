@@ -9,7 +9,7 @@ def get(url,**kwargs):
     except HTTPError as err: response=err
     return response.code,response.read()
 def check():
-    url='https://phenomenal-basbousa-1200eb.netlify.app/products/room-ready/'
+    url='https://room-ready-orxelia.netlify.app/products/room-ready/'
     code,html=get(url)
     checks={'http':code==200,'digest':hashlib.md5(html).hexdigest()==os.environ['LP_MD5']}
     code,_=get('https://yzlxcfncdtojajlhihap.supabase.co/functions/v1/rr-checkout',method='POST')
