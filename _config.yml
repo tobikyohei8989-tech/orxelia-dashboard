@@ -1,0 +1,23 @@
+# GitHub Pages legacy branch build. Keep default dependency exclusions.
+exclude:
+  - private-development/room-ready
+  - templates/sales/saas/stripe.ts
+  - .github/workflows/room-ready-preflight.yml
+  - .github/workflows/room-ready-retention.yml
+  - .github/workflows/room-ready-sales-health.yml
+  - supabase/migrations/20261217000300_room_ready_private_facilities.sql
+  - supabase/migrations/20261217000400_room_ready_billing_accounts.sql
+  - supabase/migrations/20261218000000_rr_entitlements.sql
+  - docs/room-ready-entitlement.log
+  - docs/room-ready-iphone-cleanup.log
+  - docs/room-ready-isolation-test.log
+  - docs/room-ready-preflight.md
+  - docs/room-ready-release-verification.md
+  - node_modules
+  - vendor/bundle
+  - vendor/cache
+  - vendor/gems
+  - vendor/ruby
+  - Gemfile
+  - Gemfile.lock
+  - supabase/migrations/20261218000100_rr_retention.sql
