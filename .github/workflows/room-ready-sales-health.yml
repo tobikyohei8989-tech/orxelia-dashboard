@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: rr-sales-health
+  cancel-in-progress: false
 jobs:
   check:
     if: github.ref == 'refs/heads/main' && vars.RR_SALES_HEALTH_ENABLED == 'true'
@@ -12,9 +15,32 @@ jobs:
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@v4
-      - run: python3 private-development/room-ready/monitor.py
+      - id: probe
+        run: python3 private-development/room-ready/monitor.py
         env:
           PRICE_READ_KEY: ${{ secrets.RR_PRICE_READ_KEY }}
           LP_MD5: ${{ vars.RR_LP_MD5 }}
           PRICE_ID: ${{ vars.RR_PRICE_ID }}
           PRODUCT_ID: ${{ vars.RR_PRODUCT_ID }}
+      - name: Notify ROOM READY failure
+        if: failure() && steps.probe.outcome == 'failure'
+        env:
+          ORXELIA_SMTP_USER: ${{ vars.ORXELIA_SMTP_USER }}
+          ORXELIA_SMTP_APP_PASSWORD: ${{ secrets.ORXELIA_SMTP_APP_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os, ssl, smtplib
+          from email.message import EmailMessage
+          msg = EmailMessage()
+          msg['From'] = os.environ['ORXELIA_SMTP_USER']
+          msg['To'] = 'orxelia.office@gmail.com'
+          msg['Subject'] = '【監視異常】ROOM READY'
+          url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          msg.set_content(f"ROOM READY の監視に失敗しました。LP・MD5・匿名拒否・税込月額の検査結果を確認してください。\n{url}")
+          try:
+              with smtplib.SMTP_SSL('smtp.gmail.com', 465, context=ssl.create_default_context(), timeout=12) as smtp:
+                  smtp.login(msg['From'], os.environ['ORXELIA_SMTP_APP_PASSWORD'])
+                  smtp.send_message(msg)
+          except Exception:
+              raise SystemExit('ROOM READY SMTP failure') from None
+          PY
