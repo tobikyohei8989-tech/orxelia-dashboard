@@ -23,5 +23,5 @@ jobs:
           STOP_MON: ${{ vars.RR_SALES_HEALTH_ENABLED == 'false' }}
           PRODUCT_MATCH: ${{ vars.RR_PRODUCT_ID == 'prod_VpIHaZjMQZ2oU5' }}
           PRICE_MATCH: ${{ vars.RR_PRICE_ID == 'price_1UndhBIcxIrtGLMuQpPtdw4Y' }}
-          LP_MATCH: ${{ vars.RR_LP_MD5 == 'e33c6aa098627c4a27750b5b633865bf' }}
+          LP_MATCH: ${{ vars.RR_LP_MD5 == '3b067143a1a87f967648e8234f3fcd0b' }}
         run: python3 -I preflight.py

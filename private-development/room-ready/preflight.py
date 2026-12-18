@@ -7,7 +7,7 @@ from pathlib import Path
 
 PRICE = 'price_1UndhBIcxIrtGLMuQpPtdw4Y'
 PRODUCT = 'prod_VpIHaZjMQZ2oU5'
-DIGEST = 'e33c6aa098627c4a27750b5b633865bf'
+DIGEST = '3b067143a1a87f967648e8234f3fcd0b'
 
 
 def get(key, path):
