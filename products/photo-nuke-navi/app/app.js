@@ -161,10 +161,31 @@ async function enter() {
   const path = new URL(location.href).searchParams.get("photo");
   if (path && /^[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/.test(path)) await viewPhoto(path);
 }
+const signupMode = new URL(location.href).searchParams.get("mode") === "signup" && !checkoutReturn();
+if (signupMode) {
+  $("heading").textContent = "新規申込";
+  $("guide").hidden = false;
+  $("hint").textContent = "確認メールを受け取れるアドレスを入力し、今後のログインに使うパスワードを設定してください。";
+  $("password-label").textContent = "新しいパスワードを設定";
+  $("login").elements.password.autocomplete = "new-password";
+  $("continue").textContent = "確認メールを送る";
+  $("switch-mode").href = "./";
+  $("switch-mode").textContent = "登録済みの方はログイン";
+}
 $("login").addEventListener("submit", event => {
   event.preventDefault();
   run(async () => {
     const input = Object.fromEntries(new FormData(event.currentTarget));
+    if (signupMode) {
+      await api("/auth/v1/signup", "POST", JSON.stringify(input));
+      $("login").reset();
+      $("heading").textContent = "確認メールをご確認ください";
+      $("guide").hidden = true;
+      $("hint").textContent = "メール内のリンクを開いたら、この画面に戻り、設定したパスワードでログインしてください。ログイン後に提供条件を確認し、お支払いに進みます。";
+      $("login").querySelectorAll("label,button").forEach(el => el.hidden = true);
+      $("switch-mode").textContent = "メール確認後、ログインへ →";
+      return;
+    }
     const auth = await (await api("/auth/v1/token?grant_type=password", "POST", JSON.stringify(input))).json();
     token = auth.access_token;
     sessionStorage.setItem(sessionKey,token);
@@ -206,12 +227,7 @@ window.addEventListener("pagehide",() => { stopCamera(); closePhoto(); });
 const billingEndpoint = "/functions/v1/photo-nuke-navi-billing?product=photo-check-v5";
 const billingMessage = text => { $("billing-message").textContent = text; };
 
-$("signup").onclick = () => run(async () => {
-  if (!$("login").reportValidity()) return;
-  const input = Object.fromEntries(new FormData($("login")));
-  await api("/auth/v1/signup", "POST", JSON.stringify(input));
-  message("確認メールを開いて登録を完了し、この画面からログインしてください。");
-});
+
 
 async function billing(action) {
   const response = await api(billingEndpoint, "POST", JSON.stringify({
