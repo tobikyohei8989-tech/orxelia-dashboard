@@ -113,15 +113,15 @@ function internalProductDraft(proposal) {
  const fields = [['対象', proposal.brief?.target], ['課題', proposal.brief?.problem], ['試作品で確認する内容', proposal.brief?.solution]];
  const sections = fields.filter(([, value]) => typeof value === 'string' && value.trim())
   .map(([label,value]) => '<section><h2>'+label+'</h2><p>'+escape(value)+'</p></section>').join('');
- return '<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>body{margin:0;background:#f1f5f9;color:#14253a;font:18px/1.65 system-ui,sans-serif}main,footer{max-width:48rem;margin:auto;padding:1.5rem;overflow-wrap:anywhere}section{background:white;padding:1rem;margin:1rem 0;border-radius:12px}h1,h2,p{margin:0 0 .5em}</style></head><body><main><p>販売審査前の商品ページ案・社内確認用</p><h1>'+title+'</h1>'+sections+'<section><h2>確認方法</h2><p>ダッシュボードの非公開試作品で主要な操作を確認してください。価格、提供条件、問い合わせ方法は販売審査で確認します。</p></section></main><footer>ORXELIA</footer></body></html>';
+ return `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{background:#f3f7f8;color:#122e39;font:16px/1.8 system-ui;max-width:920px;margin:auto;padding:5%}section,article{background:white;padding:24px;margin:20px 0;border-radius:16px}a{color:#00685b}h1{font-size:clamp(28px,6vw,52px)}</style>ORXELIA ／ 販売審査前の商品ページ案<h1>${title}</h1><a href="#price">料金・提供条件を確認 ↓</a>${sections}<article><h2>試作品の確認手順</h2><ol><li>管理画面で非公開の試作品を開く</li><li>想定する業務をサンプルで試す</li><li>結果が業務の課題を解消するか確認する</li></ol></article><article id="price"><h2>料金・提供条件</h2>料金、解約条件、データ保存期間は審査前のため未確定です。</article><details><summary>よくある質問　今すぐ申し込めますか？</summary>この案では申込を受け付けていません。</details></html>`;
 }
 
 async function buildProductPage(proposal, prototype) {
  if (proposal.error_message?.includes('Product page draft:')) return internalProductDraft(proposal);
  const instructions = [
   'Create a complete standalone Japanese product landing page draft for internal review.',
-  'Use Partner Link as the structural model: hero with target and value, three-step workflow, features, pricing and comparison, prototype guidance, FAQ and support/legal notes.',
-  'Adapt the section order and copy to this product. Omit unsupported claims. Explain unresolved pricing and legal decisions in complete Japanese sentences. Never use [PENDING], TODO, blank sections or placeholder headings. Use normal vertical page scrolling without fixed-height containers or clipped sections. End with a visible footer and closing body and html tags.',
+  'Use KUMIRATO (Partner Link) as the structural model: hero with target and value, three-step workflow, features, pricing and comparison, prototype guidance, FAQ and support/legal notes.',
+  'Require responsive Japanese styling, an illustrated sample clearly marked 画面例, three distinct numbered steps, pricing, cancellation and data retention terms, FAQ and visible internal navigation to pricing. Mark unknown terms 未確定. Adapt the section order and copy to this product. Omit unsupported claims. Explain unresolved pricing and legal decisions in complete Japanese sentences. Never use [PENDING], TODO, blank sections or placeholder headings. Use normal vertical page scrolling without fixed-height containers or clipped sections. End with a visible footer and closing body and html tags.',
   'Show a non-interactive product walkthrough; the real private demo is available separately in the dashboard.',
   'Do not include checkout, live inquiry forms, external URLs or scripts. Clearly label 販売審査前の商品ページ案.',
   'Business: '+brief(proposal),
