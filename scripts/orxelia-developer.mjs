@@ -179,11 +179,15 @@ async function develop() {
  if (!selected) { console.log('No verified development job; skipping'); return; }
  const {job, pipeline, match} = selected;
  const initialReview = selected.source.adoption_review_id;
+ const initialLicense = JSON.stringify(selected.source.brief?.license_request);
  const check = async () => {
    const refreshed = await requireProposal(job);
    // Recheck at every save, including the PATCH after the review lookup.
    if ((refreshed.adoption_review_id ?? null) !== (initialReview ?? null)) {
      throw new JobHeld('review_id_changed');
+   }
+   if (JSON.stringify(refreshed.brief?.license_request) !== initialLicense) {
+     throw new JobHeld('license_policy_changed');
    }
    return refreshed;
  };

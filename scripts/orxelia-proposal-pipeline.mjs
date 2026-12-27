@@ -362,15 +362,15 @@ try{
    const items=existing.filter(item=>!legacyPlanningItems.has(item));
    if(!existing.length) items.push('対応端末の実機操作と申込から利用開始までの試験','必要な法務・個人情報保護・認証権限の確認','決済テスト環境・解約・問い合わせ対応の確認');
    let phase3Review;
-   if(proposal.adoption_review_id){
+   if(proposal.adoption_review_id || brief.sales_phase3 || review.phase3){
     const draft=proposal.test_report?.passed===true && proposal.prototype_html
       ? await salesAssets(proposal,proposal.prototype_html,api) : null;
     const ready=draft?.status==='draft' && draft.prototype_sha256===brief.sales_phase3?.prototype_sha256
       && draft.review_id===brief.sales_phase3?.review_id && draft.name===brief.sales_phase3?.name;
-    const preview=ready ? reviewCatalog(draft,process.env.ORXELIA_PHASE3_REVIEWED_TEST_JSON) : null;
-    phase3Review=preview ? {status:'test_preview',...preview} : {status:'held',checkoutEnabled:false};
+    const preview=ready ? reviewCatalog(draft,process.env.ORXELIA_PHASE3_REVIEWED_TEST_JSON,brief.sales_phase3) : null;
+    phase3Review=preview ? {status:'test_preview',checkoutEnabled:false,...preview} : {status:'held',checkoutEnabled:false};
     const prefix='共通販売基盤（Phase 3）';
-    const task=prefix+(preview?' テスト用設定を照合済み。申込・解約・返金の通し試験が必要':ready?' 商品別の税込月額・利用枠・規約とテスト価格を照合する':' 採択・開発承認と最新試作品を再確認する');
+    const task=prefix+(preview?' テスト用設定を照合済み。申込・解約・返金の通し試験が必要':ready?' 商品別の税込月額または買い切り価格・利用権・規約とテスト価格を照合する':' 採択・開発承認と最新試作品を再確認する');
     for(let i=items.length-1;i>=0;i--) if(typeof items[i]==='string'&&items[i].startsWith(prefix))items.splice(i,1);
     items.push(task);
    }

@@ -185,3 +185,27 @@ test('LOCK02 stale workers exit cleanly on claim, retry or failure PATCH',async(
     assert.deepEqual(patches,expected);
   }
 });
+
+test('LIC01 developer includes the per-product policy and refuses incomplete requests',async()=>{
+  for(const request of [undefined,{mode:'one_time',guestBinding:true},{mode:'one_time'}]){
+    const f=fixture();
+    f.rows[0]={...approved,brief:{license_request:request}};
+    await f.develop();
+    const draft=f.asset().phase3;
+    assert.equal(draft.checkoutEnabled,false);
+    if(request && request.guestBinding===undefined){
+      assert.equal(draft.status,'held');
+      continue;
+    }
+    assert.equal(draft.stripeMode,'test');
+    assert.equal(draft.license.appId,'app-'+approved.id);
+    assert.equal(draft.license.mode,request?.mode??'subscription');
+    assert.equal(draft.license.guestBinding,request?.guestBinding??false);
+    assert.equal(draft.license.accessRequired,true);
+  }
+});
+test('LIC02 change of policy during adoption lookup aborts delivery',async()=>{
+  const f=fixture({duringReview:p=>{p.brief={license_request:{mode:'one_time',guestBinding:true}}}});
+  await assert.rejects(f.develop(),e=>e instanceof f.JobHeld&&e.message==='license_policy_changed');
+  noDelivery(f);
+});
