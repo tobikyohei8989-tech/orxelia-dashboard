@@ -15,13 +15,23 @@ async function run(){
  if not exists(select from pg_roles where rolname='authenticated') then create role authenticated; end if;
  if not exists(select from pg_roles where rolname='service_role') then create role service_role; end if;
  end$$;
- create table public.orxelia_proposals(id uuid primary key default gen_random_uuid(),owner_id uuid not null,title text not null,status text not null,design_status text not null,brief jsonb not null,created_at timestamptz default now());
+ create table public.orxelia_proposals(id uuid primary key default gen_random_uuid(),owner_id uuid not null,title text not null check(char_length(title) between 1 and 180),prototype_revision_number int not null default 1,prototype_html text,test_report jsonb,status text not null,design_status text not null,brief jsonb not null,created_at timestamptz default now());
+ create table public.orxelia_development_jobs(owner_id uuid not null,report_date date not null,project text not null,
+ status text not null default 'queued',created_at timestamptz not null default now(),updated_at timestamptz not null default now(),
+ primary key(owner_id,report_date));
+ insert into public.orxelia_development_jobs(owner_id,report_date,project,status)
+ values(gen_random_uuid(),date '2026-01-01','legacy fixture','completed');
+ create table public.orxelia_important_events(owner_id uuid,proposal_id uuid,event_type text,event_key text unique,title text);
  grant select,insert on public.orxelia_proposals to service_role;`);
+ const legacy=await q('select * from public.orxelia_development_jobs');
  await q(read('database/changes/isolated_morning_review.sql'));
+ assert.deepEqual(await q('select * from public.orxelia_development_jobs'),[{...legacy[0],proposal_id:null}]);
+ console.log('legacy completed job unchanged, proposal_id NULL PASS');
  }
  const acl=await q("select rolname,has_function_privilege(rolname,'public.finalize_morning_review(uuid)','EXECUTE') ok from pg_roles where rolname in ('anon','authenticated','service_role')");
  console.log(acl);assert(acl.length===3&&acl.every(x=>x.ok===(x.rolname==='service_role')));
  await q(read('database/tests/morning.sql'));
+ await q(read('database/tests/morning-delivery.sql'));
  await q("begin");
  try{
  const [old]=await q(`insert into public.orxelia_proposals(owner_id,title,status,design_status,brief)

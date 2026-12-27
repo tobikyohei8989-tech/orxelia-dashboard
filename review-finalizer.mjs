@@ -11,7 +11,7 @@ export async function finalizeMorningReview(client, reviewId) {
     if (!data.proposal_id || data.criteria_version !== '2026-12-27.v1' ||
         data.threshold !== 80 || !Number.isInteger(data.score) ||
         data.score < 80 || data.score > 100) throw Error('Invalid adoption result');
-  } else if (!['rejected','on_hold','duplicate','incomplete','no_adoption'].includes(data.outcome) ||
+  } else if (!['rejected','on_hold','duplicate','incomplete','title_length_invalid','no_adoption'].includes(data.outcome) ||
              data.proposal_id != null) {
     throw Error('Invalid review result');
   }

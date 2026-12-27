@@ -1,5 +1,41 @@
--- Isolated PostgreSQL 17 only. Requires existing proposals and Supabase roles.
+-- Isolated PostgreSQL 17 only. Requires proposals, development jobs, important events and Supabase roles.
 begin;
+-- Existing jobs stay unlinked. A title or a date cannot establish identity.
+alter table public.orxelia_development_jobs add column proposal_id uuid
+ references public.orxelia_proposals(id);
+create index orxelia_development_jobs_proposal_idx
+ on public.orxelia_development_jobs(proposal_id) where proposal_id is not null;
+
+-- Keep the existing event keys and precedence. Skip archived or rejected rows
+-- before any prototype, test or approval branch can enqueue a notification.
+create or replace function public.orxelia_capture_important_event() returns trigger
+language plpgsql security definer set search_path=pg_catalog as $$
+declare kind text; k text;
+begin
+ if new.status='rejected' or new.brief->>'dashboard_deleted_at' is not null then
+   return new;
+ end if;
+ if tg_op='INSERT' then
+   if new.status in ('awaiting_first_approval','awaiting_final_approval') then kind:='approval'; end if;
+ elsif new.prototype_revision_number is distinct from old.prototype_revision_number
+   and new.prototype_html is distinct from old.prototype_html then kind:='prototype';
+ elsif (new.test_report->>'passed') is distinct from (old.test_report->>'passed')
+   and new.test_report ? 'passed' then kind:='test';
+ elsif new.status is distinct from old.status and new.status in ('awaiting_first_approval','awaiting_final_approval') then kind:='approval';
+ elsif new.status is distinct from old.status and new.status='awaiting_selection' then kind:='proposal';
+ end if;
+ if kind is not null then
+   k:=new.id::text||':'||kind||':'||coalesce(new.prototype_revision_number::text,'0')||':'||
+     coalesce(new.status,'')||':'||coalesce(new.test_report->>'passed','');
+   insert into public.orxelia_important_events(owner_id,proposal_id,event_type,event_key,title)
+    values(new.owner_id,new.id,kind,k,new.title) on conflict(event_key) do nothing;
+ end if;
+ return new;
+end $$;
+revoke execute on function public.orxelia_capture_important_event() from public,anon,authenticated;
+create or replace trigger orxelia_important_event_trigger after insert or update on public.orxelia_proposals
+ for each row execute function public.orxelia_capture_important_event();
+
 create function public.orxelia_review_title(t text) returns text
 language sql immutable strict set search_path = pg_catalog as $$
  select regexp_replace(lower(normalize(t,NFKC)), '[[:space:]・‐‑–—_()「」【】]+','','g')
@@ -15,7 +51,7 @@ create table public.orxelia_idea_reviews(
  score integer, score_breakdown jsonb, mandatory_checks jsonb,
  evidence jsonb, decision_reason text, brief jsonb not null default '{}',
  created_at timestamptz not null default clock_timestamp(),
- outcome text check(outcome in ('adopted','rejected','on_hold','duplicate','incomplete','no_adoption')),
+ outcome text check(outcome in ('adopted','rejected','on_hold','duplicate','incomplete','title_length_invalid','no_adoption')),
  finalized_at timestamptz,
  unique(owner_id,id),
  check ((outcome is null) = (finalized_at is null))
@@ -86,6 +122,8 @@ begin
      ('acquisition',12,20),('recurring_profit',12,20),('operability',10,15)) s(k,lo,hi);
    if r.decision <> 'adopted' then
      r.outcome:=r.decision;
+   elsif (char_length(btrim(r.title)) between 1 and 180 and char_length(r.title) <= 180) is not true then
+     r.outcome:='title_length_invalid';
    elsif (r.criteria_version='2026-12-27.v1' and r.threshold=80 and r.score between 80 and 100
      and valid_scores and r.candidate_id is not null and r.normalized_title<>''
      and jsonb_typeof(r.brief)='object' and jsonb_typeof(r.mandatory_checks)='object'
