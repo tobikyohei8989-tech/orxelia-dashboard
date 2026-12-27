@@ -120,19 +120,80 @@ const testHTML=async dir=>{
  }finally{await browser.close();}
  return result;
 };
-const visibleJobs=await rest('orxelia_development_jobs?select=owner_id,report_date,project,status,created_at&order=created_at.asc&limit=100');
-console.log('Development jobs visible via REST:',visibleJobs.length,'status counts:',JSON.stringify(visibleJobs.reduce((a,j)=>(a[j.status]=(a[j.status]||0)+1,a),{})));
-const rows=visibleJobs.filter(j=>j.status==='queued'||j.status==='running').slice(0,1);
-if(!rows.length){console.log('No queued jobs currently visible via REST; no development attempted.');process.exit(0)}
-const job=rows[0];const match='owner_id=eq.'+encodeURIComponent(job.owner_id)+'&report_date=eq.'+job.report_date;
-const pipelines=await rest('orxelia_pipeline?select=project,summary,phase&'+match);
-if(!['development_requested','development_running'].includes(pipelines[0]?.phase))throw new Error('Job not approved');
-const patch=async(table,data)=>rest(table+'?'+match,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(data)});
-await patch('orxelia_development_jobs',{status:'running',updated_at:new Date().toISOString()});
-await patch('orxelia_pipeline',{phase:'development_running',updated_at:new Date().toISOString()});
+// A legacy job must never be matched to a proposal by date or title alone.
+class JobHeld extends Error {}
+const eq = value => 'eq.' + encodeURIComponent(value);
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+async function requireProposal(job) {
+  let rows;
+  try {
+    rows = await rest('orxelia_proposals?select=id,owner_id,status&id=' + eq(job.proposal_id)
+      + '&owner_id=' + eq(job.owner_id) + '&limit=2');
+  } catch {
+    throw new JobHeld('Proposal lookup unavailable');
+  }
+  const row = Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
+  if (!row || row.id !== job.proposal_id || row.owner_id !== job.owner_id ||
+      typeof row.status !== 'string' || !row.status.trim()) {
+    throw new JobHeld('Proposal link not verified');
+  }
+  if (row.status === 'rejected') throw new JobHeld('Proposal rejected');
+}
+
+async function selectJob() {
+  let jobs;
+  try {
+    jobs = await rest('orxelia_development_jobs?select=owner_id,report_date,project,status,created_at,proposal_id'
+      + '&proposal_id=not.is.null&status=in.(queued,running)&order=created_at.asc&limit=100');
+  } catch (error) {
+    // Older schemas may not have the foreign key column yet.
+    if (/42703|PGRST204/.test(error.message) && /proposal_id/.test(error.message)) {
+      throw new JobHeld('Job schema lacks proposal_id');
+    }
+    throw error;
+  }
+  for (const job of jobs) {
+    if (!['queued','running'].includes(job.status) || !uuid.test(job.proposal_id) ||
+        !uuid.test(job.owner_id) || !job.report_date || !job.project) continue;
+    const match = 'owner_id=' + eq(job.owner_id) + '&report_date=' + eq(job.report_date)
+      + '&project=' + eq(job.project);
+    const pipelines = await rest('orxelia_pipeline?select=project,summary,phase&' + match + '&limit=2');
+    if (pipelines.length !== 1 || pipelines[0].project !== job.project ||
+        !['development_requested','development_running'].includes(pipelines[0].phase)) continue;
+    try {
+      await requireProposal(job);
+      return {job, pipeline:pipelines[0], match};
+    } catch (error) {
+      if (!(error instanceof JobHeld)) throw error;
+      console.warn('Skipping job:', error.message);
+    }
+  }
+}
+
+async function develop() {
+ const selected = await selectJob();
+ if (!selected) { console.log('No verified development job; skipping'); return; }
+ const {job, pipeline, match} = selected;
+ const check = () => requireProposal(job);
+ const patch = async (table, data) => {
+   const isJob = table === 'orxelia_development_jobs';
+   const filter = isJob
+     ? match + '&proposal_id=' + eq(job.proposal_id) + '&status=' + eq(job.status)
+     : match + '&phase=' + eq(pipeline.phase);
+   await check();
+   const changed = await rest(table + '?' + filter, {
+     method:'PATCH', headers:{Prefer:'return=representation'}, body:JSON.stringify(data)
+   });
+   if (!Array.isArray(changed) || changed.length !== 1) throw new JobHeld('Work item changed');
+   if (isJob) job.status = data.status;
+   else pipeline.phase = data.phase;
+ };
+ await patch('orxelia_development_jobs',{status:'running',updated_at:new Date().toISOString()});
+ await patch('orxelia_pipeline',{phase:'development_running',updated_at:new Date().toISOString()});
 const dir=path.resolve('build/orxelia-job');let last={passed:false,errors:['Not run']};let html='';let generationMethod='ai_generated';let designReview={status:'not_run'};let designRevision='not_run';let submissionQuality=null;
 try {
- const brief='Project: '+job.project+'\\nSummary: '+pipelines[0].summary;
+ const brief='Project: '+job.project+'\\nSummary: '+pipeline.summary;
  const designBrief=qualityBrief+'\nDesign direction: ORXELIA clean Japanese iPhone UI. White/light gray background, clear blue gradient KPI summary, large legible totals, rounded white record cards, status pills, bottom navigation (Home, Records, Add), generous tap targets, high contrast, accessible labels. Prioritize clarity over decoration. Keep all data handling and legal disclaimers functional; never invent approval or payment status. Responsive and dependency-free.';
  console.log('Design guidance enabled: ORXELIA mobile-first reference style.');
  let messages=[
@@ -159,15 +220,18 @@ try {
       {role:'system',content:'You are ORXELIA implementation engineer. Output ONLY complete self-contained HTML. Preserve all functional interactions, localStorage, input validation and legal notices. No network calls or dependencies.'},
       {role:'user',content:'Revise this app based on independent UI review. Preserve working features and prioritize readability.\\nPROJECT: '+brief+'\\nREVIEW:\\n'+designReview.feedback+'\\nORIGINAL HTML:\\n'+original}
      ]));
+     await check();
      await safeFile(revised,dir);
      const revisedTest=await testHTML(dir);
      if(revisedTest.passed){html=revised;last=revisedTest;designRevision='accepted_browser_test_passed';console.log('Design revision accepted after browser test')}
      else{designRevision='rejected_browser_test_failed';console.log('Design revision rejected:',JSON.stringify(revisedTest.errors));html=original}
-    }catch(e){designRevision='failed';console.log('Design revision failed:',String(e).slice(0,200));html=original}
+    }catch(e){if(e instanceof JobHeld)throw e;designRevision='failed';console.log('Design revision failed:',String(e).slice(0,200));html=original}
    }
   }
+  await check();
   await safeFile(html,dir);last=await testHTML(dir);
   if(last.passed){
+   await check();
    submissionQuality=await checkPrototypeQuality(html,{artifactDir:'build/prototype-quality/legacy-attempt-'+attempt});
    if(!submissionQuality.passed)last={...last,passed:false,errors:[...last.errors,...submissionQuality.errors]};
   }
@@ -188,8 +252,18 @@ try {
  await patch('orxelia_development_jobs',{status:last.passed?'completed':'failed',updated_at:new Date().toISOString()});
  if(!last.passed)process.exitCode=1;
 }catch(e){
+ if (e instanceof JobHeld) throw e;
  console.error(e);
  await patch('orxelia_development_jobs',{status:'failed',updated_at:new Date().toISOString()});
  await patch('orxelia_pipeline',{phase:'development_running',deliverables:[{type:'error',title:'自動開発失敗',status:'failed',description:String(e).slice(0,450)}],updated_at:new Date().toISOString()});
  process.exitCode=1;
+}
+
+}
+
+try {
+  await develop();
+} catch (error) {
+  if (!(error instanceof JobHeld)) throw error;
+  console.warn('Development held:', error.message);
 }

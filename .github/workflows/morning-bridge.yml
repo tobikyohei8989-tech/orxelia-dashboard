@@ -1,0 +1,30 @@
+name: Morning intake
+on:
+  workflow_dispatch:
+    inputs:
+      envelope:
+        description: Encrypted batch only
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: morning-intake
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.repository == 'tobikyohei8989-tech/orxelia-dashboard' && github.ref == 'refs/heads/main' && github.actor == 'tobikyohei8989-tech' && github.triggering_actor == github.actor
+    environment: morning-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify and submit
+        env:
+          BOX: ${{ inputs.envelope }}
+          MORNING_TASK_TOKEN: ${{ secrets.MORNING_TASK_TOKEN }}
+          MORNING_OWNER_ID: ${{ secrets.MORNING_OWNER_ID }}
+          MORNING_PRIVATE_KEY: ${{ secrets.MORNING_PRIVATE_KEY }}
+        run: node scripts/morning-bridge.mjs deliver

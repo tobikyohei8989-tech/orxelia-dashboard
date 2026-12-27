@@ -42,10 +42,29 @@ const empty = () => ({version:1, projects:[], ledger:[], decisions:[]});
 let data = empty();
 let orxeliaTrialProposals = [];
 let orxeliaArchivedProposals = [];
+let rejectedProposals = [];
+function clearProposalState(){
+  orxeliaTrialProposals=[];
+  orxeliaArchivedProposals=[];
+  rejectedProposals=[];
+  dashboardUpdates=[];
+  launchReviewByProposal.clear();
+  proposalSyncState="unloaded";
+  filter="すべて";
+}
+function isRejectedProposal(p){return p?.status==="rejected";}
+function rejectedPanel(){
+  const selector='<label>表示するシステム<select id="filter">'+
+    ["すべて",...types,"不採択"].map(t=>'<option'+(t==="不採択"?' selected':'')+'>'+esc(t)+'</option>').join("")+'</select></label>';
+  const body=proposalSyncState!=="ready" ? "<p>同期後に確認できます。</p>" :
+    rejectedProposals.map(p=>'<article><h3>'+esc(proposalDisplayName(p))+'</h3><p>不採択 · '+
+      esc(String(p.updated_at||"").slice(0,10))+' 更新（UTC）</p></article>').join("") || "<p>不採択の登録はありません。</p>";
+  return heading("システム一覧") + selector + panel(body);
+}
 let proposalSyncState='unloaded';
 let renderedTab=null;
 function proposalSyncNotice(){const el=document.getElementById('proposal-sync-notice');if(!el)return;el.hidden=proposalSyncState==='ready';el.textContent=proposalSyncState==='failed'?'案件の同期に失敗しました。前回取得した情報を保持しています。再読み込みしてください。':proposalSyncState==='loading'?'案件情報を読み込み中です…':'案件情報は未取得です。設定からログインして同期してください。';}
-function activeProjects(){return data.projects.filter(p=>!p.deletedAt&&!orxeliaArchivedProposals.some(c=>c.brief?.legacy_id===p.id||c.title===p.name));}
+function activeProjects(){return data.projects.filter(p=>!p.deletedAt&&!rejectedProposals.some(c=>c.legacy_id===p.id)&&!orxeliaArchivedProposals.some(c=>c.brief?.legacy_id===p.id||c.title===p.name));}
 
 let orxeliaRevisionDrafts = {};
 const orxeliaDraftKey = "orxelia-revision-drafts-v1";
@@ -523,8 +542,9 @@ function portfolioProgress(project, evidence, stage) {
 }
 
 function portfolio(activities) {
+  if(filter==="不採択")return rejectedPanel();
   const selected = activeProjects().filter(p => filter === "すべて" || p.type === filter).sort((a,b) => ({"高":0,"中":1,"低":2,"未設定":3}[a.priority] - {"高":0,"中":1,"低":2,"未設定":3}[b.priority]));
-  const filters = ["すべて",...types].map(t => '<option' + (t === filter ? ' selected' : '') + '>' + t + '</option>').join("");
+  const filters = ["すべて",...types,"不採択"].map(t => '<option' + (t === filter ? ' selected' : '') + '>' + t + '</option>').join("");
   const evidence = loadEvidence();
   const cloudByLegacy = new Map(orxeliaTrialProposals.filter(p=>p.brief?.legacy_id).map(p=>[p.brief.legacy_id,p]));
   const cloudByName = new Map(orxeliaTrialProposals.map(p=>[p.title,p]));
@@ -1207,21 +1227,22 @@ function openSection(title) {
 }
 
 function ideaReviewPanel(limit = dailyIdeas.length) {
-  return panel('<h3>新規事業の提案</h3><p>AI生成仮説・Web調査なし</p>' +
+  return panel('<h3>日次の調査履歴</h3><p>案件登録は正式審査で行います。ここでの保留・却下は端末上の記録です。</p>' +
     (dailyIdeas.length ? dailyIdeas.slice(0,limit).map((idea,index) => {
       const status = data.decisions.find(d => d.source === idea.source)?.status;
       return '<article><h4>' + esc(idea.name) + '</h4>' + badge(idea.day) +
-        badge(status === "決定済み" ? "採用" : status || "判断待ち") +
+        badge(status === "決定済み" ? "過去の端末記録あり" : status || "調査候補") +
         '<p>顧客と課題　' + esc(idea.customer) + '</p><p>商品と販売仮説　' + esc(idea.offer) +
         '</p><p>最初の販売検証　' + esc(idea.next) + '</p>' +
         (!status || status === "保留" ? '<div class="actions">' +
-          action("採用","ideaAdopt",index) + action("保留","ideaHold",index) +
+          action("保留","ideaHold",index) +
           action("却下","ideaReject",index) + '</div>' : '') + '</article>';
     }).join("") : '<p>新規提案はまだありません。</p>'));
 }
 
 function reviewIdea(idea, status) {
   if (!idea) throw Error("事業案が見つかりません。");
+  if(status==="決定済み" && String(idea.source||"").startsWith("AI事業案 ")) throw Error("正式審査が必要です。");
   const prior = data.decisions.find(d => d.source === idea.source);
   if (prior && prior.status !== "保留") throw Error("判断済みの事業案です。");
   if (prior?.status === status) return;
@@ -1504,11 +1525,11 @@ function restoreDetailPaths(root,paths){
 const orxeliaNoticeKey="orxelia-notification-snapshot-v1";
 let dashboardUpdates = [];
 function checkDashboardUpdates(){
-  if(proposalSyncState==="unloaded") dashboardUpdates=[];
+  if(proposalSyncState!=="ready") dashboardUpdates=[];
   if(proposalSyncState!=="ready") return;
   const archivedIds=new Set(orxeliaArchivedProposals.map(p=>p.id));
   const items=orxeliaTrialProposals
-    .filter(p=>!archivedIds.has(p.id)&&!p.brief?.dashboard_deleted_at)
+    .filter(p=>!isRejectedProposal(p)&&!archivedIds.has(p.id)&&!p.brief?.dashboard_deleted_at)
     .map(p=>({id:p.id,title:proposalDisplayName(p),status:p.status,version:p.prototype_revision_number||1,updated:p.updated_at||""}));
   const current=Object.fromEntries(items.map(p=>[p.id,p]));
   let previous=null;
@@ -1573,7 +1594,7 @@ function render() {
   renderedTab=tab;proposalSyncNotice();
   const updateDetailsOpen=$("dashboard-update-notice")?.querySelector("details")?.open||false;
   $("view").innerHTML = {
-    home, portfolio:() => portfolio(activities) + details("日次候補",daily()),
+    home, portfolio:() => portfolio(activities) + (filter==="不採択"?"":details("日次候補",daily())),
     verification:() => heading("承認・販売") + orxeliaTrialProposalPanel() + details("過去の経営判断",decisions()) + ideaReviewPanel() + existingResearchPanel() + details("検証記録・取り込み",verification()) + details("作業記録・タスク", (window.orxeliaSync?.dailyReportView()||"")+pendingDecisionSummary()+'<details id="execution-tasks" class="panel"><summary>実行タスク</summary>'+tasks()+'</details>'+details("作業進捗",progress())),
     finance:() => heading("収支・顧客管理") + businessRevenueOverview() + details("手動収支の入力・履歴",finance()) + details("営業・販売の記録",sales()),
     settings
@@ -1798,7 +1819,7 @@ document.addEventListener("click", event => {
     if (kind === "researchAdopt") reviewIdea(researchReviews[Number(value)],"決定済み");
     if (kind === "researchHold") reviewIdea(researchReviews[Number(value)],"保留");
     if (kind === "researchReject") reviewIdea(researchReviews[Number(value)],"却下");
-    if (kind === "ideaAdopt") reviewIdea(dailyIdeas[Number(value)],"決定済み");
+    if (kind === "ideaAdopt") throw Error("日次候補の登録は正式審査で行います。");
     if (kind === "ideaHold") reviewIdea(dailyIdeas[Number(value)],"保留");
     if (kind === "ideaReject") reviewIdea(dailyIdeas[Number(value)],"却下");
     if (kind === "retainQuoteProject") retainQuoteProject();
@@ -2019,7 +2040,27 @@ const sync = (() => {
     const target = document.getElementById("sync-status");
     if (target) target.textContent = text;
   }
+  async function loadProposalRows(owner){
+        const rejectedRows=async()=>{
+          const rows=[];
+          for(;;){
+            if(session?.user.id!==owner)return [];
+            const page=await request("/rest/v1/orxelia_proposals?select=id,title,display_name,status,updated_at,legacy_id:brief->>legacy_id&status=eq.rejected&brief->>dashboard_deleted_at=is.null&order=updated_at.desc,id.asc&limit=200&offset="+rows.length);
+            if(!page.length)return rows;
+            rows.push(...page);
+          }
+        };
+        const [active,archived,rejected]=await Promise.all([
+          request("/rest/v1/orxelia_proposals?select=id,title,display_name,status,canonical_repo_ref,approval_blocker:evidence_payload->>blocker,approval_price:evidence_payload->>price_jpy_monthly_tax_included_provisional,brief,created_at,updated_at,approved_at,design_status,design_html,design_review,prototype_html,test_report,sales_review,error_message,revision_number,revision_summary,revision_history,prototype_revision_number,prototype_revision_request,prototype_revision_history&status=neq.rejected&brief->>dashboard_deleted_at=is.null&order=created_at.desc&limit=1000"),
+          request('/rest/v1/orxelia_proposals?select=id,title,display_name,status,brief&brief->>dashboard_deleted_at=not.is.null&order=updated_at.desc&limit=1000'),
+          rejectedRows()
+        ]);if(session?.user.id!==owner)return false;
+        rejectedProposals=rejected.filter(isRejectedProposal);
+        orxeliaTrialProposals=active.filter(p=>!isRejectedProposal(p)&&!rejectedProposals.some(r=>r.id===p.id));orxeliaArchivedProposals=archived;launchReviewByProposal.clear();
+        return true;
+  }
   function setSession(result) {
+    if(session?.user?.id!==result.user?.id) clearProposalState();
     session = {...result,expires_at:result.expires_at || Date.now()/1000 + result.expires_in};
     localStorage.setItem(sessionKey,JSON.stringify(session));
   }
@@ -2230,11 +2271,8 @@ document.addEventListener("submit",async event=>{
       if (session?.user.id !== owner || $("editor").open) return;
       proposalSyncState="loading";proposalSyncNotice();
       try{
-        const [active,archived]=await Promise.all([
-          request("/rest/v1/orxelia_proposals?select=id,title,display_name,status,canonical_repo_ref,approval_blocker:evidence_payload->>blocker,approval_price:evidence_payload->>price_jpy_monthly_tax_included_provisional,brief,created_at,updated_at,approved_at,design_status,design_html,design_review,prototype_html,test_report,sales_review,error_message,revision_number,revision_summary,revision_history,prototype_revision_number,prototype_revision_request,prototype_revision_history&brief->>dashboard_deleted_at=is.null&order=created_at.desc&limit=1000"),
-          request('/rest/v1/orxelia_proposals?select=id,title,display_name,status,brief&brief->>dashboard_deleted_at=not.is.null&order=updated_at.desc&limit=1000')
-        ]);if(session?.user.id!==owner)return;orxeliaTrialProposals=active;orxeliaArchivedProposals=archived;launchReviewByProposal.clear();
-        await refreshLaunchReviews(active.filter(p=>p.status==="awaiting_final_approval").map(p=>p.id)).catch(error=>console.warn("販売審査の同期に失敗:",error.message));
+        if(!await loadProposalRows(owner))return;
+        await refreshLaunchReviews(orxeliaTrialProposals.filter(p=>p.status==="awaiting_final_approval").map(p=>p.id)).catch(error=>console.warn("販売審査の同期に失敗:",error.message));
         kumiratoMonitorRows=await request("/rest/v1/rpc/orxelia_kumirato_monitor_status",{method:"POST",body:"{}"}).catch(()=>[]);
         if(session?.user.id!==owner){kumiratoMonitorRows=[];return;}proposalSyncState="ready";proposalSyncNotice();
       }catch(e){console.warn("Additional proposal sync failed:",e.message);proposalSyncState="failed";proposalSyncNotice();}
@@ -2318,7 +2356,7 @@ document.addEventListener("submit",async event=>{
     dailyApprovalConflict=null;
     pipelineRecords=[];
     developmentJob=null;
-    orxeliaTrialProposals=[];orxeliaArchivedProposals=[];proposalSyncState="unloaded";
+    clearProposalState();
     message="ログインを解除しました。事業データを保存したアカウントでログインしてください。";
     render();
   });
@@ -2380,6 +2418,7 @@ document.addEventListener("submit",async event=>{
         const email = user.email;
         recoveryToken = null;
         session = null;
+        clearProposalState();
         localStorage.removeItem(sessionKey);
         status("パスワードを更新しました。同期に接続中…");
         render();
@@ -2498,7 +2537,9 @@ document.addEventListener("submit",async event=>{
       const updated={...existing,...result};
       orxeliaTrialProposals=orxeliaTrialProposals.filter(p=>p.id!==id);
       orxeliaArchivedProposals=orxeliaArchivedProposals.filter(p=>p.id!==id);
-      (removed?orxeliaArchivedProposals:orxeliaTrialProposals).push(updated);
+      rejectedProposals=rejectedProposals.filter(p=>p.id!==id);
+      if(!removed&&isRejectedProposal(updated))rejectedProposals.push({...updated,legacy_id:updated.brief?.legacy_id});
+      else (removed?orxeliaArchivedProposals:orxeliaTrialProposals).push(updated);
       return result;
     }finally{busy=false;}
   }
@@ -2510,7 +2551,7 @@ document.addEventListener("submit",async event=>{
     try{
       const row=await request("/rest/v1/rpc/orxelia_register_prompt_proposal",{method:"POST",body:JSON.stringify({p_prompt:prompt.trim()})});
       if(!row?.id)throw Error("登録結果を確認できませんでした。");
-      if(!orxeliaTrialProposals.some(p=>p.id===row.id))orxeliaTrialProposals.push(row);
+      if(!isRejectedProposal(row)&&!orxeliaTrialProposals.some(p=>p.id===row.id))orxeliaTrialProposals.push(row);
       return row;
     }catch(e){throw Error("案件を登録できませんでした。入力内容は保持されています。"+(e.apiError?.message||e.message));}
     finally{busy=false;}
