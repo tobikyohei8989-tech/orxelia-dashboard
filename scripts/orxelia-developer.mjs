@@ -178,7 +178,15 @@ async function develop() {
  const selected = await selectJob();
  if (!selected) { console.log('No verified development job; skipping'); return; }
  const {job, pipeline, match} = selected;
- const check = () => requireProposal(job);
+ const initialReview = selected.source.adoption_review_id;
+ const check = async () => {
+   const refreshed = await requireProposal(job);
+   // Recheck at every save, including the PATCH after the review lookup.
+   if ((refreshed.adoption_review_id ?? null) !== (initialReview ?? null)) {
+     throw new JobHeld('review_id_changed');
+   }
+   return refreshed;
+ };
  const patch = async (table, data) => {
    const isJob = table === 'orxelia_development_jobs';
    const filter = isJob
@@ -243,7 +251,11 @@ try {
   if(generationMethod==='verified_template_fallback')throw new Error('Offline template failed browser test: '+JSON.stringify(last.errors));
   messages=[...messages,{role:'assistant',content:html},{role:'user',content:'Fix these test failures, return entire corrected HTML: '+JSON.stringify(last.errors)}];
  }
- const draft=last.passed && selected.source.adoption_review_id ? await salesAssets(await check(),html,rest) : null;
+ let draft = null;
+ if (last.passed && initialReview) {
+   const refreshed = await check();
+   draft = await salesAssets(refreshed,html,rest);
+ }
  const deliverables=[
  {type:'prototype',title:!last.passed?'品質基準未達（未提出）':generationMethod==='ai_generated'?'AI生成試作品（非公開HTML）':'既存テンプレートによる動作試作（AI生成ではありません）',generationMethod,status:last.passed?'generated_tested':'quality_blocked',...(last.passed?{html}:{}),generatedAt:new Date().toISOString()},
  {type:'submission_quality',title:'提出前の画面・主要操作検証',status:submissionQuality?.passed?'passed':'failed',results:submissionQuality},

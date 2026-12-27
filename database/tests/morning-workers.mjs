@@ -36,13 +36,13 @@ const query=pipeline.match(/const rows=await api\('(orxelia_proposals[^']+status
 assert.equal((await api(query)).length,0);pass('D07');
 rows.push({status:'approved_for_development',id:'ok',updated_at:'now',brief:{}});
 assert.equal((await ctx.selectProposal()).id,'ok');
-await ctx.update('ok',{status:'developing'},'approved_for_development');
+await ctx.update('ok',{status:'developing'},'approved_for_development',rows[1].updated_at);
 assert.equal(rows[1].status,'developing');pass('D08');
 await ctx.syncStripeCatalogReadOnly();
 assert(!rejected.brief.stripe_registration&&rows[1].brief.stripe_registration);
 assert.equal(writes,2);pass('D09');
 rows[1].status='rejected';
-await assert.rejects(ctx.update('ok',{status:'development_ready'},'developing'),/Stage changed concurrently/);
+await assert.rejects(ctx.update('ok',{status:'development_ready'},'developing',rows[1].updated_at),/Stage changed concurrently/);
 assert.equal(rows[1].status,'rejected');assert.equal(writes,2);pass('D10');
 const id=crypto.randomUUID();
 const mock={rpc:async(name,args)=>{
