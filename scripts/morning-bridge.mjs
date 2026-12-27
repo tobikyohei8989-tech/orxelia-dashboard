@@ -1,4 +1,4 @@
-import {randomBytes,publicEncrypt,privateDecrypt,createCipheriv,createDecipheriv} from 'node:crypto'
+import {createPrivateKey,KeyObject,randomBytes,publicEncrypt,privateDecrypt,createCipheriv,createDecipheriv} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {submitMorningReview} from './submit-morning-review.mjs'
@@ -14,18 +14,44 @@ export function seal(value,publicKey){
   return box
 }
 
+// Only internal stage identifiers reach stderr. Never print exceptions, input or response bodies.
+class BridgeFailure extends Error {}
 export async function deliver(box,env,send=fetch){
+  let stage='ENVELOPE'
+  try {
+    return await receive(box,env,send,next=>{stage=next})
+  } catch {
+    throw new BridgeFailure(stage)
+  }
+}
+
+async function receive(box,env,send,stage){
   if(!box||box.length>64000||box.split('.').length!==4) throw Error('invalid envelope')
   const [wrapped,iv,payload,tag]=box.split('.').map(s=>Buffer.from(s,'base64url'))
   if(tag.length!==16||iv.length!==12) throw Error('invalid lengths')
-  const key=privateDecrypt({key:env.MORNING_PRIVATE_KEY,oaepHash:'sha256'},wrapped)
+  stage('KEY_MISSING')
+  const pem=env.MORNING_PRIVATE_KEY
+  if(!pem) throw Error()
+  stage('KEY_FORMAT')
+  const privateKey=pem instanceof KeyObject ? pem : createPrivateKey(pem)
+  if(privateKey.type!=='private'||privateKey.asymmetricKeyType!=='rsa') throw Error()
+  // Group all decryption and authentication failures together.
+  stage('DECRYPT')
+  const key=privateDecrypt({key:privateKey,oaepHash:'sha256'},wrapped)
   const d=createDecipheriv('aes-256-gcm',key,iv)
   d.setAuthTag(tag)
-  const {reviewDate,runId,items,complete,noCandidates}=JSON.parse(Buffer.concat([d.update(payload),d.final()]).toString())
-  if(reviewDate!==jst()||complete!==true||!Array.isArray(items)||noCandidates!==(items.length===0)||
-    !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(runId)||!env.MORNING_OWNER_ID) throw Error('invalid batch')
+  const plaintext=Buffer.concat([d.update(payload),d.final()])
+  stage('INPUT_JSON')
+  const {reviewDate,runId,items,complete,noCandidates}=JSON.parse(plaintext.toString())
+  stage('REVIEW_DATE')
+  if(reviewDate!==jst()) throw Error()
+  stage('INPUT')
+  if(complete!==true||!Array.isArray(items)||noCandidates!==(items.length===0)||
+    !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(runId)) throw Error('invalid batch')
+  stage('OWNER_MISSING')
+  if(!env.MORNING_OWNER_ID) throw Error()
   return submitMorningReview({endpoint:'https://yzlxcfncdtojajlhihap.supabase.co/functions/v1/morning-review',
-    token:env.MORNING_TASK_TOKEN,ownerId:env.MORNING_OWNER_ID,reviewDate,runId,items},send)
+    token:env.MORNING_TASK_TOKEN,ownerId:env.MORNING_OWNER_ID,reviewDate,runId,items},send,stage)
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   try{
@@ -35,5 +61,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
       await deliver(process.env.BOX,process.env)
       console.log('Review receipts verified')
     }else throw Error()
-  }catch{console.error('Morning bridge failed');process.exitCode=1}
+  }catch(error){
+    const code=error instanceof BridgeFailure ? error.message : 'CLI'
+    console.error('Morning bridge failed ['+code+']')
+    process.exitCode=1
+  }
 }
