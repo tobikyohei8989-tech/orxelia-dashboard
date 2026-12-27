@@ -1,0 +1,38 @@
+name: Morning read-only authentication check
+on: workflow_dispatch
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'tobikyohei8989-tech/orxelia-dashboard' && github.ref == 'refs/heads/main' && github.actor == 'tobikyohei8989-tech' && github.triggering_actor == github.actor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    environment: morning-production
+    steps:
+      - name: Validate empty requests only
+        env:
+          MORNING_TASK_TOKEN: ${{ secrets.MORNING_TASK_TOKEN }}
+          MORNING_OWNER_ID: ${{ secrets.MORNING_OWNER_ID }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          
+          async function smoke(token,owner,send=fetch){
+           assert(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(owner))
+           assert(token?.length>=32)
+           const root='https://yzlxcfncdtojajlhihap.supabase.co/functions/v1/'
+           for(const [path,bearer,status,message] of [
+             ['morning-review',null,401,'unauthorized'],
+             ['morning-review',token,403,'owner_mismatch'],
+             ['morning-review',token,400,'invalid_review'],
+             ['orxelia-push',null,401,'Unauthorized']
+           ]){
+             const headers={'content-type':'application/json'}
+             if(bearer)headers.authorization='Bearer '+bearer
+             const r=await send(root+path,{method:'POST',redirect:'error',headers,body:status===400?JSON.stringify({owner_id:owner}):'{}',signal:AbortSignal.timeout(8000)})
+             assert.equal(r.status,status)
+             assert((await r.json()).error===message)
+             console.log('PASS',path,status)
+           }
+          }
+          await smoke(process.env.MORNING_TASK_TOKEN,process.env.MORNING_OWNER_ID)
+          JS
