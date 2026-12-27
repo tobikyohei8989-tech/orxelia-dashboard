@@ -1,3 +1,4 @@
+import {salesAssets} from '../templates/sales/phase3.mjs';
 import {qualityBrief,checkPrototypeQuality} from './prototype-quality.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -128,7 +129,7 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 async function requireProposal(job) {
   let rows;
   try {
-    rows = await rest('orxelia_proposals?select=id,owner_id,status&id=' + eq(job.proposal_id)
+    rows = await rest('orxelia_proposals?select=id,owner_id,status,adoption_review_id,approved_at,title,brief&id=' + eq(job.proposal_id)
       + '&owner_id=' + eq(job.owner_id) + '&limit=2');
   } catch {
     throw new JobHeld('Proposal lookup unavailable');
@@ -139,6 +140,8 @@ async function requireProposal(job) {
     throw new JobHeld('Proposal link not verified');
   }
   if (row.status === 'rejected') throw new JobHeld('Proposal rejected');
+  if (row.brief?.dashboard_deleted_at != null) throw new JobHeld('Proposal archived');
+  return row;
 }
 
 async function selectJob() {
@@ -162,8 +165,8 @@ async function selectJob() {
     if (pipelines.length !== 1 || pipelines[0].project !== job.project ||
         !['development_requested','development_running'].includes(pipelines[0].phase)) continue;
     try {
-      await requireProposal(job);
-      return {job, pipeline:pipelines[0], match};
+      const source = await requireProposal(job);
+      return {job, pipeline:pipelines[0], match, source};
     } catch (error) {
       if (!(error instanceof JobHeld)) throw error;
       console.warn('Skipping job:', error.message);
@@ -240,12 +243,13 @@ try {
   if(generationMethod==='verified_template_fallback')throw new Error('Offline template failed browser test: '+JSON.stringify(last.errors));
   messages=[...messages,{role:'assistant',content:html},{role:'user',content:'Fix these test failures, return entire corrected HTML: '+JSON.stringify(last.errors)}];
  }
+ const draft=last.passed && selected.source.adoption_review_id ? await salesAssets(await check(),html,rest) : null;
  const deliverables=[
  {type:'prototype',title:!last.passed?'品質基準未達（未提出）':generationMethod==='ai_generated'?'AI生成試作品（非公開HTML）':'既存テンプレートによる動作試作（AI生成ではありません）',generationMethod,status:last.passed?'generated_tested':'quality_blocked',...(last.passed?{html}:{}),generatedAt:new Date().toISOString()},
  {type:'submission_quality',title:'提出前の画面・主要操作検証',status:submissionQuality?.passed?'passed':'failed',results:submissionQuality},
  {type:'functional_test',title:'ブラウザ自動スモークテスト',status:last.passed?'passed':'failed',results:last},
  {type:'design_review',title:'Geminiデザインレビュー・修正結果',status:designReview.status,feedback:designReview.feedback||null,revision:designRevision,reviewedAt:new Date().toISOString()},
- {type:'sales_assets',title:'販売ページ・決済・解約・法務',status:'not_started'}
+ {type:'sales_assets',title:'販売ページ・決済・解約・法務',status:draft?.status||'not_started',...(draft?{phase3:draft}:{})}
  ];
  await patch('orxelia_pipeline',{phase:last.passed?'development_ready':'development_running',deliverables,updated_at:new Date().toISOString()});
  console.log('Prototype result:',generationMethod,last.passed?'browser_test_passed':'browser_test_failed');

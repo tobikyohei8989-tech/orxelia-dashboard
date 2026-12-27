@@ -1,3 +1,4 @@
+import {salesAssets,reviewCatalog} from '../templates/sales/phase3.mjs';
 import {completeDevelopment} from './development-checkpoint.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 import {readFile} from "node:fs/promises";
@@ -293,7 +294,7 @@ try{
   await update(proposal.id,{status:'awaiting_first_approval',design_status:'ready',error_message:null,design_html:revised,design_review:review,revision_number:revision,revision_summary:summary,revision_request:null,revision_history:[...history,{revision,feedback,review,at:new Date().toISOString()}].slice(-30),prototype_html:trial.html,test_report:{design_preview:checked,submission_quality:designQuality,preapproval_trial:trial.report}},'revising');
   console.log('Revised design submitted for approval',proposal.id,revision);
  }else if(['approved_for_development','developing'].includes(proposal.status)){
-  if(proposal.status==='approved_for_development') await update(proposal.id,{status:'developing'},'approved_for_development');
+  if(proposal.status==='approved_for_development') proposal=await update(proposal.id,{status:'developing'},'approved_for_development',proposal.updated_at);
   claimedStage='developing';
   const {html:h,browser:t,quality:prototypeQuality,productPage}=await completeDevelopment({
    proposal,
@@ -301,17 +302,19 @@ try{
     const h=await generateHtml('You are ORXELIA engineer implementing the user-approved business. Produce ONLY complete standalone functional Japanese HTML, CSS and inline JS (no external dependencies or network). Mobile-first clear design inspired by this Gemini-reviewed visual mockup, preserve its visual hierarchy and make buttons actually work. Use localStorage, validated forms, list, delete confirmation, JSON backup and CSV export. Clearly label prototype, no real approval/contract or payment claims. Business: '+brief(proposal)+' DESIGN REVIEW: '+(proposal.design_review||'')+' DESIGN HTML: '+(proposal.design_html||'').slice(0,12000),16000,true);
     return {html:h,browser:await test(h,true),quality:latestQuality};
    },
-   save:checkpoint=>update(proposal.id,checkpoint,'developing'),
+   save:async checkpoint=>{proposal=await update(proposal.id,checkpoint,'developing',proposal.updated_at)},
    makeProductPage:html=>buildProductPage(proposal,html)
   });
   latestQuality=prototypeQuality;
   const passed=t.passed&&prototypeQuality?.passed===true;
-  await update(proposal.id,{status:passed?'development_ready':'failed',...(passed?{prototype_html:h,brief:{...proposal.brief,product_page_html:productPage}}:{}),test_report:{passed,details:t,submission_quality:latestQuality,scope:'Desktop/mobile screenshots and core record workflow verified; business-specific functions, real iOS, security and demand remain separate'},error_message:passed?null:'Browser smoke test failed'},'developing');
+  const phase3=passed ? await salesAssets(proposal,h,api) : null;
+  const resetPreview=proposal.sales_review?.phase3 ? {sales_review:{...proposal.sales_review,phase3:null}} : {};
+  await update(proposal.id,{...resetPreview,status:passed?'development_ready':'failed',...(passed?{prototype_html:h,brief:{...proposal.brief,product_page_html:productPage,sales_phase3:phase3}}:{}),test_report:{passed,details:t,submission_quality:latestQuality,scope:'Desktop/mobile screenshots and core record workflow verified; business-specific functions, real iOS, security and demand remain separate'},error_message:passed?null:'Browser smoke test failed'},'developing',proposal.updated_at);
   console.log('Prototype test',JSON.stringify(t));
  }else if(proposal.status==='prototype_revision_requested'){
   const feedback=(proposal.prototype_revision_request||'').trim();
   if(feedback.length<3)throw Error('Missing prototype feedback');
-  await update(proposal.id,{status:'prototype_revising'},'prototype_revision_requested');
+  proposal=await update(proposal.id,{status:'prototype_revising'},'prototype_revision_requested',proposal.updated_at);
   claimedStage='prototype_revising';
   const {html:h,browser:t,quality:prototypeQuality,productPage}=await completeDevelopment({
    proposal,
@@ -319,14 +322,16 @@ try{
     const h=await generateHtml('You are ORXELIA software engineer revising an already approved PRIVATE functional prototype. Fix the user-reported issue, preserve all other working functions, make iPhone input reliable. CRITICAL: do not rerender forms during typing, including Japanese IME composition. Use safe localStorage with try/catch fallback, no external URLs or dependencies. Output ONLY complete standalone Japanese HTML/CSS/inline JavaScript. Keep working add/list/delete/export/backup and input validation. No publication or payments. User feedback: '+feedback+' ORIGINAL APP: '+(proposal.prototype_html||'').slice(0,26000)+' BUSINESS: '+brief(proposal),16000,true,async html=>{const checked=await test(html,true);if(!checked.passed)throw Error('Revised prototype browser check failed '+JSON.stringify(checked));},proposal.prototype_html);
     return {html:h,browser:await test(h,true),quality:latestQuality};
    },
-   save:checkpoint=>update(proposal.id,checkpoint,'prototype_revising'),
+   save:async checkpoint=>{proposal=await update(proposal.id,checkpoint,'prototype_revising',proposal.updated_at)},
    makeProductPage:html=>buildProductPage(proposal,html)
   });
   latestQuality=prototypeQuality;
   const passed=t.passed&&prototypeQuality?.passed===true;
   const history=Array.isArray(proposal.prototype_revision_history)?proposal.prototype_revision_history:[];
   const version=(proposal.prototype_revision_number||1)+1;
-  await update(proposal.id,{status:passed?'development_ready':'failed',...(passed?{prototype_html:h,brief:{...proposal.brief,product_page_html:productPage}}:{}),prototype_revision_number:version,prototype_revision_request:null,prototype_revision_history:[...history,{version,feedback,passed,at:new Date().toISOString()}].slice(-30),test_report:{passed,details:t,submission_quality:latestQuality,scope:'Desktop/mobile screenshots and core record workflow verified; real iOS and business-specific functions remain separate'},error_message:passed?null:'Revised prototype browser smoke test failed'},'prototype_revising');
+  const phase3=passed ? await salesAssets(proposal,h,api) : null;
+  const resetPreview=proposal.sales_review?.phase3 ? {sales_review:{...proposal.sales_review,phase3:null}} : {};
+  await update(proposal.id,{...resetPreview,status:passed?'development_ready':'failed',...(passed?{prototype_html:h,brief:{...proposal.brief,product_page_html:productPage,sales_phase3:phase3}}:{}),prototype_revision_number:version,prototype_revision_request:null,prototype_revision_history:[...history,{version,feedback,passed,at:new Date().toISOString()}].slice(-30),test_report:{passed,details:t,submission_quality:latestQuality,scope:'Desktop/mobile screenshots and core record workflow verified; real iOS and business-specific functions remain separate'},error_message:passed?null:'Revised prototype browser smoke test failed'},'prototype_revising',proposal.updated_at);
   console.log('Prototype revision',proposal.id,version,'passed',passed);
 
  }else if(['sales_review_requested','awaiting_final_approval'].includes(proposal.status)){
@@ -339,12 +344,25 @@ try{
    const legacyPlanningItems=new Set(['Distribution channel evidence and low-cost acquisition experiment','CAC, retention, payback and stop conditions','customer demand and competitive advantage','pricing and margin verification']);
    const items=existing.filter(item=>!legacyPlanningItems.has(item));
    if(!existing.length) items.push('対応端末の実機操作と申込から利用開始までの試験','必要な法務・個人情報保護・認証権限の確認','決済テスト環境・解約・問い合わせ対応の確認');
+   let phase3Review;
+   if(proposal.adoption_review_id){
+    const draft=proposal.test_report?.passed===true && proposal.prototype_html
+      ? await salesAssets(proposal,proposal.prototype_html,api) : null;
+    const ready=draft?.status==='draft' && draft.prototype_sha256===brief.sales_phase3?.prototype_sha256
+      && draft.review_id===brief.sales_phase3?.review_id && draft.name===brief.sales_phase3?.name;
+    const preview=ready ? reviewCatalog(draft,process.env.ORXELIA_PHASE3_REVIEWED_TEST_JSON) : null;
+    phase3Review=preview ? {status:'test_preview',...preview} : {status:'held',checkoutEnabled:false};
+    const prefix='共通販売基盤（Phase 3）';
+    const task=prefix+(preview?' テスト用設定を照合済み。申込・解約・返金の通し試験が必要':ready?' 商品別の税込月額・利用枠・規約とテスト価格を照合する':' 採択・開発承認と最新試作品を再確認する');
+    for(let i=items.length-1;i>=0;i--) if(typeof items[i]==='string'&&items[i].startsWith(prefix))items.splice(i,1);
+    items.push(task);
+   }
    const adoptionEvidence={...review.adoption_evidence,...brief.adoption_evidence};
    for(const key of ['research_date','target','problem','references','competitive_position','pricing_hypothesis','distribution']){
     if(brief[key] && !adoptionEvidence[key]) adoptionEvidence[key]=brief[key];
    }
    await update(proposal.id,{status:'awaiting_final_approval',sales_review:{
-    ...review,basis_version:'1',recommendation:'needs_evidence',items,
+    ...review,phase3:phase3Review??null,basis_version:'1',recommendation:'needs_evidence',items,
     adoption_evidence:adoptionEvidence,
     post_launch_measurement:review.post_launch_measurement||'集客経路・獲得単価・有料転換率・継続率を公開後に測定',
     next_check:review.next_check||{owner:'ORXELIA運営',next:'採択資料で需要・競合・価格・販路を照合し、足りない確認と公開前テストを案件ごとに進める',due:'次回の定期検証で確認'},
@@ -354,6 +372,9 @@ try{
   }
  }
 } catch (error) {
+ if (error.message==='Stage changed concurrently') {
+   console.warn('Stale worker stopped without overwriting proposal'); process.exit(0);
+ }
  const message = String(error);
  console.error('Proposal stage failed', message.slice(0,350));
  const [current] = await api(idFilter(proposal.id)+'&select=status,test_report');
