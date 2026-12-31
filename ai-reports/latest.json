@@ -1,62 +1,7 @@
 {
   "format": "orxelia-auto-feed-v1",
-  "generatedAt": "2026-12-30T02:51:44.348058+00:00",
+  "generatedAt": "2026-12-31T02:52:10.974302+00:00",
   "reports": [
-    {
-      "format": "orxelia-research-v1",
-      "project": "見積もり催促・追客管理",
-      "researchedAt": "2026-11-30",
-      "findings": [
-        {
-          "type": "公開市場データ",
-          "summary": "提出済みの見積から対応日が来た案件を抽出する小規模事業者向けの追客台帳に関して、WEB検索を実行していないため、最新の市場規模や小規模事業者の利用率に関する統計データは未確認。確認すべき一次資料：中小企業庁が発行する小規模企業白書におけるITツール導入実態データ",
-          "source": "",
-          "status": "仮説"
-        },
-        {
-          "type": "競合実績・価格",
-          "summary": "見積もり催促・追客管理に特化した類似SFAや顧客管理ツールの正確なシェアや販売実績、競合の正確な価格帯は未確認。月額1,480円という価格が市場の許容範囲内であるかは検証されていない。確認すべき一次資料：主要な中小企業向けSFA・CRMツールの公式サイトにおける公開価格表",
-          "source": "",
-          "status": "仮説"
-        },
-        {
-          "type": "収益試算",
-          "summary": "販売実績や契約数が未確認のため売上予測は算出しません。仮に月額1,480円の価格仮説で10社が契約した場合の月商は14,800円（計算式：1,480円×10社）となりますが、これは実績ではなく検証前の試算です。",
-          "source": "",
-          "status": "仮説"
-        },
-        {
-          "type": "低コスト・一人運営",
-          "summary": "初期投資5万円以内・原則1人の運営を想定した場合、サーバー費用やドメイン費用などの固定費を最小限に抑え、開発から保守までを1人で行う体制をとる。外部への外注費や広告宣伝費をかけないことで、低い損益分岐点を維持する仮説。",
-          "source": "",
-          "status": "仮説"
-        },
-        {
-          "type": "法務・技術リスク",
-          "summary": "小規模事業者の顧客情報や見積データをクラウド上で保管・管理するにあたり、不正アクセスやデータ消失に対するセキュリティ対策、および利用規約やプライバシーポリシーの整備が必要となる。法律上の適合性については専門家による確認が未検証である点に留意する。",
-          "source": "",
-          "status": "仮説"
-        }
-      ],
-      "idea": {
-        "name": "IPA DX動向に基づく中小企業向けDX推進度セルフチェッカー",
-        "customer": "DXやIT投資の必要性を感じつつも何から手を付けてよいか分からない日本の中小企業の経営者および情報システム担当者",
-        "offer": "IPAの公開資料等の基準をベースに、自社の戦略・技術・人材のデジタル化推進度をブラウザ上で即座に自己診断し、改善優先度を提示するWebツール",
-        "next": "iPhone実機ブラウザで入力フォームと診断結果の簡易表示ロジックを実装し、3問以内の回答で結果画面が正しく描画されるかを検証する。成功条件は0.5秒以内の画面遷移、失敗条件はレイアウト崩れやエラー発生",
-        "distribution": "最初の顧客獲得は経営者向けコミュニティや無料相談窓口での直接案内。支払意思は詳細な全社課題レポート機能付きの有料プラン（月額980円）の事前登録数で測る。継続撤退基準は、試用開始から1週間以内の有料プラン移行率が1%未満の場合とする",
-        "advantage": "Googleスプレッドシートや無料Office Onlineの手動管理と比較し、設問に答えるだけで自動的にIPA基準の習熟度がスコア化され、外部共有用のPDFサマリーが1クリックで発行される点。成果指標は診断完了率80%以上",
-        "recurring": "仮価格は月額980円、変動費はサーバー維持費等で実質0円（限界利益率99%）。顧客獲得単価（CAC）の上限は5,000円とし、5ヶ月以内の回収を目指す",
-        "selection": "prototype",
-        "research": "価格・需要・採算は未確認であり仮説に基づく。競合としてkintone（スタンダードコース月額1,800円/1ユーザー※最低10ユーザーから、出典: https://kintone.cybozu.co.jp/price/）が存在するが、最低利用人数や初期設定のハードルが高い中小企業に対し、本案はより簡易な自己診断に特化している。無料代替としてGoogleスプレッドシート（https://workspace.google.com/intl/ja/products/sheets/）やMicrosoft 365 Online（https://www.microsoft.com/ja-jp/microsoft-365/free-office-online-for-the-web）があるが、自動診断ロジックやガイド機能はない。根拠URL: https://www.ipa.go.jp/digital/chousa/dx-trend/。法務・個人情報・権限の観点では、診断時に入力される企業情報の厳格な管理とプライバシーポリシーの明示が必須。申込から解約までの確認項目として、Web上の規約同意とStripe等の決済連携による自動解約フローを検証する必要がある。実機検証や継続率は未検証",
-        "verdict": "prototype",
-        "sources": [
-          "https://www.ipa.go.jp/digital/chousa/dx-trend/",
-          "https://kintone.cybozu.co.jp/price/",
-          "https://workspace.google.com/intl/ja/products/sheets/",
-          "https://www.microsoft.com/ja-jp/microsoft-365/free-office-online-for-the-web"
-        ]
-      }
-    },
     {
       "format": "orxelia-research-v1",
       "project": "見積もり催促・追客管理",
@@ -1571,6 +1516,61 @@
         "recurring": "仮価格は月額500円、変動費はほぼ0円（初期投資5万円以内の範囲でドメインやツール費に充当）、限界利益は売上のほぼ100%、顧客獲得単価（CAC）の上限は2,000円とし、4ヶ月以内の回収を目指す。",
         "selection": "prototype",
         "research": "確認事実: IPAのDX動向調査資料（https://www.ipa.go.jp/digital/chousa/dx-trend/）により中小企業のDX推進における課題が示されている。Kintoneの料金（https://kintone.cybozu.co.jp/price/）はライトコースが月額1,000円/1ユーザー（最低10ユーザーから）。無料代替としてGoogleスプレッドシート（https://workspace.google.com/intl/ja/products/sheets/）やWeb用Microsoft 365（https://www.microsoft.com/ja-jp/microsoft-365/free-office-online-for-the-web）が利用可能。推測の限界: 需要の正確な規模、実際の企業の支払意思、採算性の詳細は未確認の仮説である。法務・個人情報・権限管理や申込から解約までのフローは未検証。実測値はなし。",
+        "verdict": "prototype",
+        "sources": [
+          "https://www.ipa.go.jp/digital/chousa/dx-trend/",
+          "https://kintone.cybozu.co.jp/price/",
+          "https://workspace.google.com/intl/ja/products/sheets/",
+          "https://www.microsoft.com/ja-jp/microsoft-365/free-office-online-for-the-web"
+        ]
+      }
+    },
+    {
+      "format": "orxelia-research-v1",
+      "project": "見積もり催促・追客管理",
+      "researchedAt": "2026-12-31",
+      "findings": [
+        {
+          "type": "公開市場データ",
+          "summary": "提出済みの見積から対応日を抽出する小規模事業者向けの追客台帳に関する公的な市場規模データは未確認であるため、中小企業庁の小規模企業白書等から小規模事業者数全体の傾向を確認する必要がある。",
+          "source": "",
+          "status": "仮説"
+        },
+        {
+          "type": "競合実績・価格",
+          "summary": "月額1,480円という価格設定に対する競合サービスの正確な実績や契約数は、Web検索を行っていないため一切不明である。既存のCRMや案件管理ツールの価格帯を個別に調査する必要がある。",
+          "source": "",
+          "status": "仮説"
+        },
+        {
+          "type": "収益試算",
+          "summary": "【仮定】月額単価1,480円、獲得契約数10社の場合の月商は14,800円（1,480円×10社）。【計算式】月商＝月額単価×有料契約数。販売実績が未確認のため、予測値としての試算に過ぎず実績値ではない。",
+          "source": "",
+          "status": "仮説"
+        },
+        {
+          "type": "低コスト・一人運営",
+          "summary": "開発から保守、問い合わせ対応まで原則1人で完結させることで、人件費等の固定費を抑えた運営が可能か検証する。初期投資を5万円以内に収めるためのサーバー費用等の見積もりが必要である。",
+          "source": "",
+          "status": "仮説"
+        },
+        {
+          "type": "法務・技術リスク",
+          "summary": "見積もりデータや顧客情報を扱う性質上、利用規約やプライバシーポリシーの整備、および基本的なセキュリティ対策の実装が必要となる。具体的な法令遵守の要件を確認する必要がある。",
+          "source": "",
+          "status": "仮説"
+        }
+      ],
+      "idea": {
+        "name": "中小企業向けDX推進セルフチェック＆タスク管理ツール",
+        "customer": "DXやITシステムの導入を進めたいが人材やノウハウが不足している中小企業の経営者・担当者",
+        "offer": "IPAのDX動向資料やガイドラインに基づき、自社のDX推進段階を自己診断し、次に着手すべき具体的なアクションやタスクを一覧化して管理できるブラウザベースのWebツール",
+        "next": "iPhone実機でブラウザ版の簡易チェックリスト画面とタスク登録機能を試作し、タップ操作だけで3分以内に診断結果と次のタスクが表示されること、データがローカルストレージに保持されることを合格条件とする",
+        "distribution": "最初の顧客獲得経路はSNSや中小企業経営者向けコミュニティでの無料公開。支払意思は高度な分析機能や複数人共有プラン（月額数百円）の事前登録フォームで測り、利用者が2週間連続でアクセスしない場合は撤退とする",
+        "advantage": "公式競合であるKintone（ライトコース月額1,000円/1ユーザー、最低10ユーザーから）や無料代替であるGoogleスプレッドシート・Microsoft 365 Online（無料だがDX推進のステップ設計機能や診断ロジックがない）と比較し、初期費用0円かつ1人からすぐに導入でき、専門知識なしで「次に何をすべきか」の判断指標が即座に出る点で差別化する",
+        "recurring": "仮価格は月額500円（税抜）、変動費はほぼ0円（サーバー代等の固定費のみ）、限界利益率は約90%、顧客獲得単価の上限は5,000円とし、10社の有料契約で10ヶ月以内に初期費用を回収する設計",
+        "selection": "prototype",
+        "research": "出典URL: https://www.ipa.go.jp/digital/chousa/dx-trend/ (IPA DX動向), https://kintone.cybozu.co.jp/price/ (Kintone公式価格: ライトコース1,000円/月・10ユーザー以上), https://workspace.google.com/intl/ja/products/sheets/ (Googleスプレッドシート無料), https://www.microsoft.com/ja-jp/microsoft-365/free-office-online-for-the-web (Microsoft 365 Online無料). 確認事実: 競合Kintoneは最低10ユーザーからの制約があり小規模事業者にはハードルが高い。無料代替は表計算のみで診断機能がない。価格・需要・採算は現時点では未確認の検証前仮説である。法務・個人情報保護法に基づくプライバシーポリシーの掲示、申込から解約までのフロー確認が必要。実機での検証や販売実績は未測",
         "verdict": "prototype",
         "sources": [
           "https://www.ipa.go.jp/digital/chousa/dx-trend/",
